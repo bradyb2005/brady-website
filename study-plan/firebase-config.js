@@ -16,4 +16,4 @@ export const firebaseConfig = {
 export const OWNER_UID = "tzH8f0VRROT8mLOpDKfaMRP8dkN2";
 
 // URL of the notification sender (Cloudflare Worker in /notifier). null = notifications button hidden.
-export const NOTIFY_URL = null;
+export const NOTIFY_URL = "https://study-plan-notifier.study-plan-notifier.workers.dev";

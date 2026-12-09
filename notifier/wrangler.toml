@@ -7,7 +7,7 @@ crons = ["* * * * *"]
 
 [[kv_namespaces]]
 binding = "SUBS"
-id = "KV_NAMESPACE_ID"
+id = "14823901580344d095c621e84c5627bb"
 
 [vars]
 SITE_URL = "https://bradyb2005.github.io/brady-website/study-plan/"
