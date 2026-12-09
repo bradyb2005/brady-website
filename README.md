@@ -1,6 +1,6 @@
 # brady-website
 
-Personal site, served by GitHub Pages at https://bradsterboi.is-a.dev
+Personal site, served by GitHub Pages at https://bradybracken.is-a.dev
 
 - `/` : landing page
 - `/study-plan/` : live finals study plan. Everyone can view it; only the owner can check items off, and checkmarks sync in real time.
@@ -14,7 +14,7 @@ Until this is done, checkmarks save in the browser only.
 1. Go to https://console.firebase.google.com and click **Create a project** (any name, Analytics off).
 2. **Build → Firestore Database → Create database.** Pick a region near you (e.g. `northamerica-northeast1`) and start in **production mode**.
 3. **Build → Authentication → Get started → Google**, enable it, and save.
-4. **Authentication → Settings → Authorized domains:** add `bradsterboi.is-a.dev` and `bradyb2005.github.io`.
+4. **Authentication → Settings → Authorized domains:** add `bradybracken.is-a.dev` and `bradyb2005.github.io`.
 5. **Project settings (gear) → Your apps → Web (`</>`)**: register an app (no hosting). Copy the `firebaseConfig` values into `study-plan/firebase-config.js`.
 6. Push, open the site, and click **Sign in to edit**. The page shows your user ID.
 7. Put that ID in `study-plan/firebase-config.js` (`OWNER_UID`) and in `firestore.rules` (replacing `PASTE_YOUR_UID_HERE`).
@@ -24,11 +24,11 @@ The Firebase config values are public identifiers, not secrets. The rules are wh
 
 ## GitHub Pages
 
-**Settings → Pages:** Source = *Deploy from a branch*, branch `main`, folder `/ (root)`. Add the custom domain `bradsterboi.is-a.dev` only after the is-a.dev pull request is merged (below), then tick **Enforce HTTPS** once the certificate is ready.
+**Settings → Pages:** Source = *Deploy from a branch*, branch `main`, folder `/ (root)`. Add the custom domain `bradybracken.is-a.dev` only after the is-a.dev pull request is merged (below), then tick **Enforce HTTPS** once the certificate is ready.
 
 ## Domain (is-a.dev)
 
-Fork https://github.com/is-a-dev/register and add `domains/bradsterboi.json`:
+Fork https://github.com/is-a-dev/register and add `domains/bradybracken.json`:
 
 ```json
 {
