@@ -2,13 +2,14 @@
 // These values are public identifiers, not secrets: the Firestore security rules are what protect your data.
 // Leave firebaseConfig as null to run without sync (checkmarks save in this browser only).
 
-export const firebaseConfig = null;
-// export const firebaseConfig = {
-//   apiKey: "...",
-//   authDomain: "...firebaseapp.com",
-//   projectId: "...",
-//   appId: "...",
-// };
+export const firebaseConfig = {
+  apiKey: "AIzaSyBc-38Fl9ZZtnZ7yZTul8KYPSijqADXl_o",
+  authDomain: "bradywebsite-fdb45.firebaseapp.com",
+  projectId: "bradywebsite-fdb45",
+  storageBucket: "bradywebsite-fdb45.firebasestorage.app",
+  messagingSenderId: "732387108631",
+  appId: "1:732387108631:web:cca019eff3e4ee4ed63952",
+};
 
 // Your Firebase user ID. The page shows it after you sign in the first time.
 // Only this account sees editable checkboxes (the security rules enforce the same thing server-side).
