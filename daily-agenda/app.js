@@ -357,14 +357,23 @@ async function unseal() {
 
 // Owner-only panel: who counts as trusted, and the key for hidden items.
 function renderAccess(trusted, keySet) {
-  const el = $('access');
-  el.innerHTML = `<b>🔒 Hidden items</b>
-    <p>Trusted people can see items marked hidden in <code>plan.py</code>. They sign in with Google using one of these addresses.</p>
-    <ul>${trusted.map((e) => `<li>${esc(e)} <button data-rm="${esc(e)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">Nobody yet.</li>'}</ul>
-    <form id="addTrusted"><input type="email" required placeholder="name@gmail.com"><button>Add</button></form>
-    ${keySet ? '<p class="muted">Key is set ✓</p>'
-      : `<form id="setKey"><p>Paste the key from <code>exams/scripts/agenda.key</code> (made the first time <code>plan.py</code> hides something):</p>
-         <input required placeholder="key"><button>Save key</button></form>`}`;
+  $('access').innerHTML = `
+    <section class="set-sec">
+      <h3>Trusted people</h3>
+      <p class="hint">They see 🔒 hidden items after signing in with this Google account.</p>
+      <ul class="people">${trusted.map((e) => `
+        <li><span class="avatar">${esc(e[0].toUpperCase())}</span><span class="email">${esc(e)}</span>
+          <button class="link" data-rm="${esc(e)}">Remove</button></li>`).join('') || '<li class="empty">No one yet.</li>'}
+      </ul>
+      <form id="addTrusted" class="add"><input type="email" required placeholder="Add a Google email"><button class="primary">Add</button></form>
+    </section>
+    <section class="set-sec">
+      <h3>Encryption key</h3>
+      ${keySet ? '<p class="ok">✓ Key is set</p>'
+        : `<p class="hint">Paste the key from <code>exams/scripts/agenda.key</code>.</p>
+           <form id="setKey" class="add"><input required placeholder="Key"><button class="primary">Save</button></form>`}
+    </section>
+    <p class="set-foot">Choose what's hidden in the <code>HIDDEN</code> list in <code>plan.py</code>.</p>`;
 }
 
 async function startAccess(fs, db) {

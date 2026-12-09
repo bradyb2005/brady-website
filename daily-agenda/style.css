@@ -16,7 +16,7 @@ h1 { font-size: 20px; margin: 0; }
 button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line);
   background: var(--card); color: var(--text); cursor: pointer; }
 button:hover { border-color: var(--muted); }
-.pill { font-size: 12px; color: var(--muted); }
+.pill { font-size: 12px; color: var(--muted); font-weight: 400; white-space: nowrap; }
 .pill.live::before { content: "● "; color: #3a8566; }
 .exams { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
 .exam { font-size: 12px; padding: 3px 8px; border-radius: 6px; color: #fff; }
@@ -152,19 +152,34 @@ body.agenda .item input { pointer-events: none; }
 /* Hidden items (only the owner and trusted accounts can decrypt them) */
 .lock { font-size: 12px; }
 .item.hidden-item { border-style: dashed; border-color: #8a4dff; }
-.settings { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
-  padding: 14px 16px; width: min(560px, 92vw); }
-.settings::backdrop { background: rgba(0, 0, 0, .5); }
-.dlg-head { display: flex; justify-content: space-between; align-items: center; font-size: 16px; margin-bottom: 8px; }
-.dlg-head button { font-size: 12px; padding: 2px 8px; }
-.access { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #8a4dff;
-  padding: 10px 12px; border-radius: 8px; margin: 14px 0; font-size: 13px; }
-.access p { margin: 6px 0; }
-.access ul { margin: 6px 0; padding-left: 18px; }
-.access li button { font-size: 11px; padding: 0 6px; margin-left: 6px; }
-.access form { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
-.access input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); min-width: 220px; flex: 1; }
-.access .muted { color: var(--muted); }
+.settings { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 14px;
+  padding: 0; width: min(520px, 92vw); box-shadow: 0 20px 60px rgba(0, 0, 0, .35); }
+.settings::backdrop { background: rgba(0, 0, 0, .55); backdrop-filter: blur(2px); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { font-size: 17px; margin: 0; }
+.dlg-head .icon { border: 0; background: transparent; color: var(--muted); font-size: 15px; padding: 4px 8px; }
+.dlg-head .icon:hover { color: var(--text); background: var(--line); }
+.set-sec { padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.set-sec h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 4px; }
+.set-sec .hint { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
+.people { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: 10px; }
+.people li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; }
+.people li + li { border-top: 1px solid var(--line); }
+.people .avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: linear-gradient(135deg, #5b6cff, #8a4dff); color: #fff; font-size: 12px; font-weight: 700; }
+.people .email { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.people .empty { color: var(--muted); font-size: 13px; }
+button.link { border: 0; background: transparent; color: var(--muted); padding: 2px 6px; }
+button.link:hover { color: #d64545; }
+.set-sec .add { display: flex; gap: 8px; }
+.set-sec input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg); color: var(--text); }
+.set-sec input:focus { outline: 2px solid #5b6cff; outline-offset: -1px; }
+button.primary { background: linear-gradient(135deg, #5b6cff, #8a4dff); color: #fff; border: 0; font-weight: 600; padding: 7px 16px; }
+.set-sec .ok { margin: 0; font-size: 14px; color: #3a8566; font-weight: 600; }
+.set-foot { margin: 0; padding: 12px 20px 16px; font-size: 12px; color: var(--muted); }
+.settings code { font-size: 12px; }
 .title.locked { color: var(--muted); font-style: italic; font-weight: 400; }
 
 [hidden] { display: none !important; }
+.settings:focus { outline: none; }
