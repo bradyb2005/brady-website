@@ -32,25 +32,26 @@ const short = (c) => SHORT[c] || c;
 const fmtLong = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
 const plain = (s) => s.replace(/\*\*?|`/g, '');
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
-// Focus minutes in a block: its length minus the breaks its pomodoro timer puts in (same session count as the chip).
+// Walk a pomodoro block: focus w, break b, repeat until the block ends. The last session can be
+// shorter than w; a leftover under 5 min just stretches the last break. One source for the chip and the label.
+const MIN_SESSION = 5;
+function pomoPlan(it) {
+  const m = (it.timer || '').match(/^(\d+)\/(\d+)$/);
+  if (!m) return null;
+  const w = Number(m[1]), b = Number(m[2]), total = mins(it);
+  let t = 0, focus = 0, n = 0, last = w;
+  while (total - t >= MIN_SESSION) {
+    last = Math.min(w, total - t);
+    focus += last; n++; t += last;
+    t += b;
+  }
+  return { w, b, n: Math.max(1, n), focus, last };
+}
 const focusMins = (it) => {
   if (!it.timer) return 0;
-  const m = it.timer.match(/^(\d+)\/(\d+)$/);
-  if (!m) return mins(it); // straight through
-  const n = Math.max(1, Math.round(mins(it) / (Number(m[1]) + Number(m[2]))));
-  return Math.max(0, mins(it) - n * Number(m[2]));
+  const p = pomoPlan(it);
+  return p ? p.focus : mins(it); // straight through
 };
-// plan.generated is Kelowna wall time ("2026-12-09 13:54") -> "December 9th, 2026 at 1:54 PM PST".
-function fmtGenerated(g) {
-  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(g || '');
-  if (!m) return g;
-  const [, y, mo, d, h, mi] = m.map(Number);
-  const month = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'long' });
-  const nth = d % 100 >= 11 && d % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[d % 10] || 'th');
-  const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', timeZoneName: 'short' })
-    .formatToParts(new Date(Date.UTC(y, mo - 1, d, h + 8, mi))).find((p) => p.type === 'timeZoneName')?.value || 'PT';
-  return `${month} ${d}${nth}, ${y} at ${((h + 11) % 12) + 1}:${String(mi).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} ${zone}`;
-}
 const fmtDur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60} min` : ''}`);
 
 function notice(html) {
@@ -101,10 +102,8 @@ function pomoChip(it, col) {
     return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, wall))}" title="Start ${wall} min in Session (no breaks)">
       <span class="pomo-txt">🍅 straight through <span class="pomo-go">▶</span></span></a>`;
   }
-  const [, w, b] = m.map(Number);
-  // Sessions: how many focus+break cycles fit the block.
-  const n = Math.max(1, Math.round(wall / (w + b)));
-  return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''})">
+  const { w, b, n, last } = pomoPlan(it);
+  return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''}${n > 1 && last < w ? `, the last one ${last} min` : ''})">
     <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
       <span class="pomo-sep"></span> ×${n} <span class="pomo-go">▶</span></span>
     <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></a>`;
