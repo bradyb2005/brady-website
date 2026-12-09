@@ -1,6 +1,6 @@
 # brady-website
 
-My personal site, hosted on GitHub Pages.
+My personal site, hosted on GitHub Pages: https://bradyb2005.github.io/brady-website/
 
 - `/` : home page
 - `/daily-agenda/` : Daily Agenda
