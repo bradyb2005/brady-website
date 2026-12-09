@@ -27,6 +27,14 @@
   ul { padding-left: 22px; }
   li { margin: 4px 0; }
   a { color: var(--accent); }
+  /* A section linked to from elsewhere (e.g. privacy/#feud): land it lower on the screen and highlight it. */
+  .jump { scroll-margin-top: 25vh; border-radius: 14px; }
+  .jump > h2:first-child { margin-top: 34px; }
+  .jump:target { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+    padding: 4px 20px 6px; margin: 0 -21px; animation: jump-flash 1.6s ease-out; }
+  .jump:target > h2:first-child { margin-top: 14px; }
+  @keyframes jump-flash { from { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent); } to { box-shadow: 0 0 0 0 transparent; } }
+  @media (max-width: 600px) { .jump:target { margin: 0 -12px; padding: 4px 12px 6px; } }
   footer { border-top: 1px solid var(--line); margin-top: 56px; padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
 </style>
 </head>
@@ -46,8 +54,10 @@
   <h2>Trusted access</h2>
   <p>I can give certain people access to private parts of Daily Agenda by adding their email address to a list. That list is stored in Firebase and only I can see it.</p>
 
-  <h2 id="feud">Christmas Family Feud Survey</h2>
-  <p>The survey doesn't need you to sign in. It doesn't ask for your name or any other personal information. When you submit it, your answers and whichever "describe you" boxes you ticked (student, not a student, friend of mine) are saved in Firebase with the time you sent them. Only I can read the responses. Answers I approve are shown to everyone as suggestions with a count of how many people gave them. If you want your response deleted, just ask me.</p>
+  <section id="feud" class="jump">
+    <h2>Christmas Family Feud Survey</h2>
+    <p>The survey doesn't need you to sign in. It doesn't ask for your name or any other personal information. When you submit it, your answers and whichever "describe you" boxes you ticked (student, not a student, friend of mine) are saved in Firebase with the time you sent them. Only I can read the responses. Answers I approve are shown to everyone as suggestions with a count of how many people gave them. If you want your response deleted, just ask me.</p>
+  </section>
 
   <h2>Stored in your browser</h2>
   <p>Some pages keep small notes in your browser's local storage, such as which agenda items are checked off or whether you've already sent the survey. These stay on your device and you can clear them in your browser's settings.</p>
