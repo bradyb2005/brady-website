@@ -44,13 +44,13 @@ function renderHeader() {
     const total = its.reduce((a, i) => a + mins(i), 0);
     const got = its.filter((i) => done.has(i.id)).reduce((a, i) => a + mins(i), 0);
     const pct = total ? Math.round((100 * got) / total) : 0;
-    return `<div class="bar">${esc(c.name)} · ${pct}%
+    return `<div class="bar"><span class="full">${esc(c.name)}</span><span class="short">${esc(k)}</span> · ${pct}%
       <div class="track"><div class="fill" style="width:${pct}%;background:${c.color}"></div></div></div>`;
   }).join('');
 
-  const opts = [['all', 'All', 'var(--text)'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color])];
-  $('filters').innerHTML = opts.map(([k, name, col]) =>
-    `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}">${esc(name)}</button>`).join('');
+  const opts = [['all', 'All', 'var(--text)', 'All'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color, k])];
+  $('filters').innerHTML = opts.map(([k, name, col, short]) =>
+    `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
 }
 
 function renderDays() {
@@ -137,7 +137,8 @@ async function updateNotifyButton() {
   b.hidden = !(NOTIFY_URL && canEdit);
   if (b.hidden) return;
   const sub = pushSupported() && Notification.permission === 'granted' ? await currentSub() : null;
-  b.textContent = sub ? '🔔 On · send test' : '🔔 Turn on notifications';
+  b.innerHTML = sub ? '🔔<span class="lbl"> Send test</span>' : '🔔<span class="lbl"> Turn on notifications</span>';
+  b.title = sub ? 'Notifications are on. Tap to send a test.' : 'Turn on notifications';
   b.dataset.on = sub ? '1' : '';
 }
 
