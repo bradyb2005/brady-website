@@ -181,6 +181,26 @@ function renderDays() {
   $('days').innerHTML = html;
 }
 
+// Keep --hdr equal to the sticky header's height, so scrolled-to items land just below it.
+function trackHeader() {
+  const h = document.querySelector('header');
+  const set = () => document.documentElement.style.setProperty('--hdr', `${h.offsetHeight}px`);
+  set();
+  new ResizeObserver(set).observe(h);
+}
+
+// Open at the earliest unchecked item from today on. If it's the first item of its day, show the day heading too.
+function scrollToStart() {
+  if (location.hash && document.querySelector(location.hash)) {
+    document.querySelector(location.hash).scrollIntoView({ block: 'center' });
+    return;
+  }
+  const item = document.querySelector('.day:not(.past) .item:not(.done)');
+  const day = item && item.closest('.day');
+  const t = item ? (day.querySelector('.item') === item ? day : item) : $(`d-${todayStr()}`);
+  if (t) t.scrollIntoView({ block: 'start' });
+}
+
 function render() {
   renderHeader();
   renderDays();
@@ -482,13 +502,16 @@ async function startFirebase(seed) {
   fb = { ref, setDoc: fs.setDoc, updateDoc: fs.updateDoc, deleteField: fs.deleteField };
   const a = auth.getAuth(app);
   let exists = true;
+  let synced;
+  const firstSync = new Promise((r) => { synced = r; });
 
   fs.onSnapshot(ref, (snap) => {
     exists = snap.exists();
     done = new Set(Object.keys((snap.data() || {}).done || {}));
     setState('Live', true);
     render();
-  }, (err) => setState(`Sync error: ${err.code}`));
+    synced();
+  }, (err) => { setState(`Sync error: ${err.code}`); synced(); });
 
   auth.getRedirectResult(a).catch((e) => notice(esc(e.message)));
   $('signIn').onclick = () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()).catch((e) => {
@@ -539,6 +562,8 @@ async function startFirebase(seed) {
     }
     render();
   });
+  // Resolves once checkmarks have loaded (or after 4s), so the first scroll knows what's done.
+  return Promise.race([firstSync, new Promise((r) => setTimeout(r, 4000))]);
 }
 
 (async () => {
@@ -550,8 +575,8 @@ async function startFirebase(seed) {
   render();
   if (firebaseConfig) await startFirebase(seed);
   else await startLocal(seed);
-  const t = (location.hash && document.querySelector(location.hash)) || $(`d-${todayStr()}`);
-  if (t) t.scrollIntoView({ block: location.hash ? 'center' : 'start' });
+  trackHeader();
+  scrollToStart();
   setInterval(renderDays, 60000);
   setInterval(refreshPlan, 5 * 60000);
 })().catch((e) => {
