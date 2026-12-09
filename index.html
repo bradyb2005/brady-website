@@ -51,8 +51,7 @@
     filter: drop-shadow(0 6px 10px rgba(20, 20, 60, .35));
   }
   .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .02em; margin: 0 0 6px; }
-  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; margin: 0 0 14px; letter-spacing: -.02em; }
-  .lede { color: var(--muted); font-size: 18px; margin: 0 0 26px; max-width: 34ch; }
+  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; margin: 0 0 26px; letter-spacing: -.02em; }
   .buttons { display: flex; gap: 12px; flex-wrap: wrap; }
   .btn {
     display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px;
@@ -84,7 +83,6 @@
 
   @media (max-width: 680px) {
     .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; padding: 40px 0 60px; }
-    .lede { margin-left: auto; margin-right: auto; }
     .buttons { justify-content: center; }
     .photo { width: 180px; height: 180px; }
   }
@@ -110,7 +108,6 @@
     <div>
       <p class="eyebrow">Hi, I'm</p>
       <h1>Brady Bracken</h1>
-      <p class="lede">Computer Science student at UBC Okanagan, based in Kelowna, BC.</p>
       <div class="buttons">
         <a class="btn primary" href="#projects">See my projects</a>
         <a class="btn" href="https://github.com/bradyb2005">
