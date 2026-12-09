@@ -41,6 +41,20 @@ Then open a pull request. Until it's merged, the site is at https://bradyb2005.g
 
 Once it's merged, add the custom domain in **Settings → Pages** (this creates a `CNAME` file in the repo). Don't add it before then, or GitHub redirects to a domain that doesn't resolve yet.
 
+## Hidden items and trusted people
+
+Some agenda items (where I'm going, things I'd rather not share) can be hidden from the public.
+
+- **Mark them** in `plan.py`: add the item's title to the `HIDDEN` set near the top, or make the task with `S(..., hide=True)`.
+- `plan.py` encrypts those items (AES-256-GCM, via `seal.mjs` next to it) into `plan.json`'s `sealed` list and leaves them out of the public `plan.ics`. The key is `exams/scripts/agenda.key`, created on the first run that hides something. It never goes in this repo.
+- The site gets the key from Firestore (`private/agenda`). The rules let only the owner and **trusted** accounts read it: a verified Google email listed in `config/access.trusted`.
+- **Manage it** on the site: sign in as the owner and use the 🔒 Hidden items panel to add or remove trusted emails, and paste the key once.
+- Trusted people just open the agenda and **Sign in** with that Google account; hidden items show with a 🔒.
+- Hidden items never go in the **Share day** image.
+- Notifications for hidden items: `cd notifier && npx wrangler secret put AGENDA_KEY` (paste the key), then deploy.
+
+After changing `firestore.rules`, paste it into **Firestore → Rules** and click **Publish**.
+
 ## Notifications (Home Screen app + Cloudflare Worker)
 
 The study plan installs as a Home Screen app (`daily-agenda/manifest.webmanifest`, `daily-agenda/sw.js`).
