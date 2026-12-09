@@ -47,7 +47,7 @@ function renderHeader() {
       <div class="track"><div class="fill" style="width:${pct}%;background:${c.color}"></div></div></div>`;
   }).join('');
 
-  const opts = [['all', 'All', '#1b1b1b'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color])];
+  const opts = [['all', 'All', 'var(--text)'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color])];
   $('filters').innerHTML = opts.map(([k, name, col]) =>
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}">${esc(name)}</button>`).join('');
 }

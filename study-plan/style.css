@@ -53,3 +53,4 @@ button:hover { border-color: var(--muted); }
 .item.done { opacity: .7; }
 .foot { color: var(--muted); font-size: 12px; margin: 30px 0; }
 .day{scroll-margin-top:170px}
+.filters button.on[data-f="all"]{color:var(--bg)}
