@@ -3,7 +3,7 @@
 //   feud/config     { open, questions: [{ id, text }] }                  public read, owner write
 //   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]} }
 //                                                                       public read (autofill), owner write
-//   feudResponses/* { name, answers: {qid: text}, createdAt }           anyone creates, only the owner reads
+//   feudResponses/* { name, groups: [groupId], answers: {qid: text}, createdAt }           anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 
@@ -32,6 +32,10 @@ let approved = { answers: {}, aliases: {}, rejected: {} };
 let responses = []; // owner only
 let stopResponses = null;
 let tab = 'review';
+let resultsFilter = ''; // '' = everyone, else a GROUPS id
+
+// The "which of these describe you" checkboxes at the top of the survey.
+const GROUPS = { student: 'Students', 'not-student': 'Not students', friend: "Brady's friends" };
 
 function notice(html) {
   $('notice').hidden = !html;
@@ -83,7 +87,8 @@ $('form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   try {
     const name = $('name').value.trim().slice(0, 60);
-    await fs.addDoc(fs.collection(db, 'feudResponses'), { name, answers, createdAt: fs.serverTimestamp() });
+    const groups = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
+    await fs.addDoc(fs.collection(db, 'feudResponses'), { name, groups, answers, createdAt: fs.serverTimestamp() });
     localStorage.setItem('feud-submitted', '1');
     $('form').reset();
     notice('');
@@ -103,9 +108,9 @@ $('again').addEventListener('click', () => {
 
 // ---------------------------------------------------------------- organizer: review
 // Group every typed answer by its normalized form, with the most common spelling as its label.
-function groups(qid) {
+function groups(qid, list = responses) {
   const map = new Map();
-  for (const r of responses) {
+  for (const r of list) {
     const raw = r.answers?.[qid];
     const k = norm(raw);
     if (!k) continue;
@@ -118,10 +123,10 @@ function groups(qid) {
   return [...map.values()].sort((a, b) => b.count - a.count);
 }
 
-function tally(qid) {
+function tally(qid, list = responses) {
   const counts = new Map(approvedFor(qid).map((a) => [a, 0]));
   let pending = 0;
-  for (const g of groups(qid)) {
+  for (const g of groups(qid, list)) {
     const c = canonicalFor(qid, g.key);
     if (c) counts.set(c, (counts.get(c) || 0) + g.count);
     else if (c === undefined) pending += g.count;
@@ -204,9 +209,14 @@ $('tab-review').addEventListener('change', (e) => {
 
 // ---------------------------------------------------------------- organizer: results board
 function renderResults() {
-  $('tab-results').innerHTML = `<p class="hint">${responses.length} response${responses.length === 1 ? '' : 's'} so far. Only approved answers are counted.</p>` +
+  const list = resultsFilter ? responses.filter((r) => (r.groups || []).includes(resultsFilter)) : responses;
+  const n = (g) => responses.filter((r) => (r.groups || []).includes(g)).length;
+  const filter = `<div class="filter"><span class="hint">Show answers from</span>
+    <select id="resultsFilter"><option value="">Everyone (${responses.length})</option>
+    ${Object.entries(GROUPS).map(([id, label]) => `<option value="${id}"${id === resultsFilter ? ' selected' : ''}>${esc(label)} (${n(id)})</option>`).join('')}</select></div>`;
+  $('tab-results').innerHTML = filter + `<p class="hint">${list.length} response${list.length === 1 ? '' : 's'}${resultsFilter ? ` from ${esc(GROUPS[resultsFilter].toLowerCase())}` : ' so far'}. Only approved answers are counted.</p>` +
     questions().map((q, i) => {
-      const { counts, pending } = tally(q.id);
+      const { counts, pending } = tally(q.id, list);
       const top = counts.filter(([, n]) => n > 0).slice(0, 8);
       return `<article class="card qcard">
         <h3><span class="qn">${i + 1}</span>${esc(q.text)}</h3>
@@ -216,6 +226,12 @@ function renderResults() {
       </article>`;
     }).join('');
 }
+
+$('tab-results').addEventListener('change', (e) => {
+  if (e.target.id !== 'resultsFilter') return;
+  resultsFilter = e.target.value;
+  renderResults();
+});
 
 // ---------------------------------------------------------------- organizer: questions
 let draft = null; // questions being edited

@@ -34,7 +34,9 @@ service cloud.firestore {
     }
     // Anyone can send a response (no sign-in); only the owner can read, fix or delete them.
     match /feudResponses/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['name', 'answers', 'createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['name', 'groups', 'answers', 'createdAt'])
+        && (!('groups' in request.resource.data)
+            || (request.resource.data.groups is list && request.resource.data.groups.size() <= 3))
         && request.resource.data.answers is map
         && request.resource.data.answers.size() > 0
         && request.resource.data.answers.size() <= 30

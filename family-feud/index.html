@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../assets/app-icon-180.png">
 <meta property="og:image" content="feud-logo.png">
 <link rel="stylesheet" href="../assets/layout.css">
-<link rel="stylesheet" href="feud.css?v=4">
+<link rel="stylesheet" href="feud.css?v=5">
 </head>
 <body>
 <div class="glow"></div>
@@ -35,6 +35,12 @@
         <span>Your name <em>(optional)</em></span>
         <input id="name" maxlength="60" placeholder="e.g. Grandma">
       </label>
+      <fieldset class="field about">
+        <legend>Which of these describe you? <em>(check all that apply)</em></legend>
+        <label class="check"><input type="checkbox" name="group" value="student"> Student</label>
+        <label class="check"><input type="checkbox" name="group" value="not-student"> Not a student</label>
+        <label class="check"><input type="checkbox" name="group" value="friend"> A friend of Brady's</label>
+      </fieldset>
       <ol id="questions" class="questions"></ol>
       <div class="actions">
         <button class="btn primary" id="submit">Submit answers 🎁</button>
@@ -73,6 +79,6 @@
     <button id="signIn" class="linkbtn" hidden>Organizer sign in</button>
   </footer>
 </div>
-<script type="module" src="feud.js?v=1"></script>
+<script type="module" src="feud.js?v=2"></script>
 </body>
 </html>
