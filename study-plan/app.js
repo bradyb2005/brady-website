@@ -37,11 +37,20 @@ function setState(text, live) {
 }
 
 // ---------------------------------------------------------------- rendering
+// Courses in exam order (earliest final first), so the chips, progress bars and filters line up.
+function courseOrder() {
+  const exams = [...plan.exams].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const keys = [...new Set(exams.map((e) => e.course))].filter((k) => plan.courses[k]);
+  for (const k of Object.keys(plan.courses)) if (!keys.includes(k)) keys.push(k);
+  return { exams, courses: keys.map((k) => [k, plan.courses[k]]) };
+}
+
 function renderHeader() {
-  $('exams').innerHTML = plan.exams.map((e) =>
+  const order = courseOrder();
+  $('exams').innerHTML = order.exams.map((e) =>
     `<span class="exam" style="background:${color(e.course)}">${esc(e.title)} · ${fmtDay(e.date)} ${fmtTime(e.time)}</span>`).join('');
 
-  $('progress').innerHTML = Object.entries(plan.courses).map(([k, c]) => {
+  $('progress').innerHTML = order.courses.map(([k, c]) => {
     const its = plan.items.filter((i) => i.study && i.course === k);
     const total = its.reduce((a, i) => a + mins(i), 0);
     const got = its.filter((i) => done.has(i.id)).reduce((a, i) => a + mins(i), 0);
@@ -50,7 +59,7 @@ function renderHeader() {
       <div class="track"><div class="fill" style="width:${pct}%;background:${c.color}"></div></div></div>`;
   }).join('');
 
-  const opts = [['all', 'All', 'var(--text)', 'All'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color, short(k)]), ['other', 'Other', 'var(--life)', 'Other']];
+  const opts = [['all', 'All', 'var(--text)', 'All'], ...order.courses.map(([k, c]) => [k, c.name, c.color, short(k)]), ['other', 'Other', 'var(--life)', 'Other']];
   $('filters').innerHTML = opts.map(([k, name, col, short]) =>
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
 }

@@ -129,3 +129,17 @@ body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+
+/* Desktop: a little more breathing room now that the layout is wide. */
+@media (min-width: 900px) {
+  body { font-size: 16px; }
+  h1 { font-size: 22px; }
+  .exam, .bar, .filters button { font-size: 13px; }
+  .filters button { padding: 5px 12px; }
+  .day { margin: 28px 0; }
+  .day h2 { font-size: 18px; }
+  .item { padding: 14px 18px; margin: 8px 0; gap: 12px; }
+  .item.life { padding: 10px 18px; }
+  .time { font-size: 14px; }
+  .detail { font-size: 14px; margin-top: 5px; }
+}
