@@ -54,3 +54,5 @@ button:hover { border-color: var(--muted); }
 .foot { color: var(--muted); font-size: 12px; margin: 30px 0; }
 .day{scroll-margin-top:170px}
 .filters button.on[data-f="all"]{color:var(--bg)}
+h1 { display: flex; align-items: center; gap: 8px; }
+h1 .home img { width: 30px; height: 30px; display: block; }

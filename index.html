@@ -3,19 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brady</title>
+<title>Brady Bracken</title>
+<meta name="description" content="Brady Bracken: Computer Science student at UBC Okanagan.">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="assets/logo-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/logo-180.png">
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f6f6f4; color: #1b1b1b;
-    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
-  @media (prefers-color-scheme: dark) { body { background: #151516; color: #ececec; } a { color: #8ab4ff; } }
-  main { padding: 24px; }
-  h1 { font-size: 24px; margin: 0 0 12px; }
+  :root {
+    --bg: #f5f6fb; --card: #ffffff; --text: #15172b; --muted: #5d6178; --line: #e2e4ef;
+    --accent: #5b6cff; --accent2: #8a4dff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e0f1a; --card: #171927; --text: #eceefa; --muted: #9a9db5; --line: #262a3d; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  .glow {
+    position: fixed; inset: -20vh -20vw auto auto; width: 70vw; height: 70vh; z-index: -1; pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; }
+  .brand img { width: 40px; height: 40px; }
+  nav .links { display: flex; gap: 22px; }
+  nav .links a { color: var(--muted); text-decoration: none; font-size: 15px; }
+  nav .links a:hover { color: var(--text); }
+
+  .hero { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; padding: 72px 0 88px; }
+  .photo { position: relative; width: 220px; height: 220px; }
+  .photo::before {
+    content: ""; position: absolute; inset: -6px; border-radius: 50%;
+    background: conic-gradient(from 200deg, var(--accent), var(--accent2), #7fb2ff, var(--accent));
+  }
+  .photo img {
+    position: relative; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
+    border: 5px solid var(--bg);
+  }
+  .photo .badge {
+    position: absolute; right: -8px; bottom: 4px; width: 72px; height: 72px; border: 0; border-radius: 0;
+    filter: drop-shadow(0 6px 10px rgba(20, 20, 60, .35));
+  }
+  .eyebrow { color: var(--accent); font-weight: 600; letter-spacing: .02em; margin: 0 0 6px; }
+  h1 { font-size: clamp(36px, 6vw, 56px); line-height: 1.05; margin: 0 0 14px; letter-spacing: -.02em; }
+  .lede { color: var(--muted); font-size: 18px; margin: 0 0 26px; max-width: 34ch; }
+  .buttons { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px;
+    text-decoration: none; font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--text); background: var(--card);
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
+  .btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+  h2 { font-size: 22px; margin: 0 0 18px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; padding-bottom: 80px; }
+  .card {
+    display: block; padding: 20px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
+    color: inherit; text-decoration: none; transition: transform .15s, border-color .15s;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card .tag { font-size: 12px; font-weight: 600; color: var(--accent); }
+  .card h3 { margin: 6px 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; }
+  .card .live::before { content: "● "; color: #3a8566; }
+
+  footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 680px) {
+    .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; padding: 40px 0 60px; }
+    .lede { margin-left: auto; margin-right: auto; }
+    .buttons { justify-content: center; }
+    .photo { width: 180px; height: 180px; }
+  }
 </style>
 </head>
 <body>
-<main>
-  <h1>Brady</h1>
-  <p><a href="study-plan/">Finals study plan (Dec 2026)</a></p>
-</main>
+<div class="glow"></div>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="">Brady Bracken</a>
+    <div class="links">
+      <a href="#projects">Projects</a>
+      <a href="https://github.com/bradyb2005">GitHub</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="photo">
+      <img src="assets/brady.jpg" alt="Brady with his dog">
+      <img class="badge" src="assets/logo.svg" alt="">
+    </div>
+    <div>
+      <p class="eyebrow">Hi, I'm</p>
+      <h1>Brady Bracken</h1>
+      <p class="lede">Computer Science student at UBC Okanagan, based in Kelowna, BC.</p>
+      <div class="buttons">
+        <a class="btn primary" href="#projects">See my projects</a>
+        <a class="btn" href="https://github.com/bradyb2005">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section id="projects">
+    <h2>Projects</h2>
+    <div class="cards">
+      <a class="card" href="study-plan/">
+        <span class="tag live">Live</span>
+        <h3>Finals Study Plan</h3>
+        <p>My December exam schedule, checked off in real time. Built with Firebase and GitHub Pages.</p>
+      </a>
+    </div>
+  </section>
+
+  <footer>© 2026 Brady Bracken</footer>
+</div>
 </body>
 </html>
