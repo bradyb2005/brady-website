@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brady Bracken</title>
 <meta name="description" content="Brady Bracken: Computer Science student at UBC Okanagan.">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -27,6 +27,7 @@
     background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
   }
   .wrap { max-width: 920px; margin: 0 auto; padding: 0 24px; }
+  body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 
   nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
   .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; }
