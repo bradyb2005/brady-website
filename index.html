@@ -47,6 +47,11 @@
     content: ""; position: absolute; inset: -6px; border-radius: 50%;
     background: conic-gradient(from 200deg, var(--accent), var(--accent2), #7fb2ff, var(--accent));
   }
+  button.photo { padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+  button.photo:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; }
+  .photo img.pic { transition: opacity .18s ease, transform .18s ease; }
+  .photo img.pic.swap { opacity: 0; transform: scale(.94); }
+  button.photo:active img.pic { transform: scale(.97); }
   .photo img {
     position: relative; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
     border: 5px solid var(--bg);
@@ -132,10 +137,10 @@
   </nav>
 
   <section class="hero">
-    <div class="photo">
-      <img src="assets/brady.jpg" alt="Brady with his dog Howie">
+    <button class="photo" type="button" title="Click me!" aria-label="Show another photo of Brady">
+      <img class="pic" src="assets/brady.jpg" alt="Brady with his dog Howie">
       <img class="badge" src="assets/logo.svg" alt="">
-    </div>
+    </button>
     <div>
       <p class="eyebrow">Hi, I'm</p>
       <h1>Brady Bracken</h1>
@@ -193,6 +198,30 @@
   <footer>© 2026 Brady Bracken · <a href="privacy/" style="color: inherit">Privacy Policy</a></footer>
 </div>
 <script>
+  // Click the profile picture to cycle through photos
+  (function () {
+    var photos = [
+      ['assets/brady.jpg', 'Brady with his dog Howie'],
+      ['assets/brady-2.jpg', 'Brady looking excited'],
+      ['assets/brady-3.jpg', 'Brady singing karaoke'],
+      ['assets/brady-4.jpg', 'Brady at a Bruno Mars concert'],
+      ['assets/brady-5.jpg', 'Brady at night']
+    ];
+    photos.slice(1).forEach(function (p) { new Image().src = p[0]; });
+    var btn = document.querySelector('button.photo'), img = btn.querySelector('img.pic'), i = 0;
+    btn.addEventListener('click', function () {
+      i = (i + 1) % photos.length;
+      var next = photos[i];
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) { img.src = next[0]; img.alt = next[1]; return; }
+      img.classList.add('swap');
+      setTimeout(function () {
+        img.src = next[0]; img.alt = next[1];
+        img.classList.remove('swap');
+      }, 180);
+    });
+  })();
+
   // Fade sections in as they scroll into view
   (function () {
     var items = document.querySelectorAll('.reveal');
