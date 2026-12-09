@@ -29,6 +29,11 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .eyebrow { color: var(--red); font-weight: 600; margin: 0 0 6px; }
 h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.08; margin: 0 0 12px; letter-spacing: -.02em; }
 .lede { color: var(--muted); font-size: 18px; margin: 0; max-width: 46ch; }
+.hero { text-align: center; }
+.hero .lede { margin: 0 auto; }
+.feud-logo { display: block; width: 100%; max-width: 560px; height: auto; margin: 0 auto 8px;
+  filter: drop-shadow(0 10px 24px rgba(0,0,0,.18)); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
 .center { text-align: center; padding: 40px 22px; }
