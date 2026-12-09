@@ -16,7 +16,7 @@ body {
   position: fixed; inset: -20vh -20vw auto auto; width: 70vw; height: 70vh; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--red) 16%, transparent), transparent);
 }
-.wrap { max-width: 760px; margin: 0 auto; padding: 0 24px; }
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
 [hidden] { display: none !important; }
 
 nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
@@ -107,7 +107,7 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
   margin-top: 48px; padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 600px) {
-  .wrap { padding: 0 16px; }
+  .wrap { padding: 0 20px; }
   .card { padding: 18px; }
   .board { grid-template-columns: 1fr; }
 }
