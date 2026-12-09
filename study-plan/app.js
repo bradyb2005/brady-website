@@ -50,7 +50,7 @@ function renderHeader() {
       <div class="track"><div class="fill" style="width:${pct}%;background:${c.color}"></div></div></div>`;
   }).join('');
 
-  const opts = [['all', 'All', 'var(--text)', 'All'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color, short(k)])];
+  const opts = [['all', 'All', 'var(--text)', 'All'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color, short(k)]), ['other', 'Other', 'var(--life)', 'Other']];
   $('filters').innerHTML = opts.map(([k, name, col, short]) =>
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
 }
@@ -85,7 +85,8 @@ function renderDays() {
   const now = new Date(), today = todayStr();
   const byDay = new Map();
   for (const it of plan.items) {
-    if (filter !== 'all' && it.course !== filter) continue;
+    const cat = it.course && plan.courses[it.course] ? it.course : 'other';
+    if (filter !== 'all' && cat !== filter) continue;
     if (!byDay.has(it.date)) byDay.set(it.date, []);
     byDay.get(it.date).push(it);
   }
