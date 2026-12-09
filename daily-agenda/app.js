@@ -32,28 +32,32 @@ const short = (c) => SHORT[c] || c;
 const fmtLong = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
 const plain = (s) => s.replace(/\*\*?|`/g, '');
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
-// Pomodoro block: every session the same length, never longer than the planned one (25/35/45 min), in
-// 5-minute steps, with the planned break after each. The time after the last session counts as its break;
-// pick the session count that leaves no more than that break (+5 min) spare, then the longest sessions.
-// Sessions under 20 min aren't worth it.
-const MIN_SESSION = 20;
+// Pomodoro block. Only these timers exist; every session in a block uses the same one.
+// Never a longer session than planned. Fit as many whole sessions as the block holds (the time after the
+// last session is its break); choose the timer that leaves the least spare time beyond that break, then
+// the planned timer, then the most focus. Blocks shorter than 25 min run straight through.
+const TIMERS = [[25, 5], [25, 10], [35, 10], [45, 15]];
 function pomoPlan(it) {
   const m = (it.timer || '').match(/^(\d+)\/(\d+)$/);
   if (!m) return null;
-  const cap = Number(m[1]), b = Number(m[2]), total = mins(it);
+  const cap = Number(m[1]), total = mins(it);
   let best = null;
-  for (let n = 1; n <= 12; n++) {
-    const w = Math.min(cap, Math.floor((total - (n - 1) * b) / n / 5) * 5);
-    if (w < MIN_SESSION) break;
-    const excess = Math.max(0, total - n * w - (n - 1) * b - b - 5); // spare beyond a normal last break
-    if (!best || excess < best.excess || (excess === best.excess && w > best.w)) best = { w, b, n, excess, focus: n * w };
+  for (const [w, b] of TIMERS) {
+    if (w > cap) continue;
+    const n = Math.floor((total + b) / (w + b));
+    if (n < 1) continue;
+    const excess = Math.max(0, total - n * w - n * b);
+    const planned = `${w}/${b}` === it.timer ? 0 : 1;
+    const score = [excess, planned, -n * w];
+    if (!best || cmp(score, best.score) < 0) best = { w, b, n, focus: n * w, score };
   }
-  return best || { w: total, b, n: 1, excess: 0, focus: total }; // tiny block: one short session
+  return best;
 }
+const cmp = (x, y) => { for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
 const focusMins = (it) => {
   if (!it.timer) return 0;
   const p = pomoPlan(it);
-  return p ? p.focus : mins(it); // straight through
+  return p ? p.focus : mins(it); // straight through (or a block too short for any timer)
 };
 // plan.generated is Kelowna wall time ("2026-12-09 13:54") -> "December 9th, 2026 at 1:54 PM PST".
 function fmtGenerated(g) {
@@ -111,12 +115,12 @@ function sessionLink(it, minutes) {
 function pomoChip(it, col) {
   if (!it.timer) return '';
   const wall = mins(it);
-  const m = it.timer.match(/^(\d+)\/(\d+)$/);
-  if (!m) {
+  const plan = pomoPlan(it);
+  if (!plan) {
     return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, wall))}" title="Start ${wall} min in Session (no breaks)">
       <span class="pomo-txt">🍅 straight through <span class="pomo-go">▶</span></span></a>`;
   }
-  const { w, b, n } = pomoPlan(it);
+  const { w, b, n } = plan;
   return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''})">
     <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
       <span class="pomo-sep"></span> ×${n} <span class="pomo-go">▶</span></span>
