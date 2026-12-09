@@ -56,16 +56,19 @@ function renderHeader() {
 }
 
 // Pomodoro chip: "35/10" -> 🍅 35 min | ☕ 10 min with a bar split in proportion.
-function pomoChip(timer, col) {
+function pomoChip(timer, col, wall) {
   if (!timer) return '';
   const m = timer.match(/^(\d+)\/(\d+)$/);
   if (!m) {
     return `<span class="pomo" style="--c:${col}" title="Work straight through, no breaks">
       <span class="pomo-txt">🍅 straight through</span></span>`;
   }
-  const [, w, b] = m;
-  return `<span class="pomo" style="--c:${col}" title="Pomodoro: ${w} min focus, ${b} min break">
-    <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small></span>
+  const [, w, b] = m.map(Number);
+  // Sessions to enter in a pomodoro app (e.g. AppBlock): how many focus+break cycles fit the block.
+  const n = Math.max(1, Math.round(wall / (w + b)));
+  return `<span class="pomo" style="--c:${col}" title="Pomodoro: ${w} min focus, ${b} min break, ${n} session${n > 1 ? 's' : ''}">
+    <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
+      <span class="pomo-sep"></span> ×${n}</span>
     <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></span>`;
 }
 
@@ -89,7 +92,7 @@ function renderDays() {
       const isDone = done.has(it.id);
       const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(short(it.course))}</span>` : '';
       const focus = it.focus ? `<span class="meta">⏰ ${it.focus}h focus</span>` : '';
-      const pomo = pomoChip(it.timer, it.course ? color(it.course) : '#8E8E93');
+      const pomo = pomoChip(it.timer, it.course ? color(it.course) : '#8E8E93', mins(it));
       return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:${it.course ? color(it.course) : 'var(--life)'}"></span>
