@@ -1,0 +1,337 @@
+// Christmas Family Feud Survey.
+// Firestore:
+//   feud/config     { open, questions: [{ id, text }] }                  public read, owner write
+//   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]} }
+//                                                                       public read (autofill), owner write
+//   feudResponses/* { name, answers: {qid: text}, createdAt }           anyone creates, only the owner reads
+// Answers are tallied at read time, so approving or merging later regroups every past response.
+import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// "The Grinch!" and "grinch" count as the same answer.
+const norm = (s) => String(s || '').toLowerCase().trim().replace(/\s+/g, ' ').replace(/[.!?,]+$/, '').replace(/^(a|an|the) /, '');
+const titleCase = (s) => s.trim().replace(/\s+/g, ' ').replace(/(^|\s)\S/g, (c) => c.toUpperCase());
+
+const SUGGESTED = [
+  'Name something people leave out for Santa.',
+  'Name a Christmas movie everyone has seen.',
+  'Name something you put on top of a Christmas tree.',
+  'Name a food you\'d find at Christmas dinner.',
+  'Name one of Santa\'s reindeer.',
+  'Name a Christmas song everyone knows.',
+  'Name something people do on Christmas morning.',
+  'Name a gift nobody really wants.',
+];
+
+let fs, db, isOwner = false;
+let config = null; // feud/config
+let approved = { answers: {}, aliases: {}, rejected: {} };
+let responses = []; // owner only
+let stopResponses = null;
+let tab = 'review';
+
+function notice(html) {
+  $('notice').hidden = !html;
+  $('notice').innerHTML = html || '';
+}
+
+const questions = () => (config && config.questions) || [];
+const approvedFor = (qid) => approved.answers?.[qid] || [];
+
+// Which approved answer a raw response counts as: a string, null (rejected), or undefined (still pending).
+function canonicalFor(qid, raw) {
+  const k = norm(raw);
+  if (!k) return null;
+  const hit = approvedFor(qid).find((a) => norm(a) === k);
+  if (hit) return hit;
+  const alias = approved.aliases?.[qid]?.[k];
+  if (alias && approvedFor(qid).includes(alias)) return alias;
+  if ((approved.rejected?.[qid] || []).includes(k)) return null;
+  return undefined;
+}
+
+// ---------------------------------------------------------------- public survey
+function renderSurvey() {
+  const open = config && config.open && questions().length;
+  const done = localStorage.getItem('feud-submitted') === '1';
+  $('survey').hidden = !open || done;
+  $('thanks').hidden = !open || !done;
+  $('closed').hidden = !!open;
+  if (!open || done) return;
+  // Keep what people have typed when the approved list updates underneath them.
+  const typed = Object.fromEntries([...document.querySelectorAll('#questions input')].map((i) => [i.name, i.value]));
+  $('questions').innerHTML = questions().map((q) => `
+    <li class="q">
+      <label for="q-${esc(q.id)}">${esc(q.text)}</label>
+      <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" list="dl-${esc(q.id)}" placeholder="Type your answer" value="${esc(typed[q.id] || '')}">
+      <datalist id="dl-${esc(q.id)}">${approvedFor(q.id).map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
+    </li>`).join('');
+}
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const answers = {};
+  for (const i of document.querySelectorAll('#questions input')) {
+    const v = i.value.trim().replace(/\s+/g, ' ').slice(0, 80);
+    if (v) answers[i.name] = v;
+  }
+  if (!Object.keys(answers).length) return notice('Answer at least one question first.');
+  const btn = $('submit');
+  btn.disabled = true;
+  try {
+    const name = $('name').value.trim().slice(0, 60);
+    await fs.addDoc(fs.collection(db, 'feudResponses'), { name, answers, createdAt: fs.serverTimestamp() });
+    localStorage.setItem('feud-submitted', '1');
+    $('form').reset();
+    notice('');
+    renderSurvey();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    notice(`Couldn't send your answers: ${esc(err.message)}. Try again in a moment.`);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$('again').addEventListener('click', () => {
+  localStorage.removeItem('feud-submitted');
+  renderSurvey();
+});
+
+// ---------------------------------------------------------------- organizer: review
+// Group every typed answer by its normalized form, with the most common spelling as its label.
+function groups(qid) {
+  const map = new Map();
+  for (const r of responses) {
+    const raw = r.answers?.[qid];
+    const k = norm(raw);
+    if (!k) continue;
+    if (!map.has(k)) map.set(k, { key: k, count: 0, spellings: new Map() });
+    const g = map.get(k);
+    g.count++;
+    g.spellings.set(raw.trim(), (g.spellings.get(raw.trim()) || 0) + 1);
+  }
+  for (const g of map.values()) g.label = [...g.spellings].sort((a, b) => b[1] - a[1])[0][0];
+  return [...map.values()].sort((a, b) => b.count - a.count);
+}
+
+function tally(qid) {
+  const counts = new Map(approvedFor(qid).map((a) => [a, 0]));
+  let pending = 0;
+  for (const g of groups(qid)) {
+    const c = canonicalFor(qid, g.key);
+    if (c) counts.set(c, (counts.get(c) || 0) + g.count);
+    else if (c === undefined) pending += g.count;
+  }
+  return { counts: [...counts].sort((a, b) => b[1] - a[1]), pending };
+}
+
+function renderReview() {
+  let totalPending = 0;
+  const html = questions().map((q) => {
+    const pend = groups(q.id).filter((g) => canonicalFor(q.id, g.key) === undefined);
+    totalPending += pend.length;
+    const { counts } = tally(q.id);
+    const options = approvedFor(q.id).map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    return `<article class="card qcard">
+      <h3>${esc(q.text)}</h3>
+      ${pend.length ? `<p class="sub">New answers to check</p>
+      <ul class="pending">${pend.map((g) => `
+        <li data-q="${esc(q.id)}" data-key="${esc(g.key)}">
+          <span class="n">${g.count}×</span>
+          <input class="label" value="${esc(titleCase(g.label))}" aria-label="Answer as it should appear">
+          <button class="btn sm primary" data-act="approve">Approve</button>
+          ${options ? `<select data-act="merge"><option value="">Same as…</option>${options}</select>` : ''}
+          <button class="btn sm ghost" data-act="reject" title="Don't count it or suggest it">Reject</button>
+        </li>`).join('')}</ul>` : '<p class="sub ok">✓ Nothing new to check</p>'}
+      ${counts.length ? `<p class="sub">Approved (shown as suggestions)</p>
+      <ul class="approved">${counts.map(([a, n]) => `
+        <li data-q="${esc(q.id)}" data-a="${esc(a)}"><span>${esc(a)}</span><span class="n">${n}</span>
+          <button class="btn sm ghost" data-act="unapprove" title="Remove from suggestions; its answers go back to review">Remove</button></li>`).join('')}</ul>` : ''}
+    </article>`;
+  }).join('');
+  $('pendingCount').textContent = totalPending || '';
+  $('tab-review').innerHTML = questions().length
+    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved. Rejected answers aren't counted or suggested.</p>${html}`
+    : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
+}
+
+async function saveApproved(next) {
+  try {
+    await fs.setDoc(fs.doc(db, 'feud', 'approved'), next);
+  } catch (err) {
+    notice(`Couldn't save: ${esc(err.message)}`);
+  }
+}
+const clone = () => JSON.parse(JSON.stringify({ answers: {}, aliases: {}, rejected: {}, ...approved }));
+
+$('tab-review').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const li = b.closest('li');
+  const qid = li.dataset.q;
+  const next = clone();
+  next.answers[qid] ||= []; next.aliases[qid] ||= {}; next.rejected[qid] ||= [];
+  if (b.dataset.act === 'approve') {
+    const label = titleCase(li.querySelector('.label').value || '');
+    if (!label) return;
+    const existing = next.answers[qid].find((a) => norm(a) === norm(label));
+    const canonical = existing || label;
+    if (!existing) next.answers[qid].push(canonical);
+    if (norm(canonical) !== li.dataset.key) next.aliases[qid][li.dataset.key] = canonical;
+    next.rejected[qid] = next.rejected[qid].filter((k) => k !== li.dataset.key);
+  } else if (b.dataset.act === 'reject') {
+    next.rejected[qid].push(li.dataset.key);
+  } else if (b.dataset.act === 'unapprove') {
+    const a = li.dataset.a;
+    next.answers[qid] = next.answers[qid].filter((x) => x !== a);
+    for (const [k, v] of Object.entries(next.aliases[qid])) if (v === a) delete next.aliases[qid][k];
+  }
+  saveApproved(next);
+});
+
+$('tab-review').addEventListener('change', (e) => {
+  const s = e.target.closest('select[data-act="merge"]');
+  if (!s || !s.value) return;
+  const li = s.closest('li');
+  const next = clone();
+  (next.aliases[li.dataset.q] ||= {})[li.dataset.key] = s.value;
+  saveApproved(next);
+});
+
+// ---------------------------------------------------------------- organizer: results board
+function renderResults() {
+  $('tab-results').innerHTML = `<p class="hint">${responses.length} response${responses.length === 1 ? '' : 's'} so far. Only approved answers are counted.</p>` +
+    questions().map((q, i) => {
+      const { counts, pending } = tally(q.id);
+      const top = counts.filter(([, n]) => n > 0).slice(0, 8);
+      return `<article class="card qcard">
+        <h3><span class="qn">${i + 1}</span>${esc(q.text)}</h3>
+        ${top.length ? `<ol class="board">${top.map(([a, n], j) => `<li><span class="rank">${j + 1}</span><span class="ans">${esc(a)}</span><span class="pts">${n}</span></li>`).join('')}</ol>`
+          : '<p class="sub">No approved answers yet.</p>'}
+        ${pending ? `<p class="sub">${pending} answer${pending === 1 ? '' : 's'} waiting for review.</p>` : ''}
+      </article>`;
+    }).join('');
+}
+
+// ---------------------------------------------------------------- organizer: questions
+let draft = null; // questions being edited
+
+function renderSetup() {
+  if (!draft) draft = questions().length ? questions().map((q) => ({ ...q })) : SUGGESTED.map((text) => ({ id: newId(), text }));
+  const open = !!(config && config.open);
+  $('tab-setup').innerHTML = `<article class="card qcard">
+      <h3>Survey is <span class="${open ? 'on' : 'off'}">${open ? 'open' : 'closed'}</span></h3>
+      <p class="sub">${open ? 'Anyone with the link can answer.' : 'People see "The survey isn\'t open right now."'}</p>
+      <button class="btn ${open ? '' : 'primary'}" id="toggleOpen">${open ? 'Close the survey' : 'Open the survey'}</button>
+    </article>
+    <article class="card qcard">
+      <h3>Questions</h3>
+      ${questions().length ? '' : '<p class="sub">Here are some to start with. Edit them, then save.</p>'}
+      <ol class="qedit">${draft.map((q, i) => `
+        <li><input data-i="${i}" value="${esc(q.text)}" maxlength="140" placeholder="Name something…">
+          <button class="btn sm ghost" data-del="${i}" title="Delete">✕</button></li>`).join('')}</ol>
+      <div class="actions">
+        <button class="btn" id="addQ">+ Add question</button>
+        <button class="btn primary" id="saveQ">Save questions</button>
+      </div>
+      <p class="hint">Editing a question's wording keeps its answers. Deleting one hides its answers.</p>
+    </article>`;
+}
+
+function newId() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+$('tab-setup').addEventListener('input', (e) => {
+  if (e.target.dataset.i !== undefined) draft[e.target.dataset.i].text = e.target.value;
+});
+$('tab-setup').addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.dataset.del !== undefined) {
+    draft.splice(Number(t.dataset.del), 1);
+    renderSetup();
+  } else if (t.id === 'addQ') {
+    draft.push({ id: newId(), text: '' });
+    renderSetup();
+    document.querySelector('.qedit li:last-child input')?.focus();
+  } else if (t.id === 'saveQ' || t.id === 'toggleOpen') {
+    const qs = draft.map((q) => ({ id: q.id, text: q.text.trim() })).filter((q) => q.text);
+    const open = t.id === 'toggleOpen' ? !(config && config.open) : !!(config && config.open);
+    try {
+      await fs.setDoc(fs.doc(db, 'feud', 'config'), { open, questions: t.id === 'saveQ' || !questions().length ? qs : questions() });
+      draft = null;
+      notice(t.id === 'saveQ' ? 'Questions saved.' : '');
+    } catch (err) {
+      notice(`Couldn't save: ${esc(err.message)}`);
+    }
+  }
+});
+
+$('admin').querySelector('.tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  tab = b.dataset.tab;
+  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x === b);
+  for (const t of ['review', 'results', 'setup']) $(`tab-${t}`).hidden = t !== tab;
+});
+
+function renderAdmin() {
+  $('admin').hidden = !isOwner;
+  if (!isOwner) return;
+  // Don't wipe a half-typed approval label or question while new data arrives.
+  const active = document.activeElement;
+  if (!(active && active.closest && active.closest('#tab-review input, #tab-setup input'))) {
+    renderReview();
+    if (!draft || !active?.closest?.('#tab-setup')) renderSetup();
+  }
+  renderResults();
+}
+
+function render() {
+  renderSurvey();
+  renderAdmin();
+}
+
+// ---------------------------------------------------------------- startup
+(async () => {
+  const [{ initializeApp }, firestore, auth] = await Promise.all([
+    import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-firestore.js`), import(`${SDK}/firebase-auth.js`)]);
+  fs = firestore;
+  const app = initializeApp(firebaseConfig);
+  db = fs.getFirestore(app);
+
+  fs.onSnapshot(fs.doc(db, 'feud', 'config'), (s) => { config = s.data() || null; render(); },
+    (err) => notice(`Couldn't load the survey: ${esc(err.code)}`));
+  fs.onSnapshot(fs.doc(db, 'feud', 'approved'), (s) => {
+    approved = { answers: {}, aliases: {}, rejected: {}, ...(s.data() || {}) };
+    render();
+  }, () => {});
+
+  const a = auth.getAuth(app);
+  auth.getRedirectResult(a).catch((e) => notice(esc(e.message)));
+  $('signIn').onclick = () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()).catch((e) => {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
+      return auth.signInWithRedirect(a, new auth.GoogleAuthProvider());
+    }
+    notice(esc(e.message));
+  });
+  $('signOut').onclick = () => { if (confirm('Sign out?')) auth.signOut(a); };
+
+  auth.onAuthStateChanged(a, (user) => {
+    isOwner = !!user && user.uid === OWNER_UID;
+    $('signIn').hidden = !!user;
+    $('signOut').hidden = !user;
+    if (user && !isOwner) notice('Only the organizer has tools here. You can still fill in the survey.');
+    if (stopResponses) { stopResponses(); stopResponses = null; responses = []; }
+    if (isOwner) {
+      stopResponses = fs.onSnapshot(fs.query(fs.collection(db, 'feudResponses'), fs.orderBy('createdAt', 'desc')),
+        (s) => { responses = s.docs.map((d) => d.data()); render(); },
+        (err) => notice(`Couldn't load responses: ${esc(err.code)}. Have the new Firestore rules been published?`));
+    }
+    render();
+  });
+})().catch((e) => notice(`Couldn't load the survey: ${esc(e.message)}`));

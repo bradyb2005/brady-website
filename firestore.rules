@@ -26,5 +26,22 @@ service cloud.firestore {
       allow read: if isOwner() || isTrusted();
       allow write: if isOwner();
     }
+
+    // Christmas Family Feud Survey: questions and approved answers (the autofill list) are public.
+    match /feud/{docId} {
+      allow read: if true;
+      allow write: if isOwner();
+    }
+    // Anyone can send a response (no sign-in); only the owner can read, fix or delete them.
+    match /feudResponses/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'answers', 'createdAt'])
+        && request.resource.data.answers is map
+        && request.resource.data.answers.size() > 0
+        && request.resource.data.answers.size() <= 30
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isOwner();
+    }
   }
 }
