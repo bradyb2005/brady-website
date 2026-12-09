@@ -1,9 +1,13 @@
 import { firebaseConfig, OWNER_UID, NOTIFY_URL } from './firebase-config.js';
+import { agendaImage } from './agenda-image.js?v=5';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const $ = (id) => document.getElementById(id);
 
 let plan, done = new Set(), canEdit = false, filter = 'all';
+// ?today: a simple read-only view of just the current day, for sharing (e.g. with Mom).
+const AGENDA = new URLSearchParams(location.search).has('today');
+const LIVE_URL = `${location.origin}${location.pathname}?today`;
 let fb = null; // { db, ref, setDoc, updateDoc, deleteField }
 let fbUser = null;
 
@@ -22,6 +26,8 @@ const todayStr = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 const color = (c) => (plan.courses[c] ? plan.courses[c].color : '#8E8E93');
 const SHORT = { CORH: '200' };
 const short = (c) => SHORT[c] || c;
+const fmtLong = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
+const plain = (s) => s.replace(/\*\*?|`/g, '');
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
 
 function notice(html) {
@@ -90,16 +96,32 @@ function pomoChip(it, col) {
     <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></a>`;
 }
 
+// The day worth sharing: today, or the next planned day once today's last item is over.
+function agendaDate() {
+  const today = todayStr(), now = new Date();
+  if (plan.items.some((i) => i.date === today && at(i.date, i.end) > now)) return today;
+  const next = [...new Set([...plan.items.map((i) => i.date), ...plan.exams.map((e) => e.date)])].sort().find((d) => d > today);
+  return next || today;
+}
+const dayWord = (date) => {
+  const t = new Date(`${todayStr()}T12:00:00`);
+  if (date === todayStr()) return 'Today';
+  t.setDate(t.getDate() + 1);
+  return date === t.toLocaleDateString('en-CA') ? 'Tomorrow' : '';
+};
+
 function renderDays() {
   const now = new Date(), today = todayStr();
+  const only = AGENDA ? agendaDate() : null;
   const byDay = new Map();
   for (const it of plan.items) {
+    if (only && it.date !== only) continue;
     const cat = it.course && plan.courses[it.course] ? it.course : 'other';
     if (filter !== 'all' && cat !== filter) continue;
     if (!byDay.has(it.date)) byDay.set(it.date, []);
     byDay.get(it.date).push(it);
   }
-  for (const e of plan.exams) if (filter === 'all' || e.course === filter) if (!byDay.has(e.date)) byDay.set(e.date, []);
+  for (const e of plan.exams) if ((filter === 'all' || e.course === filter) && (!only || e.date === only)) if (!byDay.has(e.date)) byDay.set(e.date, []);
 
   const html = [...byDay.keys()].sort().map((date) => {
     const its = byDay.get(date);
@@ -131,6 +153,71 @@ function render() {
   renderHeader();
   renderDays();
 }
+
+// ---------------------------------------------------------------- share
+function shareImage() {
+  const date = agendaDate();
+  const word = dayWord(date);
+  return agendaImage({
+    title: 'Daily Agenda',
+    subtitle: `${word ? `${word} · ` : ''}${fmtLong(date)}`,
+    exams: plan.exams.filter((e) => e.date === date).map((e) => ({ text: `🎯 ${e.title} · ${fmtTime(e.time)}`, color: color(e.course) })),
+    items: plan.items.filter((i) => i.date === date).map((it) => ({
+      time: `${fmtTime(it.start)}–${fmtTime(it.end)}`,
+      title: plain(it.title),
+      detail: plain(it.detail || ''),
+      badge: it.course ? short(it.course) : '',
+      color: it.course ? color(it.course) : '#b9b9be',
+      done: done.has(it.id),
+      life: !it.course,
+    })),
+    footer: `Live version (updates as I go): ${LIVE_URL}`,
+  });
+}
+
+// Synchronous until navigator.share, so iPhone Safari still counts it as part of the tap.
+$('share').addEventListener('click', () => {
+  const date = agendaDate();
+  const blob = shareImage();
+  const file = new File([blob], `agenda-${date}.png`, { type: 'image/png' });
+  const text = `My agenda for ${fmtLong(date)} 📅\nLive version: ${LIVE_URL}`;
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], text }).catch((e) => {
+      if (e.name !== 'AbortError') notice(`Couldn't share: ${esc(e.message)}`);
+    });
+    return;
+  }
+  // Desktop browsers without a share sheet: copy the image, paste it into Messages.
+  if (navigator.clipboard && window.ClipboardItem) {
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(
+      () => notice(`📋 Agenda image copied: paste it into Messages. Live link: <a href="${LIVE_URL}">${LIVE_URL}</a>`),
+      () => download(file));
+    return;
+  }
+  download(file);
+});
+
+function download(file) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  notice(`Agenda image downloaded. Live link: <a href="${LIVE_URL}">${LIVE_URL}</a>`);
+}
+
+// Pick up plan changes without a reload (the checkmarks are already live via Firestore).
+async function refreshPlan() {
+  try {
+    const next = await (await fetch('plan.json', { cache: 'no-store' })).json();
+    if (next.generated !== plan.generated) {
+      plan = next;
+      $('foot').textContent = `Plan generated ${plan.generated}.`;
+      render();
+    }
+  } catch { /* offline: keep what we have */ }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPlan(); });
 
 // ---------------------------------------------------------------- events
 $('filters').addEventListener('click', (e) => {
@@ -199,7 +286,7 @@ $('notify').addEventListener('click', async () => {
   try {
     if (!pushSupported()) {
       notice(isIOS && !standalone()
-        ? 'To get notifications on iPhone: tap <b>Share → Add to Home Screen</b>, open <b>Study Plan</b> from your Home Screen, sign in, and tap this button there.'
+        ? 'To get notifications on iPhone: tap <b>Share → Add to Home Screen</b>, open <b>Daily Agenda</b> from your Home Screen, sign in, and tap this button there.'
         : 'This browser doesn\'t support push notifications.');
       return;
     }
@@ -211,7 +298,7 @@ $('notify').addEventListener('click', async () => {
     }
     const perm = await Notification.requestPermission(); // must run straight from the tap on iPhone
     if (perm !== 'granted') {
-      notice('Notifications are blocked. Turn them on in Settings → Notifications → Study Plan, then try again.');
+      notice('Notifications are blocked. Turn them on in Settings → Notifications → Daily Agenda, then try again.');
       return;
     }
     const reg = await swReady;
@@ -283,6 +370,7 @@ async function startFirebase(seed) {
 }
 
 (async () => {
+  if (AGENDA) document.body.classList.add('agenda');
   plan = await (await fetch('plan.json', { cache: 'no-store' })).json();
   const seed = await fetch('done.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   $('foot').textContent = `Plan generated ${plan.generated}.`;
@@ -292,6 +380,7 @@ async function startFirebase(seed) {
   const t = (location.hash && document.querySelector(location.hash)) || $(`d-${todayStr()}`);
   if (t) t.scrollIntoView({ block: location.hash ? 'center' : 'start' });
   setInterval(renderDays, 60000);
+  setInterval(refreshPlan, 5 * 60000);
 })().catch((e) => {
   setState('Error');
   notice(`Couldn't load the plan: ${esc(e.message)}`);

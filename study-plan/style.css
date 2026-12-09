@@ -149,3 +149,8 @@ body {
   .time { font-size: 14px; }
   .detail { font-size: 14px; margin-top: 5px; }
 }
+
+/* ?today view: just the day, read-only, for family */
+body.agenda .progress, body.agenda .filters, body.agenda #signIn, body.agenda #signOut,
+body.agenda #notify, body.agenda #share, body.agenda .cal { display: none !important; }
+body.agenda .item input { pointer-events: none; }

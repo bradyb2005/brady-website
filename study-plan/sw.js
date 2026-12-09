@@ -7,9 +7,9 @@ self.addEventListener('push', (e) => {
   try {
     msg = e.data.json();
   } catch {
-    msg = { title: 'Study Plan', body: e.data ? e.data.text() : '' };
+    msg = { title: 'Daily Agenda', body: e.data ? e.data.text() : '' };
   }
-  e.waitUntil(self.registration.showNotification(msg.title || 'Study Plan', {
+  e.waitUntil(self.registration.showNotification(msg.title || 'Daily Agenda', {
     body: msg.body || '',
     tag: msg.tag,
     icon: '../assets/app-icon-192.png',

@@ -1,6 +1,6 @@
 {
-  "name": "Finals Study Plan Dec 2026",
-  "short_name": "Study Plan",
+  "name": "Daily Agenda",
+  "short_name": "Agenda",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
