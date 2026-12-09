@@ -89,11 +89,27 @@ function messageFor(env, item, plan) {
   };
 }
 
+// Hidden items are encrypted in plan.json; with the AGENDA_KEY secret set, they get notifications too.
+async function unseal(env, sealed) {
+  if (!env.AGENDA_KEY || !sealed?.length) return [];
+  const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey('raw', bytes(env.AGENDA_KEY.trim()), 'AES-GCM', false, ['decrypt']);
+  const out = [];
+  for (const s of sealed) {
+    try {
+      const b = bytes(s);
+      out.push(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))));
+    } catch { /* wrong key */ }
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- cron
 async function tick(env, when) {
   const { date, time } = localNow(when);
   const plan = await (await fetch(env.PLAN_URL, { cf: { cacheTtl: 60 } })).json();
-  const starting = plan.items.filter((i) => i.date === date && i.start === time);
+  const items = [...plan.items, ...(await unseal(env, plan.sealed))];
+  const starting = items.filter((i) => i.date === date && i.start === time);
   if (!starting.length) return;
   const done = await doneIds(env);
   for (const item of starting) {

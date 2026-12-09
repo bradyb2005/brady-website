@@ -154,3 +154,15 @@ body {
 body.agenda .progress, body.agenda .filters, body.agenda #signIn, body.agenda #signOut,
 body.agenda #notify, body.agenda #share, body.agenda .cal { display: none !important; }
 body.agenda .item input { pointer-events: none; }
+
+/* Hidden items (only the owner and trusted accounts can decrypt them) */
+.lock { font-size: 12px; }
+.item.hidden-item { border-style: dashed; border-color: #8a4dff; }
+.access { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #8a4dff;
+  padding: 10px 12px; border-radius: 8px; margin: 14px 0; font-size: 13px; }
+.access p { margin: 6px 0; }
+.access ul { margin: 6px 0; padding-left: 18px; }
+.access li button { font-size: 11px; padding: 0 6px; margin-left: 6px; }
+.access form { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.access input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); min-width: 220px; flex: 1; }
+.access .muted { color: var(--muted); }

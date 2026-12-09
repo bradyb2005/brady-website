@@ -18,4 +18,5 @@ FIREBASE_PROJECT = "bradywebsite-fdb45"
 FIREBASE_API_KEY = "AIzaSyBc-38Fl9ZZtnZ7yZTul8KYPSijqADXl_o"
 VAPID_PUBLIC_KEY = "BBWlRR1__MQ24C7qYaK1i00BXfKZKm0dmPs81n4SrjoXFvt5O9En22fIzvPnaeTTv_SdpW_p2DawMLUsd57Les0"
 VAPID_SUBJECT = "https://bradyb2005.github.io/brady-website/"
-# Secret (not in this file): VAPID_PRIVATE_KEY, uploaded with `wrangler secret put`.
+# Secrets (not in this file), uploaded with `wrangler secret put`: VAPID_PRIVATE_KEY, and AGENDA_KEY
+# (optional: the contents of exams/scripts/agenda.key, so hidden items get notifications too).

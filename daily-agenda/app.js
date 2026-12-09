@@ -10,6 +10,9 @@ const AGENDA = new URLSearchParams(location.search).has('today');
 const LIVE_URL = `${location.origin}${location.pathname}?today`;
 let fb = null; // { db, ref, setDoc, updateDoc, deleteField }
 let fbUser = null;
+// Hidden items: plan.json carries them encrypted (plan.sealed). The key is in Firestore (private/agenda),
+// readable only by the owner and the emails in config/access.trusted, so only they can decrypt them.
+let agendaKey = null;
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const md = (s) => esc(s)
@@ -134,10 +137,11 @@ function renderDays() {
       const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(short(it.course))}</span>` : '';
       const focus = it.focus ? `<span class="meta">⏰ ${it.focus}h focus</span>` : '';
       const pomo = pomoChip(it, it.course ? color(it.course) : '#8E8E93');
-      return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
+      const lock = it.hidden ? '<span class="lock" title="Hidden: only you and trusted people see this">🔒</span>' : '';
+      return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${it.hidden ? 'hidden-item' : ''} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:${it.course ? color(it.course) : 'var(--life)'}"></span>
-        <span><span class="row1"><span class="time">${fmtTime(it.start)}–${fmtTime(it.end)}</span>${badge}
+        <span><span class="row1"><span class="time">${fmtTime(it.start)}–${fmtTime(it.end)}</span>${lock}${badge}
           <span class="title">${md(it.title)}</span>${focus}${pomo}</span>
           ${it.detail ? `<div class="detail">${md(it.detail)}</div>` : ''}</span>
       </label>`;
@@ -162,7 +166,7 @@ function shareImage() {
     title: 'Daily Agenda',
     subtitle: `${word ? `${word} · ` : ''}${fmtLong(date)}`,
     exams: plan.exams.filter((e) => e.date === date).map((e) => ({ text: `🎯 ${e.title} · ${fmtTime(e.time)}`, color: color(e.course) })),
-    items: plan.items.filter((i) => i.date === date).map((it) => ({
+    items: plan.items.filter((i) => i.date === date && !i.hidden).map((it) => ({
       time: `${fmtTime(it.start)}–${fmtTime(it.end)}`,
       title: plain(it.title),
       detail: plain(it.detail || ''),
@@ -213,6 +217,7 @@ async function refreshPlan() {
     if (next.generated !== plan.generated) {
       plan = next;
       $('foot').textContent = `Plan generated ${plan.generated}.`;
+      await unseal();
       render();
     }
   } catch { /* offline: keep what we have */ }
@@ -314,6 +319,77 @@ $('notify').addEventListener('click', async () => {
   updateNotifyButton();
 });
 
+// ---------------------------------------------------------------- hidden items
+const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+async function importKey(text) {
+  return crypto.subtle.importKey('raw', fromB64u(text.trim()), 'AES-GCM', false, ['decrypt']);
+}
+
+// Merge the decrypted hidden items into plan.items (or drop them again when there's no key).
+async function unseal() {
+  const shown = plan.items.filter((i) => !i.hidden);
+  const extra = [];
+  if (agendaKey) {
+    for (const s of plan.sealed || []) {
+      try {
+        const b = fromB64u(s);
+        const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, agendaKey, b.slice(12));
+        extra.push({ ...JSON.parse(new TextDecoder().decode(pt)), hidden: true });
+      } catch { /* wrong or old key: skip */ }
+    }
+  }
+  plan.items = [...shown, ...extra].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  return extra.length;
+}
+
+// Owner-only panel: who counts as trusted, and the key for hidden items.
+function renderAccess(trusted, keySet) {
+  const el = $('access');
+  el.hidden = false;
+  el.innerHTML = `<b>🔒 Hidden items</b>
+    <p>Trusted people can see items marked hidden in <code>plan.py</code>. They sign in with Google using one of these addresses.</p>
+    <ul>${trusted.map((e) => `<li>${esc(e)} <button data-rm="${esc(e)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">Nobody yet.</li>'}</ul>
+    <form id="addTrusted"><input type="email" required placeholder="name@gmail.com"><button>Add</button></form>
+    ${keySet ? '<p class="muted">Key is set ✓</p>'
+      : `<form id="setKey"><p>Paste the key from <code>exams/scripts/agenda.key</code> (made the first time <code>plan.py</code> hides something):</p>
+         <input required placeholder="key"><button>Save key</button></form>`}`;
+}
+
+async function startAccess(fs, db) {
+  const accessRef = fs.doc(db, 'config', 'access');
+  const keyRef = fs.doc(db, 'private', 'agenda');
+  let trusted = [], keySet = false;
+  const unsubs = [
+    fs.onSnapshot(accessRef, (s) => { trusted = (s.data() || {}).trusted || []; renderAccess(trusted, keySet); },
+      (e) => notice(`Couldn't load trusted list: ${esc(e.code)}`)),
+    fs.onSnapshot(keyRef, (s) => { keySet = !!(s.data() || {}).key; renderAccess(trusted, keySet); }, () => {}),
+  ];
+  $('access').onclick = async (e) => {
+    const rm = e.target.dataset.rm;
+    if (rm) await fs.setDoc(accessRef, { trusted: trusted.filter((x) => x !== rm) });
+  };
+  $('access').onsubmit = async (e) => {
+    e.preventDefault();
+    const input = e.target.querySelector('input');
+    try {
+      if (e.target.id === 'addTrusted') {
+        const email = input.value.trim().toLowerCase();
+        if (!trusted.includes(email)) await fs.setDoc(accessRef, { trusted: [...trusted, email] });
+      } else {
+        agendaKey = await importKey(input.value); // throws if it isn't a valid key
+        await fs.setDoc(keyRef, { key: input.value.trim() });
+        if (!(await unseal()) && (plan.sealed || []).length) notice('Saved, but that key doesn\'t open the hidden items. Check you copied all of it.');
+        render();
+      }
+      input.value = '';
+    } catch (err) {
+      notice(`Couldn't save: ${esc(err.message)}`);
+    }
+  };
+  return () => { unsubs.forEach((u) => u()); $('access').hidden = true; };
+}
+
 // ---------------------------------------------------------------- startup
 async function startLocal(seed) {
   const saved = localStorage.getItem('done');
@@ -351,14 +427,32 @@ async function startFirebase(seed) {
   });
   $('signOut').onclick = () => auth.signOut(a);
 
+  let stopAccess = null;
   auth.onAuthStateChanged(a, async (user) => {
     $('signIn').hidden = !!user;
     $('signOut').hidden = !user;
     fbUser = user;
     canEdit = !!user && user.uid === OWNER_UID;
     updateNotifyButton();
+
+    // Hidden items: the key read succeeds only for the owner and trusted accounts (Firestore rules).
+    agendaKey = null;
+    if (stopAccess) { stopAccess(); stopAccess = null; }
+    let trusted = false;
+    if (user) {
+      try {
+        const k = (await fs.getDoc(fs.doc(db, 'private', 'agenda'))).data();
+        if (k && k.key) agendaKey = await importKey(k.key);
+        trusted = !canEdit;
+      } catch { /* permission-denied: not trusted */ }
+    }
+    await unseal();
+    if (canEdit) stopAccess = await startAccess(fs, db);
+
     if (user && !OWNER_UID) {
       notice(`Signed in. Your user ID is <code>${esc(user.uid)}</code>: put it in <code>firebase-config.js</code> (OWNER_UID) and in the Firestore rules.`);
+    } else if (user && trusted) {
+      notice('Signed in as a trusted viewer: you can see 🔒 hidden items too.');
     } else if (user && !canEdit) {
       notice('This account can view the plan but not edit it.');
     } else notice('');
