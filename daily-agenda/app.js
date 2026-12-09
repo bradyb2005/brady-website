@@ -451,7 +451,7 @@ async function startFirebase(seed) {
     }
     notice(esc(e.message));
   });
-  $('signOut').onclick = () => auth.signOut(a);
+  $('signOut').onclick = () => { if (confirm('Are you sure you want to sign out?')) auth.signOut(a); };
 
   let stopAccess = null;
   auth.onAuthStateChanged(a, async (user) => {
