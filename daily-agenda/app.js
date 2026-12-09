@@ -128,12 +128,12 @@ function renderDays() {
       const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(short(it.course))}</span>` : '';
       const focus = it.focus ? `<span class="meta">⏰ ${it.focus}h focus</span>` : '';
       const pomo = pomoChip(it, it.course ? color(it.course) : '#8E8E93');
-      const lock = it.hidden ? '<span class="lock" title="Hidden: only you and trusted people see this">🔒</span>' : '';
+      const lock = it.hidden ? `<span class="lock" title="${it.locked ? 'Hidden' : 'Hidden: only you and trusted people see this'}">🔒</span>` : '';
       return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${it.hidden ? 'hidden-item' : ''} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:${it.course ? color(it.course) : 'var(--life)'}"></span>
         <span><span class="row1"><span class="time">${fmtTime(it.start)}–${fmtTime(it.end)}</span>${lock}${badge}
-          <span class="title">${md(it.title)}</span>${focus}${pomo}</span>
+          <span class="title${it.locked ? ' locked' : ''}">${md(it.title)}</span>${focus}${pomo}</span>
           ${it.detail ? `<div class="detail">${md(it.detail)}</div>` : ''}</span>
       </label>`;
     }).join('');
@@ -157,14 +157,15 @@ function shareImage() {
     title: 'Daily Agenda',
     subtitle: `${word ? `${word} · ` : ''}${fmtLong(date)}`,
     exams: plan.exams.filter((e) => e.date === date).map((e) => ({ text: `🎯 ${e.title} · ${fmtTime(e.time)}`, color: color(e.course) })),
-    items: plan.items.filter((i) => i.date === date && !i.hidden).map((it) => ({
+    // Hidden items keep their time slot but not their contents, even when the sender can see them.
+    items: plan.items.filter((i) => i.date === date).map((it) => ({
       time: `${fmtTime(it.start)}–${fmtTime(it.end)}`,
-      title: plain(it.title),
-      detail: plain(it.detail || ''),
-      badge: it.course ? short(it.course) : '',
-      color: it.course ? color(it.course) : '#b9b9be',
+      title: it.hidden ? '🔒 Hidden' : plain(it.title),
+      detail: it.hidden ? '' : plain(it.detail || ''),
+      badge: it.course && !it.hidden ? short(it.course) : '',
+      color: it.course && !it.hidden ? color(it.course) : '#b9b9be',
       done: done.has(it.id),
-      life: !it.course,
+      life: !it.course || it.hidden,
     })),
     footer: `Live version (updates as I go): ${LIVE_URL}`,
   });
@@ -318,20 +319,31 @@ async function importKey(text) {
 }
 
 // Merge the decrypted hidden items into plan.items (or drop them again when there's no key).
+// Without the key, each hidden item still shows its time slot, as a locked placeholder.
+const HIDDEN_TEXT = 'Hidden: Sign in with a trusted account to view';
 async function unseal() {
   const shown = plan.items.filter((i) => !i.hidden);
   const extra = [];
-  if (agendaKey) {
-    for (const s of plan.sealed || []) {
+  let opened = 0;
+  for (const s of plan.sealed || []) {
+    const meta = typeof s === 'string' ? null : s; // older plan.json: bare strings, no time slot
+    let it = null;
+    if (agendaKey) {
       try {
-        const b = fromB64u(s);
+        const b = fromB64u(meta ? meta.data : s);
         const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, agendaKey, b.slice(12));
-        extra.push({ ...JSON.parse(new TextDecoder().decode(pt)), hidden: true });
-      } catch { /* wrong or old key: skip */ }
+        it = { ...JSON.parse(new TextDecoder().decode(pt)), hidden: true };
+        opened++;
+      } catch { /* wrong or old key */ }
     }
+    if (!it && meta) {
+      it = { id: meta.id, date: meta.date, start: meta.start, end: meta.end, course: '', title: HIDDEN_TEXT,
+        detail: '', timer: '', focus: 0, study: false, hidden: true, locked: true };
+    }
+    if (it) extra.push(it);
   }
   plan.items = [...shown, ...extra].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
-  return extra.length;
+  return opened;
 }
 
 // Owner-only panel: who counts as trusted, and the key for hidden items.
@@ -459,6 +471,7 @@ async function startFirebase(seed) {
   plan = await (await fetch('plan.json', { cache: 'no-store' })).json();
   const seed = await fetch('done.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
   $('foot').textContent = `Plan generated ${plan.generated}.`;
+  await unseal(); // placeholders for hidden items until someone trusted signs in
   render();
   if (firebaseConfig) await startFirebase(seed);
   else await startLocal(seed);

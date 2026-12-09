@@ -160,3 +160,4 @@ body.agenda .item input { pointer-events: none; }
 .access form { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 .access input { font: inherit; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); min-width: 220px; flex: 1; }
 .access .muted { color: var(--muted); }
+.title.locked { color: var(--muted); font-style: italic; font-weight: 400; }

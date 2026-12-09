@@ -97,7 +97,7 @@ async function unseal(env, sealed) {
   const out = [];
   for (const s of sealed) {
     try {
-      const b = bytes(s);
+      const b = bytes(typeof s === 'string' ? s : s.data);
       out.push(JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))));
     } catch { /* wrong key */ }
   }
