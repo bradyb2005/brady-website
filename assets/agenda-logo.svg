@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -10 150 150" width="256" height="256">
+  <defs>
+    <path id="n" d="M28 8 H88 Q100 8 100 20 V106 Q100 118 88 118 H28 Q16 118 16 106 V20 Q16 8 28 8 ZM26 19 H29 Q32 19 32 22 V22 Q32 25 29 25 H26 Q23 25 23 22 V22 Q23 19 26 19 ZM26 36 H29 Q32 36 32 39 V39 Q32 42 29 42 H26 Q23 42 23 39 V39 Q23 36 26 36 ZM26 53 H29 Q32 53 32 56 V56 Q32 59 29 59 H26 Q23 59 23 56 V56 Q23 53 26 53 ZM26 70 H29 Q32 70 32 73 V73 Q32 76 29 76 H26 Q23 76 23 73 V73 Q23 70 26 70 ZM26 87 H29 Q32 87 32 90 V90 Q32 93 29 93 H26 Q23 93 23 90 V90 Q23 87 26 87 ZM26 104 H29 Q32 104 32 107 V107 Q32 110 29 110 H26 Q23 110 23 107 V107 Q23 104 26 104 ZM46 24 H82 Q86 24 86 28 V28 Q86 32 82 32 H46 Q42 32 42 28 V28 Q42 24 46 24 ZM46 40 H68 Q72 40 72 44 V44 Q72 48 68 48 H46 Q42 48 42 44 V44 Q42 40 46 40 ZM44 80 L51 73 L59 81 L79 61 L86 68 L59 95 Z" fill-rule="evenodd"/>
+    <path id="r" d="M11 18 H25 Q29 18 29 22 V22 Q29 26 25 26 H11 Q7 26 7 22 V22 Q7 18 11 18 ZM11 35 H25 Q29 35 29 39 V39 Q29 43 25 43 H11 Q7 43 7 39 V39 Q7 35 11 35 ZM11 52 H25 Q29 52 29 56 V56 Q29 60 25 60 H11 Q7 60 7 56 V56 Q7 52 11 52 ZM11 69 H25 Q29 69 29 73 V73 Q29 77 25 77 H11 Q7 77 7 73 V73 Q7 69 11 69 ZM11 86 H25 Q29 86 29 90 V90 Q29 94 25 94 H11 Q7 94 7 90 V90 Q7 86 11 86 ZM11 103 H25 Q29 103 29 107 V107 Q29 111 25 111 H11 Q7 111 7 107 V107 Q7 103 11 103 Z"/>
+    <path id="c" d="M28 8 H88 Q100 8 100 20 V106 Q100 118 88 118 H28 Q16 118 16 106 V20 Q16 8 28 8 Z"/>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7FB2FF"/><stop offset="0.55" stop-color="#5B6CFF"/><stop offset="1" stop-color="#8A4DFF"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B2F8F"/><stop offset="1" stop-color="#1A1550"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EEF3FF"/><stop offset="1" stop-color="#AFC3F5"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(66 64) rotate(-12) skewX(-8) translate(-55 -63)">
+    <use href="#n" x="10.50" y="7.70" fill="url(#side)"/><use href="#n" x="9.75" y="7.15" fill="url(#side)"/><use href="#n" x="9.00" y="6.60" fill="url(#side)"/><use href="#n" x="8.25" y="6.05" fill="url(#side)"/><use href="#n" x="7.50" y="5.50" fill="url(#side)"/><use href="#n" x="6.75" y="4.95" fill="url(#side)"/><use href="#n" x="6.00" y="4.40" fill="url(#side)"/><use href="#n" x="5.25" y="3.85" fill="url(#side)"/><use href="#n" x="4.50" y="3.30" fill="url(#side)"/><use href="#n" x="3.75" y="2.75" fill="url(#side)"/><use href="#n" x="3.00" y="2.20" fill="url(#side)"/><use href="#n" x="2.25" y="1.65" fill="url(#side)"/><use href="#n" x="1.50" y="1.10" fill="url(#side)"/><use href="#n" x="0.75" y="0.55" fill="url(#side)"/>
+    <use href="#c" x="2" y="1.5" fill="#1A1550"/>
+    <use href="#n" fill="url(#face)"/>
+    <use href="#n" fill="url(#shine)"/>
+    <use href="#n" fill="none" stroke="#C9DAFF" stroke-opacity=".55" stroke-width="1.2"/>
+    <use href="#r" x="3.75" y="2.75" fill="#1A1550"/><use href="#r" x="3.00" y="2.20" fill="#1A1550"/><use href="#r" x="2.25" y="1.65" fill="#1A1550"/><use href="#r" x="1.50" y="1.10" fill="#1A1550"/><use href="#r" x="0.75" y="0.55" fill="#1A1550"/>
+    <use href="#r" fill="url(#ring)"/>
+  </g>
+</svg>
