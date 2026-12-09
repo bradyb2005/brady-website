@@ -32,20 +32,16 @@ const short = (c) => SHORT[c] || c;
 const fmtLong = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
 const plain = (s) => s.replace(/\*\*?|`/g, '');
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
-// Walk a pomodoro block: focus w, break b, repeat until the block ends. The last session can be
-// shorter than w; a leftover under 5 min just stretches the last break. One source for the chip and the label.
-const MIN_SESSION = 5;
+// Pomodoro block: keep the planned break and roughly the planned number of sessions, then give every
+// session the same length so they fill the block exactly: n × (focus + break) = block length.
+// (80 min at "45/15" -> 1 session of 65/15; 110 min at "35/10" -> 2 sessions of 45/10.)
 function pomoPlan(it) {
   const m = (it.timer || '').match(/^(\d+)\/(\d+)$/);
   if (!m) return null;
-  const w = Number(m[1]), b = Number(m[2]), total = mins(it);
-  let t = 0, focus = 0, n = 0, last = w;
-  while (total - t >= MIN_SESSION) {
-    last = Math.min(w, total - t);
-    focus += last; n++; t += last;
-    t += b;
-  }
-  return { w, b, n: Math.max(1, n), focus, last };
+  const planned = Number(m[1]), b = Number(m[2]), total = mins(it);
+  const n = Math.max(1, Math.round(total / (planned + b)));
+  const w = Math.max(5, Math.floor((total - n * b) / n));
+  return { w, b, n, focus: n * w };
 }
 const focusMins = (it) => {
   if (!it.timer) return 0;
@@ -113,12 +109,10 @@ function pomoChip(it, col) {
     return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, wall))}" title="Start ${wall} min in Session (no breaks)">
       <span class="pomo-txt">🍅 straight through <span class="pomo-go">▶</span></span></a>`;
   }
-  const { w, b, n, last } = pomoPlan(it);
-  // A shorter last session is shown as such, so the chip adds up to the focus label (45 ×1 + 20 = 1h 5 min).
-  const count = last < w ? `×${n - 1} + ${last}<small>min</small>` : `×${n}`;
-  return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''}${n > 1 && last < w ? `, the last one ${last} min` : ''})">
+  const { w, b, n } = pomoPlan(it);
+  return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''})">
     <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
-      <span class="pomo-sep"></span> ${count} <span class="pomo-go">▶</span></span>
+      <span class="pomo-sep"></span> ×${n} <span class="pomo-go">▶</span></span>
     <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></a>`;
 }
 
