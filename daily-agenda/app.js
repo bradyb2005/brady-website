@@ -114,9 +114,11 @@ function pomoChip(it, col) {
       <span class="pomo-txt">🍅 straight through <span class="pomo-go">▶</span></span></a>`;
   }
   const { w, b, n, last } = pomoPlan(it);
+  // A shorter last session is shown as such, so the chip adds up to the focus label (45 ×1 + 20 = 1h 5 min).
+  const count = last < w ? `×${n - 1} + ${last}<small>min</small>` : `×${n}`;
   return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''}${n > 1 && last < w ? `, the last one ${last} min` : ''})">
     <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
-      <span class="pomo-sep"></span> ×${n} <span class="pomo-go">▶</span></span>
+      <span class="pomo-sep"></span> ${count} <span class="pomo-go">▶</span></span>
     <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></a>`;
 }
 
