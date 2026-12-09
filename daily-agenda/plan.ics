@@ -12,7 +12,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T094500
 DTEND;TZID=America/Vancouver:20261209T101000
 SUMMARY:Eat + COSC 310 presentation prep
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Eat + COSC 310 presentation prep
@@ -25,7 +25,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T101000
 DTEND;TZID=America/Vancouver:20261209T101500
 SUMMARY:304: Text Harrison: Lab 10 status (due tonight 11:59 PM)
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Text Harrison: Lab 10 status (due tonight 11:59 PM)
@@ -38,7 +38,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T101500
 DTEND;TZID=America/Vancouver:20261209T110000
 SUMMARY:Bike to campus (counts as exercise)
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Bike to campus (counts as exercise)
@@ -51,7 +51,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T110000
 DTEND;TZID=America/Vancouver:20261209T123000
 SUMMARY:Class
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Class
@@ -64,7 +64,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T123000
 DTEND;TZID=America/Vancouver:20261209T131500
 SUMMARY:Bike home
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Bike home
@@ -77,7 +77,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T131500
 DTEND;TZID=America/Vancouver:20261209T134500
 SUMMARY:CORH: Lunch + message CORH 200 prof (midterm feedback)
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:CORH: Lunch + message CORH 200 prof (midterm feedback)
@@ -91,7 +91,7 @@ DTSTART;TZID=America/Vancouver:20261209T134500
 DTEND;TZID=America/Vancouver:20261209T150500
 SUMMARY:304: Triggers (L15) [35/10]
 DESCRIPTION:BEFORE/AFTER\, row-level vs statement-level. Practice final Q19 is a classic.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Triggers (L15) [35/10]
@@ -105,7 +105,7 @@ DTSTART;TZID=America/Vancouver:20261209T150500
 DTEND;TZID=America/Vancouver:20261209T162500
 SUMMARY:304: Views (L16) [45/15]
 DESCRIPTION:CREATE VIEW\; which views are updatable (single table\, no GROUP BY/aggregates/DISTINCT). Practice final Q7\, Q16-17.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Views (L16) [45/15]
@@ -119,7 +119,7 @@ DTSTART;TZID=America/Vancouver:20261209T162500
 DTEND;TZID=America/Vancouver:20261209T174500
 SUMMARY:304: Lab 10 with Harrison: finish + SUBMIT [45/15]
 DESCRIPTION:Due tonight 11:59 PM\; get it in before you leave for rehearsal.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Lab 10 with Harrison: finish + SUBMIT [45/15]
@@ -133,7 +133,7 @@ DTSTART;TZID=America/Vancouver:20261209T174500
 DTEND;TZID=America/Vancouver:20261209T181500
 SUMMARY:Buffer (Lab 10 overflow)
 DESCRIPTION:In case Lab 10 or Harrison runs late.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer (Lab 10 overflow)
@@ -146,7 +146,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T181500
 DTEND;TZID=America/Vancouver:20261209T190000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -159,7 +159,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T191500
 DTEND;TZID=America/Vancouver:20261209T200000
 SUMMARY:Bike to TA rehearsal
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Bike to TA rehearsal
@@ -172,7 +172,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T200000
 DTEND;TZID=America/Vancouver:20261209T220000
 SUMMARY:TA rehearsal (Beats)
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:TA rehearsal (Beats)
@@ -185,7 +185,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261209T220000
 DTEND;TZID=America/Vancouver:20261209T224500
 SUMMARY:Bike home
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Bike home
@@ -198,7 +198,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261210T080000
 DTEND;TZID=America/Vancouver:20261210T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -212,7 +212,7 @@ DTSTART;TZID=America/Vancouver:20261210T091500
 DTEND;TZID=America/Vancouver:20261210T121500
 SUMMARY:304: Learn Normalization (L23) [25/5]
 DESCRIPTION:FDs\, attribute closure\, finding candidate keys\, 1NF/2NF/3NF/BCNF\, decomposition. Practice final Q9\, Q11\, Q24-25.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Learn Normalization (L23) [25/5]
@@ -225,7 +225,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261210T121500
 DTEND;TZID=America/Vancouver:20261210T124500
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -239,7 +239,7 @@ DTSTART;TZID=America/Vancouver:20261210T124500
 DTEND;TZID=America/Vancouver:20261210T144500
 SUMMARY:304: PrairieLearn: Normalization #19\, #26\, #32\, #33 + Practice [35/10]
 DESCRIPTION:Full credit until Sun Dec 20\, 9 AM.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: PrairieLearn: Normalization #19\, #26\, #32\, #33 + Practice [35/10]
@@ -253,7 +253,7 @@ DTSTART;TZID=America/Vancouver:20261210T144500
 DTEND;TZID=America/Vancouver:20261210T154500
 SUMMARY:304: Learn JSON (L20) [45/15]
 DESCRIPTION:Valid JSON rules (keys in double quotes\, lowercase true/false/null)\, JSON in SQL\, JSON vs XML. Practice final Q41.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Learn JSON (L20) [45/15]
@@ -267,7 +267,7 @@ DTSTART;TZID=America/Vancouver:20261210T154500
 DTEND;TZID=America/Vancouver:20261210T164500
 SUMMARY:305: Canvas Quiz 4 (Budget planning to Implementation & closure) [45/15]
 DESCRIPTION:Due Fri Dec 11\, 11:59 PM.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Canvas Quiz 4 (Budget planning to Implementation & closure) [45/15]
@@ -281,7 +281,7 @@ DTSTART;TZID=America/Vancouver:20261210T164500
 DTEND;TZID=America/Vancouver:20261210T171500
 SUMMARY:305: Set up NotebookLM Audio Overviews (Ep 1-4)
 DESCRIPTION:notebooklm.google.com: make 4 notebooks\, upload each episode's slide PDFs + the Final Exam Outline\, paste the customize prompt (both in COSC_305_Plan.md)\, hit Generate. They render in the background\; listen during meals\, walks and breaks through Dec 18.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Set up NotebookLM Audio Overviews (Ep 1-4)
@@ -295,7 +295,7 @@ DTSTART;TZID=America/Vancouver:20261210T171500
 DTEND;TZID=America/Vancouver:20261210T180000
 SUMMARY:221: Logic (part 1/2) [35/10]
 DESCRIPTION:Truth tables\, logic laws\, valid arguments\, quantifiers. Redo midterm Parts B & D under time.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Logic (part 1/2) [35/10]
@@ -308,7 +308,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261210T180000
 DTEND;TZID=America/Vancouver:20261210T184500
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -322,7 +322,7 @@ DTSTART;TZID=America/Vancouver:20261210T184500
 DTEND;TZID=America/Vancouver:20261210T203500
 SUMMARY:221: Logic (part 2/2) [35/10]
 DESCRIPTION:Truth tables\, logic laws\, valid arguments\, quantifiers. Redo midterm Parts B & D under time.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Logic (part 2/2) [35/10]
@@ -336,7 +336,7 @@ DTSTART;TZID=America/Vancouver:20261210T203500
 DTEND;TZID=America/Vancouver:20261210T210500
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -350,7 +350,7 @@ DTSTART;TZID=America/Vancouver:20261210T210500
 DTEND;TZID=America/Vancouver:20261210T214500
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -363,7 +363,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261211T080000
 DTEND;TZID=America/Vancouver:20261211T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -377,7 +377,7 @@ DTSTART;TZID=America/Vancouver:20261211T091500
 DTEND;TZID=America/Vancouver:20261211T121500
 SUMMARY:304: SQL queries (L6-7)\, handwritten [25/5]
 DESCRIPTION:Your Midterm 1 losses: LEFT vs RIGHT outer join\, COUNT(col) vs COUNT(*) so zero rows count as 0\, COUNT(DISTINCT)\, every non-aggregated SELECT column in GROUP BY\, LIKE '%e%' (not IN). Then practice final Q36-38.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: SQL queries (L6-7)\, handwritten [25/5]
@@ -390,7 +390,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261211T121500
 DTEND;TZID=America/Vancouver:20261211T124500
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -404,7 +404,7 @@ DTSTART;TZID=America/Vancouver:20261211T124500
 DTEND;TZID=America/Vancouver:20261211T140500
 SUMMARY:304: SQL DDL (L5) [35/10]
 DESCRIPTION:CHAR(5) for fixed length\; DECIMAL(p\,s) precision ($99\,999.99 = DECIMAL(7\,2)\, you lost marks here)\; PK/FK syntax\; ON UPDATE/DELETE CASCADE\; INSERT/UPDATE/DELETE. Practice final Q31-34.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: SQL DDL (L5) [35/10]
@@ -418,7 +418,7 @@ DTSTART;TZID=America/Vancouver:20261211T140500
 DTEND;TZID=America/Vancouver:20261211T152500
 SUMMARY:304: Redo your Midterm 1 Q9-Q17 closed book [45/15]
 DESCRIPTION:Check against your marked copy (304/COSC 304 Midterm 1.pdf).
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Redo your Midterm 1 Q9-Q17 closed book [45/15]
@@ -432,7 +432,7 @@ DTSTART;TZID=America/Vancouver:20261211T152500
 DTEND;TZID=America/Vancouver:20261211T180500
 SUMMARY:221: Proofs [45/15]
 DESCRIPTION:Direct\, contrapositive\, contradiction\, induction. Redo midterm Part C.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Proofs [45/15]
@@ -445,7 +445,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261211T180500
 DTEND;TZID=America/Vancouver:20261211T185000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -459,7 +459,7 @@ DTSTART;TZID=America/Vancouver:20261211T185000
 DTEND;TZID=America/Vancouver:20261211T192000
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -473,7 +473,7 @@ DTSTART;TZID=America/Vancouver:20261211T192000
 DTEND;TZID=America/Vancouver:20261211T200000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -486,7 +486,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261212T080000
 DTEND;TZID=America/Vancouver:20261212T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -500,7 +500,7 @@ DTSTART;TZID=America/Vancouver:20261212T091500
 DTEND;TZID=America/Vancouver:20261212T103000
 SUMMARY:304: Security (L17) [25/5]
 DESCRIPTION:GRANT/REVOKE\, WITH GRANT OPTION\, CASCADE\, which privileges a statement needs. Practice final Q12\, Q21-22.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Security (L17) [25/5]
@@ -514,7 +514,7 @@ DTSTART;TZID=America/Vancouver:20261212T103000
 DTEND;TZID=America/Vancouver:20261212T111000
 SUMMARY:304: PrairieLearn: Security Slide #19 [35/10]
 DESCRIPTION:Full credit until Sun Dec 20\, 9 AM.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: PrairieLearn: Security Slide #19 [35/10]
@@ -528,7 +528,7 @@ DTSTART;TZID=America/Vancouver:20261212T111000
 DTEND;TZID=America/Vancouver:20261212T123000
 SUMMARY:304: Relational algebra (L4) [35/10]
 DESCRIPTION:Join vs cross product + selection\; "has no X" = set difference (Midterm 1 Q8). Practice final Q18\, Q29-30.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Relational algebra (L4) [35/10]
@@ -541,7 +541,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261212T123000
 DTEND;TZID=America/Vancouver:20261212T130000
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -555,7 +555,7 @@ DTSTART;TZID=America/Vancouver:20261212T130000
 DTEND;TZID=America/Vancouver:20261212T150000
 SUMMARY:304: Practice Midterm 1: written parts + mark [35/10]
 DESCRIPTION:304/practice_exams/Practice_Midterm_1_Questions.md
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Practice Midterm 1: written parts + mark [35/10]
@@ -569,7 +569,7 @@ DTSTART;TZID=America/Vancouver:20261212T150000
 DTEND;TZID=America/Vancouver:20261212T170000
 SUMMARY:304: ER to relational mapping (L11) [45/15]
 DESCRIPTION:Your weakest area (Midterm 2: 2/5). M:N relationship = its own table (you missed A-E and C-D)\; 1:N = FK on the many side\; weak entity PK = owner PK + partial key\; recursive relationships\; relationship attributes.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: ER to relational mapping (L11) [45/15]
@@ -583,7 +583,7 @@ DTSTART;TZID=America/Vancouver:20261212T170000
 DTEND;TZID=America/Vancouver:20261212T180000
 SUMMARY:221: Graph theory 01-02 (part 1/2) [35/10]
 DESCRIPTION:Graphs are 30% of the 221 final.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Graph theory 01-02 (part 1/2) [35/10]
@@ -596,7 +596,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261212T180000
 DTEND;TZID=America/Vancouver:20261212T184500
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -610,7 +610,7 @@ DTSTART;TZID=America/Vancouver:20261212T184500
 DTEND;TZID=America/Vancouver:20261212T202000
 SUMMARY:221: Graph theory 01-02 (part 2/2) [35/10]
 DESCRIPTION:Graphs are 30% of the 221 final.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Graph theory 01-02 (part 2/2) [35/10]
@@ -624,7 +624,7 @@ DTSTART;TZID=America/Vancouver:20261212T202000
 DTEND;TZID=America/Vancouver:20261212T205000
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -638,7 +638,7 @@ DTSTART;TZID=America/Vancouver:20261212T205000
 DTEND;TZID=America/Vancouver:20261212T213000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -651,7 +651,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261213T080000
 DTEND;TZID=America/Vancouver:20261213T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -665,7 +665,7 @@ DTSTART;TZID=America/Vancouver:20261213T091500
 DTEND;TZID=America/Vancouver:20261213T121500
 SUMMARY:304: JDBC / Python DB programming (L12-13) [25/5]
 DESCRIPTION:Midterm 2: 5.75/10. Indexes start at 1 (setString\, getString)\; use column names or the right index\; while (rs.next()) not if\; run the PreparedStatement (pstmt)\, not stmt\; close everything. SQL in code: LEFT JOINs so zero-count rows appear. Then write practice final Q28 from memory.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: JDBC / Python DB programming (L12-13) [25/5]
@@ -678,7 +678,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261213T121500
 DTEND;TZID=America/Vancouver:20261213T124500
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -692,7 +692,7 @@ DTSTART;TZID=America/Vancouver:20261213T124500
 DTEND;TZID=America/Vancouver:20261213T134500
 SUMMARY:304: Redo your Midterm 2 Q6-Q8 [35/10]
 DESCRIPTION:ER design was 5/5\, so go quickly there\; spend the time on Q7 (mapping) and Q8 (code).
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Redo your Midterm 2 Q6-Q8 [35/10]
@@ -706,7 +706,7 @@ DTSTART;TZID=America/Vancouver:20261213T134500
 DTEND;TZID=America/Vancouver:20261213T142500
 SUMMARY:304: XML / XPath refresh (L19) [35/10]
 DESCRIPTION:Practice final Q14\, Q39-40.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: XML / XPath refresh (L19) [35/10]
@@ -720,7 +720,7 @@ DTSTART;TZID=America/Vancouver:20261213T142500
 DTEND;TZID=America/Vancouver:20261213T152500
 SUMMARY:304: Practice Midterm 2: written parts + mark [45/15]
 DESCRIPTION:304/practice_exams/Practice_Midterm_2_Questions.md
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Practice Midterm 2: written parts + mark [45/15]
@@ -733,7 +733,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261213T152500
 DTEND;TZID=America/Vancouver:20261213T180500
 SUMMARY:221: Graph theory 03 + counting [45/15]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Graph theory 03 + counting [45/15]
@@ -746,7 +746,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261213T180500
 DTEND;TZID=America/Vancouver:20261213T185000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -760,7 +760,7 @@ DTSTART;TZID=America/Vancouver:20261213T185000
 DTEND;TZID=America/Vancouver:20261213T192000
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -774,7 +774,7 @@ DTSTART;TZID=America/Vancouver:20261213T192000
 DTEND;TZID=America/Vancouver:20261213T200000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -787,7 +787,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261214T080000
 DTEND;TZID=America/Vancouver:20261214T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -801,7 +801,7 @@ DTSTART;TZID=America/Vancouver:20261214T091500
 DTEND;TZID=America/Vancouver:20261214T114500
 SUMMARY:304: Practice final\, timed\, closed book
 DESCRIPTION:304/practice_exams/Practice_Final_Questions.md. No breaks\, like the real thing.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Practice final\, timed\, closed book
@@ -815,7 +815,7 @@ DTSTART;TZID=America/Vancouver:20261214T114500
 DTEND;TZID=America/Vancouver:20261214T123000
 SUMMARY:304: Mark practice final + list every wrong question (part 1/2) [35/10]
 DESCRIPTION:Practice_Final_Answers.md
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Mark practice final + list every wrong question (part 1/2) [35/10]
@@ -828,7 +828,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261214T123000
 DTEND;TZID=America/Vancouver:20261214T130000
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -842,7 +842,7 @@ DTSTART;TZID=America/Vancouver:20261214T130000
 DTEND;TZID=America/Vancouver:20261214T133500
 SUMMARY:304: Mark practice final + list every wrong question (part 2/2) [35/10]
 DESCRIPTION:Practice_Final_Answers.md
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Mark practice final + list every wrong question (part 2/2) [35/10]
@@ -856,7 +856,7 @@ DTSTART;TZID=America/Vancouver:20261214T133500
 DTEND;TZID=America/Vancouver:20261214T165000
 SUMMARY:221: Probability + CS connections [35/10]
 DESCRIPTION:Probability space\, conditional probability\, random variables.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Probability + CS connections [35/10]
@@ -870,7 +870,7 @@ DTSTART;TZID=America/Vancouver:20261214T165000
 DTEND;TZID=America/Vancouver:20261214T172000
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -884,7 +884,7 @@ DTSTART;TZID=America/Vancouver:20261214T172000
 DTEND;TZID=America/Vancouver:20261214T180000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -897,7 +897,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261214T180000
 DTEND;TZID=America/Vancouver:20261214T184500
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -910,7 +910,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261215T080000
 DTEND;TZID=America/Vancouver:20261215T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -924,7 +924,7 @@ DTSTART;TZID=America/Vancouver:20261215T091500
 DTEND;TZID=America/Vancouver:20261215T121500
 SUMMARY:304: Fix practice-final gaps [25/5]
 DESCRIPTION:Re-learn each topic you missed from its slides\, then redo those questions.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Fix practice-final gaps [25/5]
@@ -937,7 +937,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261215T121500
 DTEND;TZID=America/Vancouver:20261215T124500
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -951,7 +951,7 @@ DTSTART;TZID=America/Vancouver:20261215T124500
 DTEND;TZID=America/Vancouver:20261215T140500
 SUMMARY:304: Multiple-choice concepts sweep [35/10]
 DESCRIPTION:Both midterms lost MC marks: data independence\, join cardinality\, constraint violations\, design phases (conceptual/logical/physical)\, cardinality vs participation constraints.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Multiple-choice concepts sweep [35/10]
@@ -964,7 +964,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261215T140500
 DTEND;TZID=America/Vancouver:20261215T172500
 SUMMARY:221: Redo midterm cold + mark [45/15]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Redo midterm cold + mark [45/15]
@@ -978,7 +978,7 @@ DTSTART;TZID=America/Vancouver:20261215T172500
 DTEND;TZID=America/Vancouver:20261215T175500
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -991,7 +991,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261215T175500
 DTEND;TZID=America/Vancouver:20261215T184000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1005,7 +1005,7 @@ DTSTART;TZID=America/Vancouver:20261215T184000
 DTEND;TZID=America/Vancouver:20261215T192000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -1018,7 +1018,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261216T080000
 DTEND;TZID=America/Vancouver:20261216T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -1032,7 +1032,7 @@ DTSTART;TZID=America/Vancouver:20261216T091500
 DTEND;TZID=America/Vancouver:20261216T121500
 SUMMARY:304: Star-slide sweep [25/5]
 DESCRIPTION:The prof says almost all marks come from the star slides\, labs and midterms.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Star-slide sweep [25/5]
@@ -1045,7 +1045,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261216T121500
 DTEND;TZID=America/Vancouver:20261216T124500
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -1058,7 +1058,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261216T124500
 DTEND;TZID=America/Vancouver:20261216T140500
 SUMMARY:304: Redo the practice-final questions you got wrong\, cold [35/10]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Redo the practice-final questions you got wrong\, cold [35/10]
@@ -1072,7 +1072,7 @@ DTSTART;TZID=America/Vancouver:20261216T140500
 DTEND;TZID=America/Vancouver:20261216T172500
 SUMMARY:221: Graph problems + weak spots [45/15]
 DESCRIPTION:Graphs are 30%!
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Graph problems + weak spots [45/15]
@@ -1086,7 +1086,7 @@ DTSTART;TZID=America/Vancouver:20261216T172500
 DTEND;TZID=America/Vancouver:20261216T175500
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -1099,7 +1099,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261216T175500
 DTEND;TZID=America/Vancouver:20261216T184000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1113,7 +1113,7 @@ DTSTART;TZID=America/Vancouver:20261216T184000
 DTEND;TZID=America/Vancouver:20261216T192000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -1126,7 +1126,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T080000
 DTEND;TZID=America/Vancouver:20261217T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -1140,7 +1140,7 @@ DTSTART;TZID=America/Vancouver:20261217T091500
 DTEND;TZID=America/Vancouver:20261217T114000
 SUMMARY:304: Light review: SQL syntax\, normal forms\, JDBC pattern [25/5]
 DESCRIPTION:No new material.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:304: Light review: SQL syntax\, normal forms\, JDBC pattern [25/5]
@@ -1153,7 +1153,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T114000
 DTEND;TZID=America/Vancouver:20261217T123000
 SUMMARY:221: Proof templates + graph definitions (part 1/2) [35/10]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Proof templates + graph definitions (part 1/2) [35/10]
@@ -1166,7 +1166,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T123000
 DTEND;TZID=America/Vancouver:20261217T130000
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -1179,7 +1179,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T130000
 DTEND;TZID=America/Vancouver:20261217T141000
 SUMMARY:221: Proof templates + graph definitions (part 2/2) [35/10]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Proof templates + graph definitions (part 2/2) [35/10]
@@ -1192,7 +1192,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T171500
 DTEND;TZID=America/Vancouver:20261217T180000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1205,7 +1205,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T180000
 DTEND;TZID=America/Vancouver:20261217T184500
 SUMMARY:Rest + head to ASC 140
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Rest + head to ASC 140
@@ -1218,7 +1218,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261217T214500
 DTEND;TZID=America/Vancouver:20261217T221500
 SUMMARY:221: Quick skim\, then sleep
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: Quick skim\, then sleep
@@ -1231,7 +1231,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261218T080000
 DTEND;TZID=America/Vancouver:20261218T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -1245,7 +1245,7 @@ DTSTART;TZID=America/Vancouver:20261218T091500
 DTEND;TZID=America/Vancouver:20261218T104500
 SUMMARY:221: T/F definitions only [25/5]
 DESCRIPTION:No new material.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:221: T/F definitions only [25/5]
@@ -1258,7 +1258,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261218T104500
 DTEND;TZID=America/Vancouver:20261218T114500
 SUMMARY:Lunch + head to FIP 204
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch + head to FIP 204
@@ -1271,7 +1271,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261218T150000
 DTEND;TZID=America/Vancouver:20261218T163000
 SUMMARY:CORH: CORH 200 review (placeholder: adjust once you hear back from the prof)
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:CORH: CORH 200 review (placeholder: adjust once you hear back from the prof)
@@ -1284,7 +1284,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261218T180000
 DTEND;TZID=America/Vancouver:20261218T184500
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1297,7 +1297,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261219T080000
 DTEND;TZID=America/Vancouver:20261219T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -1310,7 +1310,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261219T091500
 DTEND;TZID=America/Vancouver:20261219T114000
 SUMMARY:305: NPV / IRR / payback / ROI [25/5]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: NPV / IRR / payback / ROI [25/5]
@@ -1324,7 +1324,7 @@ DTSTART;TZID=America/Vancouver:20261219T114000
 DTEND;TZID=America/Vancouver:20261219T123000
 SUMMARY:305: Network diagrams\, CPM\, slack\, FS/FF/SS/SF (part 1/2) [35/10]
 DESCRIPTION:Forward/backward pass\, ES/EF/LS/LF\, leads and lags.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Network diagrams\, CPM\, slack\, FS/FF/SS/SF (part 1/2) [35/10]
@@ -1337,7 +1337,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261219T123000
 DTEND;TZID=America/Vancouver:20261219T130000
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -1351,7 +1351,7 @@ DTSTART;TZID=America/Vancouver:20261219T130000
 DTEND;TZID=America/Vancouver:20261219T152500
 SUMMARY:305: Network diagrams\, CPM\, slack\, FS/FF/SS/SF (part 2/2) [35/10]
 DESCRIPTION:Forward/backward pass\, ES/EF/LS/LF\, leads and lags.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Network diagrams\, CPM\, slack\, FS/FF/SS/SF (part 2/2) [35/10]
@@ -1365,7 +1365,7 @@ DTSTART;TZID=America/Vancouver:20261219T152500
 DTEND;TZID=America/Vancouver:20261219T172500
 SUMMARY:305: Gantt charts\; redo mock-up Q28 [45/15]
 DESCRIPTION:Check against 305/Q28 Gantt Chart.png.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Gantt charts\; redo mock-up Q28 [45/15]
@@ -1378,7 +1378,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261219T172500
 DTEND;TZID=America/Vancouver:20261219T180500
 SUMMARY:305: Add formulas to cheat sheet [35/10]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Add formulas to cheat sheet [35/10]
@@ -1391,7 +1391,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261219T180500
 DTEND;TZID=America/Vancouver:20261219T185000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1405,7 +1405,7 @@ DTSTART;TZID=America/Vancouver:20261219T185000
 DTEND;TZID=America/Vancouver:20261219T192000
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -1419,7 +1419,7 @@ DTSTART;TZID=America/Vancouver:20261219T192000
 DTEND;TZID=America/Vancouver:20261219T200000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -1432,7 +1432,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261220T080000
 DTEND;TZID=America/Vancouver:20261220T091500
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -1446,7 +1446,7 @@ DTSTART;TZID=America/Vancouver:20261220T091500
 DTEND;TZID=America/Vancouver:20261220T114000
 SUMMARY:305: PERT: expected time\, std dev\, probability [25/5]
 DESCRIPTION:te = (a+4m+b)/6\, sd = (b-a)/6\, z-scores.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: PERT: expected time\, std dev\, probability [25/5]
@@ -1460,7 +1460,7 @@ DTSTART;TZID=America/Vancouver:20261220T114000
 DTEND;TZID=America/Vancouver:20261220T123000
 SUMMARY:305: Crashing & fast tracking (part 1/2) [35/10]
 DESCRIPTION:Crash the cheapest cost/day activity on the critical path\; re-check the critical path after each step.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Crashing & fast tracking (part 1/2) [35/10]
@@ -1473,7 +1473,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261220T123000
 DTEND;TZID=America/Vancouver:20261220T130000
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -1487,7 +1487,7 @@ DTSTART;TZID=America/Vancouver:20261220T130000
 DTEND;TZID=America/Vancouver:20261220T144500
 SUMMARY:305: Crashing & fast tracking (part 2/2) [35/10]
 DESCRIPTION:Crash the cheapest cost/day activity on the critical path\; re-check the critical path after each step.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Crashing & fast tracking (part 2/2) [35/10]
@@ -1501,7 +1501,7 @@ DTSTART;TZID=America/Vancouver:20261220T144500
 DTEND;TZID=America/Vancouver:20261220T164500
 SUMMARY:305: EVM [45/15]
 DESCRIPTION:PV\, EV\, AC\, SV\, CV\, SPI\, CPI\, BAC\, ETC\, EAC.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: EVM [45/15]
@@ -1515,7 +1515,7 @@ DTSTART;TZID=America/Vancouver:20261220T164500
 DTEND;TZID=America/Vancouver:20261220T180500
 SUMMARY:305: Quantitative risk [45/15]
 DESCRIPTION:EMV\, probability-impact matrix.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Quantitative risk [45/15]
@@ -1528,7 +1528,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261220T180500
 DTEND;TZID=America/Vancouver:20261220T185000
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1541,7 +1541,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261220T185000
 DTEND;TZID=America/Vancouver:20261220T193000
 SUMMARY:305: Cheat sheet draft [35/10]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Cheat sheet draft [35/10]
@@ -1555,7 +1555,7 @@ DTSTART;TZID=America/Vancouver:20261220T193000
 DTEND;TZID=America/Vancouver:20261220T200000
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow
@@ -1569,7 +1569,7 @@ DTSTART;TZID=America/Vancouver:20261220T200000
 DTEND;TZID=America/Vancouver:20261220T204000
 SUMMARY:Stuck list: bring flagged questions to Claude [35/10]
 DESCRIPTION:Everything you flagged under the 10-minute rule today.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Stuck list: bring flagged questions to Claude [35/10]
@@ -1582,7 +1582,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261221T104500
 DTEND;TZID=America/Vancouver:20261221T120000
 SUMMARY:Exercise (bike) + shower
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Exercise (bike) + shower
@@ -1595,7 +1595,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261221T120000
 DTEND;TZID=America/Vancouver:20261221T123000
 SUMMARY:Lunch
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Lunch
@@ -1609,7 +1609,7 @@ DTSTART;TZID=America/Vancouver:20261221T123000
 DTEND;TZID=America/Vancouver:20261221T143000
 SUMMARY:305: Mock-up exam\, timed
 DESCRIPTION:305/Mock-up Exam 2022.pdf
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Mock-up exam\, timed
@@ -1622,7 +1622,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261221T143000
 DTEND;TZID=America/Vancouver:20261221T155000
 SUMMARY:305: Mark mock-up exam [45/15]
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Mark mock-up exam [45/15]
@@ -1636,7 +1636,7 @@ DTSTART;TZID=America/Vancouver:20261221T155000
 DTEND;TZID=America/Vancouver:20261221T175000
 SUMMARY:305: Short answers [45/15]
 DESCRIPTION:PMBOK knowledge areas\, contract types\, leadership & trust types\, risk responses\, Mythical Man-Month\, FS/FF/SS/SF comparisons.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Short answers [45/15]
@@ -1649,7 +1649,7 @@ DTSTAMP:20261209T185159Z
 DTSTART;TZID=America/Vancouver:20261221T175000
 DTEND;TZID=America/Vancouver:20261221T183500
 SUMMARY:Dinner
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Dinner
@@ -1663,7 +1663,7 @@ DTSTART;TZID=America/Vancouver:20261221T183500
 DTEND;TZID=America/Vancouver:20261221T195500
 SUMMARY:305: Finalize cheat sheet\; pack calculator + ID [35/10]
 DESCRIPTION:Early bed: exam 8:30 AM.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:305: Finalize cheat sheet\; pack calculator + ID [35/10]
@@ -1677,7 +1677,7 @@ DTSTART;TZID=America/Vancouver:20261221T195500
 DTEND;TZID=America/Vancouver:20261221T202500
 SUMMARY:Buffer / overflow
 DESCRIPTION:Catch up on anything that ran long. If nothing did\, take a real break or get ahead.
-URL:https://bradyb2005.github.io/brady-website/study-plan/
+URL:https://bradyb2005.github.io/brady-website/daily-agenda/
 BEGIN:VALARM
 ACTION:DISPLAY
 DESCRIPTION:Buffer / overflow

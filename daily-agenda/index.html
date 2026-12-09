@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Agenda</title>
+<meta property="og:title" content="Brady's Daily Agenda">
+<meta property="og:description" content="What I'm up to today, checked off live.">
+<meta property="og:image" content="https://bradyb2005.github.io/brady-website/assets/app-icon-512.png">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/logo-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/app-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#151516">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agenda">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1><a class="home" href="../" title="Home"><img src="../assets/logo.svg" alt="Home"></a>Daily Agenda</h1>
+      <div class="auth">
+        <a class="cal" href="webcal://bradyb2005.github.io/brady-website/daily-agenda/plan.ics" title="Subscribe in your calendar app">📅<span class="lbl"> Add to calendar</span></a>
+        <button id="share" title="Send this day's agenda as an image">📤<span class="lbl"> Share day</span></button>
+        <span id="syncState" class="pill">Loading…</span>
+        <button id="notify" hidden>🔔 Notifications</button>
+        <button id="signIn" hidden>Sign in to edit</button>
+        <button id="signOut" hidden>Sign out</button>
+      </div>
+    </div>
+    <div id="exams" class="exams"></div>
+    <div id="progress" class="progress"></div>
+    <div class="filters" id="filters"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="notice" class="notice" hidden></div>
+  <div id="days"></div>
+  <p class="foot" id="foot"></p>
+</main>
+<script type="module" src="app.js?v=5"></script>
+</body>
+</html>

@@ -10,8 +10,8 @@ binding = "SUBS"
 id = "14823901580344d095c621e84c5627bb"
 
 [vars]
-SITE_URL = "https://bradyb2005.github.io/brady-website/study-plan/"
-PLAN_URL = "https://bradyb2005.github.io/brady-website/study-plan/plan.json"
+SITE_URL = "https://bradyb2005.github.io/brady-website/daily-agenda/"
+PLAN_URL = "https://bradyb2005.github.io/brady-website/daily-agenda/plan.json"
 ALLOWED_ORIGINS = "https://bradyb2005.github.io,https://bradybracken.is-a.dev"
 OWNER_UID = "tzH8f0VRROT8mLOpDKfaMRP8dkN2"
 FIREBASE_PROJECT = "bradywebsite-fdb45"
