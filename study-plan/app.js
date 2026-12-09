@@ -55,21 +55,30 @@ function renderHeader() {
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
 }
 
-// Pomodoro chip: "35/10" -> 🍅 35 min | ☕ 10 min with a bar split in proportion.
-function pomoChip(timer, col, wall) {
-  if (!timer) return '';
-  const m = timer.match(/^(\d+)\/(\d+)$/);
+// Pomodoro chip: "35/10" -> 🍅 35 min | ☕ 10 min | ×sessions, with a bar split in proportion.
+// Tapping it starts the focus session in the Session app (session:///start, a Session Pro feature).
+function sessionLink(it, minutes) {
+  const intent = (it.course ? `${short(it.course)} · ` : '') + it.title.replace(/\*\*?|`/g, '');
+  const q = new URLSearchParams({ intent, duration: String(minutes) });
+  if (it.detail) q.set('notes', it.detail.replace(/\*\*?|`/g, ''));
+  return `session:///start?${q.toString().replace(/\+/g, '%20')}`;
+}
+
+function pomoChip(it, col) {
+  if (!it.timer) return '';
+  const wall = mins(it);
+  const m = it.timer.match(/^(\d+)\/(\d+)$/);
   if (!m) {
-    return `<span class="pomo" style="--c:${col}" title="Work straight through, no breaks">
-      <span class="pomo-txt">🍅 straight through</span></span>`;
+    return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, wall))}" title="Start ${wall} min in Session (no breaks)">
+      <span class="pomo-txt">🍅 straight through <span class="pomo-go">▶</span></span></a>`;
   }
   const [, w, b] = m.map(Number);
-  // Sessions to enter in a pomodoro app (e.g. AppBlock): how many focus+break cycles fit the block.
+  // Sessions: how many focus+break cycles fit the block.
   const n = Math.max(1, Math.round(wall / (w + b)));
-  return `<span class="pomo" style="--c:${col}" title="Pomodoro: ${w} min focus, ${b} min break, ${n} session${n > 1 ? 's' : ''}">
+  return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''})">
     <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
-      <span class="pomo-sep"></span> ×${n}</span>
-    <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></span>`;
+      <span class="pomo-sep"></span> ×${n} <span class="pomo-go">▶</span></span>
+    <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></a>`;
 }
 
 function renderDays() {
@@ -92,7 +101,7 @@ function renderDays() {
       const isDone = done.has(it.id);
       const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(short(it.course))}</span>` : '';
       const focus = it.focus ? `<span class="meta">⏰ ${it.focus}h focus</span>` : '';
-      const pomo = pomoChip(it.timer, it.course ? color(it.course) : '#8E8E93', mins(it));
+      const pomo = pomoChip(it, it.course ? color(it.course) : '#8E8E93');
       return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:${it.course ? color(it.course) : 'var(--life)'}"></span>

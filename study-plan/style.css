@@ -116,3 +116,7 @@ h1 .home img { width: 30px; height: 30px; display: block; }
 @media (max-width: 640px) {
   .row1 .pomo { order: 2; }
 }
+a.pomo { text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s, transform .1s; }
+a.pomo:hover { background: color-mix(in srgb, var(--c) 28%, transparent); border-color: var(--c); }
+a.pomo:active { transform: scale(.97); }
+.pomo-go { font-size: 9px; color: var(--c); filter: brightness(1.4); }
