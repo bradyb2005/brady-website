@@ -3,7 +3,7 @@
 Personal site, served by GitHub Pages at https://bradybracken.is-a.dev
 
 - `/` : landing page
-- `/daily-agenda/` : live finals study plan (Daily Agenda); `/study-plan/` redirects here. Everyone can view it; only the owner can check items off, and checkmarks sync in real time.
+- `/daily-agenda/` : Daily Agenda. Everyone can view it; only the owner can check items off, and checkmarks sync in real time.
 - `/family-feud/` : Christmas Family Feud survey
 - `/phone/` : rickroll page behind the Phone button
 - `/privacy/` : privacy policy
