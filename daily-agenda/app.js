@@ -197,7 +197,7 @@ $('share').addEventListener('click', () => {
   const date = agendaDate();
   const blob = shareImage();
   const file = new File([blob], `agenda-${date}.png`, { type: 'image/png' });
-  const text = `My agenda for ${fmtLong(date)} 📅\nLive version: ${LIVE_URL}`;
+  const text = `My agenda for ${fmtLong(date)}`; // no link: iMessage would turn it into a big preview card
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     navigator.share({ files: [file], text }).catch((e) => {
       if (e.name !== 'AbortError') notice(`Couldn't share: ${esc(e.message)}`);
