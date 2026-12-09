@@ -18,9 +18,7 @@ button { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; 
 button:hover { border-color: var(--muted); }
 .pill { font-size: 12px; color: var(--muted); font-weight: 400; white-space: nowrap; }
 .pill.live::before { content: "● "; color: #3a8566; }
-.exams { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
-.exam { font-size: 12px; padding: 3px 8px; border-radius: 6px; color: #fff; }
-.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
 .filters button { font-size: 12px; padding: 3px 10px; }
 .filters button.on { color: #fff; border-color: transparent; }
 .notice { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #d9a400;
@@ -67,11 +65,6 @@ h1 .home img { width: 30px; height: 30px; display: block; }
   .auth { gap: 6px; flex-shrink: 0; }
   .auth .lbl { display: none; }
   .auth button, .cal { padding: 5px 9px; font-size: 13px; }
-
-  /* exam chips: one swipeable row */
-  .exams { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px -14px 6px; padding: 0 14px; }
-  .exams::-webkit-scrollbar { display: none; }
-  .exam { flex-shrink: 0; }
 
   .full { display: none; }
   .short { display: inline; }
@@ -126,13 +119,7 @@ body {
 @media (min-width: 900px) {
   body { font-size: 16px; }
   h1 { font-size: 22px; }
-  .exam, .filters button { font-size: 13px; }
-  /* Exam chips: one per column; date on its own line. */
-  .exams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
-  .exam { padding: 6px 10px; border-radius: 8px; }
-  .exam .ex-title { display: block; font-weight: 600; }
-  .exam .ex-sep { display: none; }
-  .exam .ex-when { display: block; opacity: .9; }
+  .filters button { font-size: 13px; }
   .filters button { padding: 5px 12px; }
   .day { margin: 28px 0; }
   .day h2 { font-size: 18px; }

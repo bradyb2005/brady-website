@@ -85,7 +85,7 @@ function setState(text, live) {
 }
 
 // ---------------------------------------------------------------- rendering
-// Courses in exam order (earliest final first), so the chips and filters line up.
+// Courses in exam order (earliest final first), for the filter buttons.
 function courseOrder() {
   const exams = [...plan.exams].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const keys = [...new Set(exams.map((e) => e.course))].filter((k) => plan.courses[k]);
@@ -95,9 +95,6 @@ function courseOrder() {
 
 function renderHeader() {
   const order = courseOrder();
-  $('exams').innerHTML = order.exams.map((e) =>
-    `<span class="exam" style="background:${color(e.course)}"><span class="ex-title">${esc(e.title)}</span><span class="ex-sep"> · </span><span class="ex-when">${fmtDay(e.date)} ${fmtTime(e.time)}</span></span>`).join('');
-
   const opts = [['all', 'All', 'var(--text)', 'All'], ...order.courses.map(([k, c]) => [k, c.name, c.color, short(k)]), ['other', 'Other', 'var(--life)', 'Other']];
   $('filters').innerHTML = opts.map(([k, name, col, short]) =>
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
