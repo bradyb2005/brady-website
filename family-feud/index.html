@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="../assets/app-icon-180.png">
 <meta property="og:image" content="feud-logo.png">
 <link rel="stylesheet" href="../assets/layout.css">
-<link rel="stylesheet" href="feud.css?v=5">
+<link rel="stylesheet" href="feud.css?v=6">
 </head>
 <body>
 <div class="glow"></div>
@@ -30,11 +30,8 @@
 
   <!-- Public survey -->
   <section id="survey" hidden>
+    <p class="privacy-note">🔒 This survey is anonymous. I don't ask for your name or collect any personal information, only your answers. See the <a href="../privacy/#feud">privacy policy</a> for details.</p>
     <form id="form" class="card form" autocomplete="off">
-      <label class="field">
-        <span>Your name <em>(optional)</em></span>
-        <input id="name" maxlength="60" placeholder="e.g. Grandma">
-      </label>
       <fieldset class="field about">
         <legend>Which of these describe you? <em>(check all that apply)</em></legend>
         <label class="check"><input type="checkbox" name="group" value="student"> Student</label>
@@ -79,6 +76,6 @@
     <button id="signIn" class="linkbtn" hidden>Organizer sign in</button>
   </footer>
 </div>
-<script type="module" src="feud.js?v=2"></script>
+<script type="module" src="feud.js?v=3"></script>
 </body>
 </html>

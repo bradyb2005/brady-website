@@ -3,7 +3,7 @@
 //   feud/config     { open, questions: [{ id, text }] }                  public read, owner write
 //   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]} }
 //                                                                       public read (autofill), owner write
-//   feudResponses/* { name, groups: [groupId], answers: {qid: text}, createdAt }           anyone creates, only the owner reads
+//   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 
@@ -86,9 +86,8 @@ $('form').addEventListener('submit', async (e) => {
   const btn = $('submit');
   btn.disabled = true;
   try {
-    const name = $('name').value.trim().slice(0, 60);
     const groups = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
-    await fs.addDoc(fs.collection(db, 'feudResponses'), { name, groups, answers, createdAt: fs.serverTimestamp() });
+    await fs.addDoc(fs.collection(db, 'feudResponses'), { groups, answers, createdAt: fs.serverTimestamp() });
     localStorage.setItem('feud-submitted', '1');
     $('form').reset();
     notice('');
