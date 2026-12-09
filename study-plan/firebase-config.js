@@ -13,4 +13,4 @@ export const firebaseConfig = {
 
 // Your Firebase user ID. The page shows it after you sign in the first time.
 // Only this account sees editable checkboxes (the security rules enforce the same thing server-side).
-export const OWNER_UID = null;
+export const OWNER_UID = "tzH8f0VRROT8mLOpDKfaMRP8dkN2";
