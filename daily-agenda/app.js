@@ -32,6 +32,15 @@ const short = (c) => SHORT[c] || c;
 const fmtLong = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
 const plain = (s) => s.replace(/\*\*?|`/g, '');
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
+// Focus minutes in a block: its length minus the breaks its pomodoro timer puts in (same session count as the chip).
+const focusMins = (it) => {
+  if (!it.timer) return 0;
+  const m = it.timer.match(/^(\d+)\/(\d+)$/);
+  if (!m) return mins(it); // straight through
+  const n = Math.max(1, Math.round(mins(it) / (Number(m[1]) + Number(m[2]))));
+  return Math.max(0, mins(it) - n * Number(m[2]));
+};
+const fmtDur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60} min` : ''}`);
 
 function notice(html) {
   const n = $('notice');
@@ -120,13 +129,13 @@ function renderDays() {
   const html = [...byDay.keys()].sort().map((date) => {
     const its = byDay.get(date);
     const exams = plan.exams.filter((e) => e.date === date && (filter === 'all' || e.course === filter));
-    const focus = its.reduce((a, i) => a + (i.focus || 0), 0);
+    const focus = its.reduce((a, i) => a + focusMins(i), 0) / 60;
     const cls = ['day', date === today ? 'today' : '', date < today ? 'past' : ''].join(' ');
     const rows = its.map((it) => {
       const isNow = at(it.date, it.start) <= now && now < at(it.date, it.end);
       const isDone = done.has(it.id);
       const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(short(it.course))}</span>` : '';
-      const focus = it.focus ? `<span class="meta">⏰ ${it.focus}h focus</span>` : '';
+      const focus = it.timer ? `<span class="meta">⏰ ${fmtDur(focusMins(it))} focus</span>` : '';
       const pomo = pomoChip(it, it.course ? color(it.course) : '#8E8E93');
       const lock = it.hidden ? `<span class="lock" title="${it.locked ? 'Hidden' : 'Hidden: only you and trusted people see this'}">🔒</span>` : '';
       return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${it.hidden ? 'hidden-item' : ''} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
