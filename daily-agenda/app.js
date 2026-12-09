@@ -332,6 +332,24 @@ $('notify').addEventListener('click', async () => {
   updateNotifyButton();
 });
 
+// ---------------------------------------------------------------- phone menu (slide-in from the right)
+function openMenu() {
+  document.body.classList.add('menu-open');
+  $('scrim').hidden = false;
+  $('menuBtn').setAttribute('aria-expanded', 'true');
+}
+function closeMenu() {
+  document.body.classList.remove('menu-open');
+  $('scrim').hidden = true;
+  $('menuBtn').setAttribute('aria-expanded', 'false');
+}
+$('menuBtn').addEventListener('click', openMenu);
+$('menuClose').addEventListener('click', closeMenu);
+$('scrim').addEventListener('click', closeMenu);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+// Picking something in the menu closes it (Notifications stays open so its result is visible behind).
+$('menu').addEventListener('click', (e) => { if (e.target.closest('#cal, #share, #settings, #signOut')) closeMenu(); });
+
 // ---------------------------------------------------------------- hidden items
 const fromB64u = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
@@ -472,6 +490,8 @@ async function startFirebase(seed) {
     // Calendar and Share only for signed-in people; notifications only for the owner (updateNotifyButton).
     $('cal').hidden = !user;
     $('share').hidden = !(user && user.uid === OWNER_UID); // sharing a day is owner-only
+    $('menuBtn').hidden = !user; // phones: signed-in buttons live in the slide-in menu
+    if (!user) closeMenu();
     fbUser = user;
     canEdit = !!user && user.uid === OWNER_UID;
     updateNotifyButton();
