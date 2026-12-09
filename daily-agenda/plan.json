@@ -13,60 +13,12 @@
    "study": false
   },
   {
-   "id": "31f79d98b637",
-   "date": "2026-12-09",
-   "start": "10:10",
-   "end": "10:15",
-   "course": "304",
-   "title": "Text Harrison: Lab 10 status (due tonight 11:59 PM)",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
-   "id": "bf2afbb10423",
-   "date": "2026-12-09",
-   "start": "10:15",
-   "end": "11:00",
-   "course": "",
-   "title": "Bike to campus (counts as exercise)",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
    "id": "bf786cb55fb6",
    "date": "2026-12-09",
    "start": "11:00",
    "end": "12:30",
    "course": "",
    "title": "Class",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
-   "id": "62d546ef0a9a",
-   "date": "2026-12-09",
-   "start": "12:30",
-   "end": "13:15",
-   "course": "",
-   "title": "Bike home",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
-   "id": "7b91e28cda5a",
-   "date": "2026-12-09",
-   "start": "13:15",
-   "end": "13:45",
-   "course": "CORH",
-   "title": "Lunch + message CORH 200 prof (midterm feedback)",
    "detail": "",
    "timer": "",
    "focus": 0,
@@ -97,13 +49,13 @@
    "study": true
   },
   {
-   "id": "2d36608a4255",
+   "id": "a24ea7b75438",
    "date": "2026-12-09",
    "start": "16:25",
    "end": "17:45",
    "course": "304",
-   "title": "Lab 10 with Harrison: finish + SUBMIT",
-   "detail": "Due tonight 11:59 PM; get it in before you leave for rehearsal.",
+   "title": "Lab 10: finish + SUBMIT",
+   "detail": "Due tonight 11:59 PM; get it in before you leave tonight.",
    "timer": "45/15",
    "focus": 1,
    "study": true
@@ -115,7 +67,7 @@
    "end": "18:15",
    "course": "",
    "title": "Buffer (Lab 10 overflow)",
-   "detail": "In case Lab 10 or Harrison runs late.",
+   "detail": "In case Lab 10 runs late.",
    "timer": "no breaks",
    "focus": 0.5,
    "study": false
@@ -127,42 +79,6 @@
    "end": "19:00",
    "course": "",
    "title": "Dinner",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
-   "id": "cb9a85d67ff6",
-   "date": "2026-12-09",
-   "start": "19:15",
-   "end": "20:00",
-   "course": "",
-   "title": "Bike to TA rehearsal",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
-   "id": "5e90637cb6d1",
-   "date": "2026-12-09",
-   "start": "20:00",
-   "end": "22:00",
-   "course": "",
-   "title": "TA rehearsal (Beats)",
-   "detail": "",
-   "timer": "",
-   "focus": 0,
-   "study": false
-  },
-  {
-   "id": "b50a3706a8a5",
-   "date": "2026-12-09",
-   "start": "22:00",
-   "end": "22:45",
-   "course": "",
-   "title": "Bike home",
    "detail": "",
    "timer": "",
    "focus": 0,
@@ -1489,6 +1405,15 @@
    "study": false
   }
  ],
+ "sealed": [
+  "7IDCnfRvEmoEXtXI4cvtOPM0aHIb_eXSZcR_5tOnIawNMd74kPXdkMFHJg6gpnb0p6byT_dPLUUJs5eDe2AS8VWPXrh2ZDUAlC19G6YREMUOtEPgt_EodANB_oJDqviyhG1BSWEWwIbFIJ-QVn6xjYPwoOXaXvEhj6t3fvikwYevSxaBJLKqvWL-0GaRFEmwUpGEpEH3H-mrkdh513SoOBp4tFvtgPwhQxcWGBanoD-7QRpAJt2qobgqu3OKAzam02ylEdrMqilNwbV_DKZeU80Sed7xf5c0FUGMWaR8-g",
+  "P-_WUObU9D-Mhz-U2sD1iCbgDWi725NXEOg3fKRVAtib6GHQ0IplCsh8_uSu_kJwT9QyiHV6BpvfWb1fbyFHKIyXX51JaKjo8SqGrFhck_iKa-Xo3KGSeo3TzLJCg3qn-Xq8U4JhS2J4tTiYd91Q1FUC4r7s_RP5buifTlEsPhfAGp5tGAOzU2ET6Q7QXH8SBZDoFAKFZnbTRPqxzwZeCd7kyaOxGzmsC97WgBIsUeVPplXaxe6A2lR3oLPDIEGcRBIo_e-aBEqdrPyC",
+  "T3lsfWJTmq4ZBB45OGM_J1ER3mSY5x4qWJorhkIemJ9FSwJ4Bl0fcUrH5HM5hc2--itMu6We1JIpBVlg1HaC-bQg4U9t4c763SmJJGjE-iFzodn0YGs1AF8ACnpzN1A7o0N-VqBtp4lNoIHykd2Q9j6bCzAxbCOvBofG4NahcATg_LNwlK9wkGc-Y7plNLJW_5b5o4WNdXewKBxt_tzTpJXA57tmRh60wazBuQb69eqOQA",
+  "SnVYkxIEM38LJe2V8Zcn2Nl3UsmhV44642HjyejF1RuaM5hjQE9MA7Iq0-JJhhm8wf2aPPNjs-d6_B5TsN2sd7qegb5UNJE4_MK6Bqfk2pdS0sB7U1vzH_sYWvMsnwEvNN1xB4pfYjvK33vxJmPu5CQ9AycQcI5-0yM0bPcDPH19nnW0cqpYp_ESRrV_WSRL20R3RondmeCTX6d3QWwuGOU8ITy3LcGrx080j-Yn5QACPMKCQh9pRGSnyDBmzi-dZMhdtja-fzTrR9XNFrrdk9LtBhjShd6Pqfv_Mnw",
+  "O-efQ0rAhyyC4-YvL2VCEqL-leN6_d013vuXDCTj3eRmdZ5Dn4FBoS5Nt8wOoJMxFM9qH7QRzlz7zM0gQG5uN-bQDyhfUJVCiXJuP0VIXKJplMlTAge5fvs_QAWJ-XSD9p96d_aHbNh-JmU3K4NuW2Kh0nJZ4AjpyZHymStpnn8Z_MwfecvB4Ji-0TXTG_E1ZOLlpk0CoZh2LgC_AL7N90nxnm8qnZHxuoF9kkm5wqwgBXpKrYkSDrAhWE5Y",
+  "O-k4c6ttaZL8v1hQMwSx8Qdsam8C9fRjZ2F8YeKmismZ9qU__PwDJu_3P20DHwIUq2PRr4nQLo2-YVUtnODyJaurNSZbAHTz6ge1JsUcPY19veRbxWLOEa3L5DJgJmTTQ9bWpYymse0u7MWxTzuMHPz3wPoqWWHPxU0WDGwCY1Sjq5HY8CkGMXXX-jfVw-c_Q_uQz_QOr6GeQW0K2naCfExP1aOa0SOdn4ZfPgLUMuPOXPhzuHZ0UVhx4axd",
+  "9c-zj2-BtAGbTEUI-I4TOQw5PMMroSbz043i3-t3_kUR5bcDfEYxuPsxZAgSRIxR0JeAdG3tkk8aWbTkdjILdq-9wGa1U1dsWDdhQ0jaTl6b7UyJjBH64DSZMx3xPkReJNAGrAEJqN9tzNwU4ZWdPa6hnZcW7067WLUhgI6mW9-6dnb5_KuOsVJjd93E8YRUYXgiC3FgMbPlM6r3xrrzokAajJFhs3vxHKFrMP-7AgIOvA"
+ ],
  "exams": [
   {
    "date": "2026-12-17",
@@ -1533,5 +1458,5 @@
    "color": "#3A8566"
   }
  },
- "generated": "2026-12-09 11:51"
+ "generated": "2026-12-09 13:51"
 }

@@ -20,10 +20,6 @@ button:hover { border-color: var(--muted); }
 .pill.live::before { content: "● "; color: #3a8566; }
 .exams { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 6px; }
 .exam { font-size: 12px; padding: 3px 8px; border-radius: 6px; color: #fff; }
-.progress { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; margin: 6px 0; }
-.bar { font-size: 12px; color: var(--muted); }
-.bar .track { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 2px; }
-.bar .fill { height: 100%; border-radius: 3px; transition: width .3s; }
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
 .filters button { font-size: 12px; padding: 3px 10px; }
 .filters button.on { color: #fff; border-color: transparent; }
@@ -78,8 +74,6 @@ h1 .home img { width: 30px; height: 30px; display: block; }
   .exams::-webkit-scrollbar { display: none; }
   .exam { flex-shrink: 0; }
 
-  /* progress: four compact bars on one row */
-  .progress { grid-template-columns: repeat(4, 1fr); gap: 4px 10px; }
   .full { display: none; }
   .short { display: inline; }
 
@@ -134,8 +128,8 @@ body {
 @media (min-width: 900px) {
   body { font-size: 16px; }
   h1 { font-size: 22px; }
-  .exam, .bar, .filters button { font-size: 13px; }
-  /* Exam chips: one per column, lined up with the progress bars; date on its own line. */
+  .exam, .filters button { font-size: 13px; }
+  /* Exam chips: one per column; date on its own line. */
   .exams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
   .exam { padding: 6px 10px; border-radius: 8px; }
   .exam .ex-title { display: block; font-weight: 600; }
@@ -151,7 +145,7 @@ body {
 }
 
 /* ?today view: just the day, read-only, for family */
-body.agenda .progress, body.agenda .filters, body.agenda #signIn, body.agenda #signOut,
+body.agenda .filters, body.agenda #signIn, body.agenda #signOut,
 body.agenda #notify, body.agenda #share, body.agenda .cal { display: none !important; }
 body.agenda .item input { pointer-events: none; }
 
