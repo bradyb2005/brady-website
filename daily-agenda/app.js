@@ -32,16 +32,23 @@ const short = (c) => SHORT[c] || c;
 const fmtLong = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' });
 const plain = (s) => s.replace(/\*\*?|`/g, '');
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
-// Pomodoro block: keep the planned break and roughly the planned number of sessions, then give every
-// session the same length so they fill the block exactly: n × (focus + break) = block length.
-// (80 min at "45/15" -> 1 session of 65/15; 110 min at "35/10" -> 2 sessions of 45/10.)
+// Pomodoro block: every session the same length, never longer than the planned one (25/35/45 min), in
+// 5-minute steps, with the planned break after each. The time after the last session counts as its break;
+// pick the session count that leaves no more than that break (+5 min) spare, then the longest sessions.
+// Sessions under 20 min aren't worth it.
+const MIN_SESSION = 20;
 function pomoPlan(it) {
   const m = (it.timer || '').match(/^(\d+)\/(\d+)$/);
   if (!m) return null;
-  const planned = Number(m[1]), b = Number(m[2]), total = mins(it);
-  const n = Math.max(1, Math.round(total / (planned + b)));
-  const w = Math.max(5, Math.floor((total - n * b) / n));
-  return { w, b, n, focus: n * w };
+  const cap = Number(m[1]), b = Number(m[2]), total = mins(it);
+  let best = null;
+  for (let n = 1; n <= 12; n++) {
+    const w = Math.min(cap, Math.floor((total - (n - 1) * b) / n / 5) * 5);
+    if (w < MIN_SESSION) break;
+    const excess = Math.max(0, total - n * w - (n - 1) * b - b - 5); // spare beyond a normal last break
+    if (!best || excess < best.excess || (excess === best.excess && w > best.w)) best = { w, b, n, excess, focus: n * w };
+  }
+  return best || { w: total, b, n: 1, excess: 0, focus: total }; // tiny block: one short session
 }
 const focusMins = (it) => {
   if (!it.timer) return 0;
