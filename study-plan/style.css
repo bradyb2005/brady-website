@@ -135,6 +135,12 @@ body {
   body { font-size: 16px; }
   h1 { font-size: 22px; }
   .exam, .bar, .filters button { font-size: 13px; }
+  /* Exam chips: one per column, lined up with the progress bars; date on its own line. */
+  .exams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
+  .exam { padding: 6px 10px; border-radius: 8px; }
+  .exam .ex-title { display: block; font-weight: 600; }
+  .exam .ex-sep { display: none; }
+  .exam .ex-when { display: block; opacity: .9; }
   .filters button { padding: 5px 12px; }
   .day { margin: 28px 0; }
   .day h2 { font-size: 18px; }

@@ -48,7 +48,7 @@ function courseOrder() {
 function renderHeader() {
   const order = courseOrder();
   $('exams').innerHTML = order.exams.map((e) =>
-    `<span class="exam" style="background:${color(e.course)}">${esc(e.title)} · ${fmtDay(e.date)} ${fmtTime(e.time)}</span>`).join('');
+    `<span class="exam" style="background:${color(e.course)}"><span class="ex-title">${esc(e.title)}</span><span class="ex-sep"> · </span><span class="ex-when">${fmtDay(e.date)} ${fmtTime(e.time)}</span></span>`).join('');
 
   $('progress').innerHTML = order.courses.map(([k, c]) => {
     const its = plan.items.filter((i) => i.study && i.course === k);
