@@ -97,3 +97,22 @@ h1 .home img { width: 30px; height: 30px; display: block; }
   .item.life .row1 .title { flex-basis: auto; order: 1; }
   .detail { font-size: 12.5px; line-height: 1.4; }
 }
+
+/* pomodoro chip */
+.pomo {
+  display: inline-flex; flex-direction: column; gap: 3px; padding: 3px 9px 4px; border-radius: 8px;
+  font-size: 12px; font-weight: 600; line-height: 1.2; color: var(--text);
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.pomo small { font-size: 10px; font-weight: 500; color: var(--muted); margin-left: 1px; }
+.pomo-txt { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pomo-sep { width: 1px; height: 11px; background: color-mix(in srgb, var(--c) 50%, transparent); }
+.pomo-bar { display: flex; gap: 2px; height: 3px; }
+.pomo-bar span { border-radius: 2px; }
+.pomo-bar span:first-child { background: var(--c); }
+.pomo-bar span:last-child { background: color-mix(in srgb, var(--muted) 45%, transparent); }
+.item.done .pomo { opacity: .6; }
+@media (max-width: 640px) {
+  .row1 .pomo { order: 2; }
+}

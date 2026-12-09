@@ -20,6 +20,8 @@ const fmtTime = (hm) => {
 const fmtDay = (date) => at(date, '12:00').toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
 const todayStr = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
 const color = (c) => (plan.courses[c] ? plan.courses[c].color : '#8E8E93');
+const SHORT = { CORH: '200' };
+const short = (c) => SHORT[c] || c;
 const mins = (it) => (at(it.date, it.end) - at(it.date, it.start)) / 60000;
 
 function notice(html) {
@@ -44,13 +46,27 @@ function renderHeader() {
     const total = its.reduce((a, i) => a + mins(i), 0);
     const got = its.filter((i) => done.has(i.id)).reduce((a, i) => a + mins(i), 0);
     const pct = total ? Math.round((100 * got) / total) : 0;
-    return `<div class="bar"><span class="full">${esc(c.name)}</span><span class="short">${esc(k)}</span> · ${pct}%
+    return `<div class="bar"><span class="full">${esc(c.name)}</span><span class="short">${esc(short(k))}</span> · ${pct}%
       <div class="track"><div class="fill" style="width:${pct}%;background:${c.color}"></div></div></div>`;
   }).join('');
 
-  const opts = [['all', 'All', 'var(--text)', 'All'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color, k])];
+  const opts = [['all', 'All', 'var(--text)', 'All'], ...Object.entries(plan.courses).map(([k, c]) => [k, c.name, c.color, short(k)])];
   $('filters').innerHTML = opts.map(([k, name, col, short]) =>
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
+}
+
+// Pomodoro chip: "35/10" -> 🍅 35 min | ☕ 10 min with a bar split in proportion.
+function pomoChip(timer, col) {
+  if (!timer) return '';
+  const m = timer.match(/^(\d+)\/(\d+)$/);
+  if (!m) {
+    return `<span class="pomo" style="--c:${col}" title="Work straight through, no breaks">
+      <span class="pomo-txt">🍅 straight through</span></span>`;
+  }
+  const [, w, b] = m;
+  return `<span class="pomo" style="--c:${col}" title="Pomodoro: ${w} min focus, ${b} min break">
+    <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small></span>
+    <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></span>`;
 }
 
 function renderDays() {
@@ -71,13 +87,14 @@ function renderDays() {
     const rows = its.map((it) => {
       const isNow = at(it.date, it.start) <= now && now < at(it.date, it.end);
       const isDone = done.has(it.id);
-      const meta = [it.focus ? `${it.focus}h focus` : '', it.timer].filter(Boolean).join(' · ');
-      const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(it.course)}</span>` : '';
+      const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(short(it.course))}</span>` : '';
+      const focus = it.focus ? `<span class="meta">⏰ ${it.focus}h focus</span>` : '';
+      const pomo = pomoChip(it.timer, it.course ? color(it.course) : '#8E8E93');
       return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:${it.course ? color(it.course) : 'var(--life)'}"></span>
         <span><span class="row1"><span class="time">${fmtTime(it.start)}–${fmtTime(it.end)}</span>${badge}
-          <span class="title">${md(it.title)}</span>${meta ? `<span class="meta">${esc(meta)}</span>` : ''}</span>
+          <span class="title">${md(it.title)}</span>${focus}${pomo}</span>
           ${it.detail ? `<div class="detail">${md(it.detail)}</div>` : ''}</span>
       </label>`;
     }).join('');
