@@ -186,7 +186,7 @@ function trackHeader() {
   new ResizeObserver(set).observe(h);
 }
 
-// Open at the earliest unchecked item from today on. If it's the first item of its day, show the day heading too.
+// Open at the earliest unchecked item from today on. If it's the first item of its day, start at the day heading.
 function scrollToStart() {
   if (location.hash && document.querySelector(location.hash)) {
     document.querySelector(location.hash).scrollIntoView({ block: 'center' });
@@ -195,7 +195,11 @@ function scrollToStart() {
   const item = document.querySelector('.day:not(.past) .item:not(.done)');
   const day = item && item.closest('.day');
   const t = item ? (day.querySelector('.item') === item ? day : item) : $(`d-${todayStr()}`);
-  if (t) t.scrollIntoView({ block: 'start' });
+  if (!t) return;
+  // Land just below the sticky header, and below the day's sticky heading when jumping to an item.
+  const hdr = document.querySelector('header').offsetHeight;
+  const dayHead = t.classList.contains('item') ? t.closest('.day').querySelector('h2').offsetHeight : 0;
+  scrollTo({ top: t.getBoundingClientRect().top + scrollY - hdr - dayHead - 8 });
 }
 
 function render() {
