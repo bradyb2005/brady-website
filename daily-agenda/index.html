@@ -8,7 +8,7 @@
 <meta property="og:description" content="What I'm up to today, checked off live.">
 <meta property="og:image" content="https://bradyb2005.github.io/brady-website/assets/app-icon-512.png">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
 <link rel="icon" href="../assets/logo-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="../assets/app-icon-180.png">
@@ -29,6 +29,7 @@
         <span id="syncState" class="pill">Loading…</span>
         <button id="notify" hidden>🔔 Notifications</button>
         <button id="signIn" hidden>Sign in</button>
+        <button id="settings" hidden title="Settings (only you see this)">⚙️<span class="lbl"> Settings</span></button>
         <button id="signOut" hidden>Sign out</button>
       </div>
     </div>
@@ -38,10 +39,13 @@
 </header>
 <main class="wrap">
   <div id="notice" class="notice" hidden></div>
-  <div id="access" class="access" hidden></div>
   <div id="days"></div>
   <p class="foot" id="foot"></p>
 </main>
-<script type="module" src="app.js?v=11"></script>
+<dialog id="settingsDlg" class="settings">
+  <div class="dlg-head"><b>Settings</b><button id="closeSettings" title="Close">✕</button></div>
+  <div id="access" class="access"></div>
+</dialog>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

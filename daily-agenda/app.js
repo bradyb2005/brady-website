@@ -358,7 +358,6 @@ async function unseal() {
 // Owner-only panel: who counts as trusted, and the key for hidden items.
 function renderAccess(trusted, keySet) {
   const el = $('access');
-  el.hidden = false;
   el.innerHTML = `<b>🔒 Hidden items</b>
     <p>Trusted people can see items marked hidden in <code>plan.py</code>. They sign in with Google using one of these addresses.</p>
     <ul>${trusted.map((e) => `<li>${esc(e)} <button data-rm="${esc(e)}" title="Remove">✕</button></li>`).join('') || '<li class="muted">Nobody yet.</li>'}</ul>
@@ -399,7 +398,13 @@ async function startAccess(fs, db) {
       notice(`Couldn't save: ${esc(err.message)}`);
     }
   };
-  return () => { unsubs.forEach((u) => u()); $('access').hidden = true; };
+  // Settings is owner-only: the button appears only after the owner signs in (and the rules enforce it anyway).
+  const dlg = $('settingsDlg');
+  $('settings').hidden = false;
+  $('settings').onclick = () => dlg.showModal();
+  $('closeSettings').onclick = () => dlg.close();
+  dlg.onclick = (e) => { if (e.target === dlg) dlg.close(); }; // click outside the box
+  return () => { unsubs.forEach((u) => u()); $('settings').hidden = true; if (dlg.open) dlg.close(); };
 }
 
 // ---------------------------------------------------------------- startup

@@ -146,12 +146,17 @@ body {
 
 /* ?today view: just the day, read-only, for family */
 body.agenda .filters, body.agenda #signIn, body.agenda #signOut,
-body.agenda #notify, body.agenda #share, body.agenda .cal { display: none !important; }
+body.agenda #notify, body.agenda #settings, body.agenda #share, body.agenda .cal { display: none !important; }
 body.agenda .item input { pointer-events: none; }
 
 /* Hidden items (only the owner and trusted accounts can decrypt them) */
 .lock { font-size: 12px; }
 .item.hidden-item { border-style: dashed; border-color: #8a4dff; }
+.settings { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; width: min(560px, 92vw); }
+.settings::backdrop { background: rgba(0, 0, 0, .5); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; font-size: 16px; margin-bottom: 8px; }
+.dlg-head button { font-size: 12px; padding: 2px 8px; }
 .access { background: var(--card); border: 1px solid var(--line); border-left: 4px solid #8a4dff;
   padding: 10px 12px; border-radius: 8px; margin: 14px 0; font-size: 13px; }
 .access p { margin: 6px 0; }
