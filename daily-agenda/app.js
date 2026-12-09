@@ -434,6 +434,9 @@ async function startFirebase(seed) {
   auth.onAuthStateChanged(a, async (user) => {
     $('signIn').hidden = !!user;
     $('signOut').hidden = !user;
+    // Calendar and Share only for signed-in people; notifications only for the owner (updateNotifyButton).
+    $('cal').hidden = !user;
+    $('share').hidden = !user;
     fbUser = user;
     canEdit = !!user && user.uid === OWNER_UID;
     updateNotifyButton();
