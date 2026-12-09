@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finals Study Plan · Dec 2026</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>Finals Study Plan</h1>
+      <div class="auth">
+        <span id="syncState" class="pill">Loading…</span>
+        <button id="signIn" hidden>Sign in to edit</button>
+        <button id="signOut" hidden>Sign out</button>
+      </div>
+    </div>
+    <div id="exams" class="exams"></div>
+    <div id="progress" class="progress"></div>
+    <div class="filters" id="filters"></div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="notice" class="notice" hidden></div>
+  <div id="days"></div>
+  <p class="foot" id="foot"></p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
