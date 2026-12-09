@@ -164,7 +164,8 @@ $('notify').addEventListener('click', async () => {
       return;
     }
     if ($('notify').dataset.on) {
-      await api('/test', {});
+      const r = await api('/test', {});
+      if (!r.ok) throw new Error(`push service answered ${r.status.join(', ')}`);
       notice('Test notification sent. It should arrive in a few seconds.');
       return;
     }
@@ -177,7 +178,8 @@ $('notify').addEventListener('click', async () => {
     const { publicKey } = await (await fetch(`${NOTIFY_URL}/vapid`)).json();
     const sub = (await reg.pushManager.getSubscription())
       || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
-    await api('/subscribe', { subscription: sub.toJSON() });
+    const r = await api('/subscribe', { subscription: sub.toJSON() });
+    if (!r.ok) throw new Error(`push service answered ${r.status.join(', ')}`);
     notice('Notifications are on. You\'ll get one when each block starts (blocks you\'ve already checked off are skipped).');
   } catch (e) {
     notice(`Couldn't set up notifications: ${esc(e.message)}`);

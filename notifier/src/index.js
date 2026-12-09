@@ -68,7 +68,8 @@ async function pushAll(env, message) {
   const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
   const results = [];
   for (const { key, sub } of await subscriptions(env)) {
-    const res = await sendPush(sub, message, vapid, { topic: message.tag });
+    // No Topic header: Apple's push service rejects it (BadWebPushTopic).
+    const res = await sendPush(sub, message, vapid);
     if (res.status === 404 || res.status === 410) await env.SUBS.delete(key); // device unsubscribed
     results.push(res.status);
   }
@@ -141,14 +142,14 @@ export default {
           title: 'Notifications are on ✅', body: "You'll get a notification when each block starts.",
           tag: 'welcome', url: env.SITE_URL,
         });
-        return json({ ok: true, status }, 200, h);
+        return json({ ok: status.every((c) => c < 300), status }, 200, h);
       }
       if (pathname === '/unsubscribe') {
         if (body.endpoint) await env.SUBS.delete(`sub:${await sha(body.endpoint)}`);
         return json({ ok: true }, 200, h);
       }
       const status = await pushAll(env, { title: 'Test notification', body: 'Notifications are working.', tag: 'test', url: env.SITE_URL });
-      return json({ ok: true, status }, 200, h);
+      return json({ ok: status.every((c) => c < 300), status }, 200, h);
     }
     return json({ error: 'not found' }, 404, h);
   },
