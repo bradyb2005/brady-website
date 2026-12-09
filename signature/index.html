@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Email signature · Brady Bracken</title>
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #f5f6fb; --card: #fff; --text: #15172b; --muted: #5d6178; --line: #e2e4ef; --accent: #5b6cff; --accent2: #8a4dff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+  .eyebrow { color: var(--accent); font-weight: 600; margin: 0 0 4px; }
+  h1 { margin: 0 0 24px; font-size: 32px; letter-spacing: -.02em; }
+  .stage { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 32px; overflow-x: auto; }
+  .stage .fake { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .actions { display: flex; gap: 12px; align-items: center; margin: 20px 0 32px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 600; font-size: 15px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  button.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
+  #status { color: #3a8566; font-size: 14px; }
+  h2 { font-size: 18px; margin: 0 0 8px; }
+  ol { margin: 0 0 20px; padding-left: 20px; color: var(--muted); font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Brady Bracken</p>
+  <h1>Email signature</h1>
+
+  <div class="stage">
+    <p class="fake">Thanks,<br>Brady</p>
+    <div id="sig"><!-- SIGNATURE START -->
+<table cellpadding="0" cellspacing="0" border="0" role="presentation" style="border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#15172b;">
+  <tr>
+    <td valign="middle" style="padding:0 18px 0 0;">
+      <a href="https://bradyb2005.github.io/brady-website/" style="text-decoration:none;"><img src="https://bradyb2005.github.io/brady-website/assets/signature/avatar.png" width="96" height="96" alt="Brady Bracken" style="display:block;width:96px;height:96px;border:0;"></a>
+    </td>
+    <td valign="middle" style="padding:0 0 0 18px;border-left:1px solid #e2e4ef;">
+      <div style="font-size:12px;line-height:16px;font-weight:600;color:#5b6cff;letter-spacing:.02em;margin:0 0 2px;">Computer Science · UBC Okanagan</div>
+      <div style="font-size:20px;line-height:24px;font-weight:700;color:#15172b;letter-spacing:-.01em;margin:0 0 6px;">Brady Bracken</div>
+      <img src="https://bradyb2005.github.io/brady-website/assets/signature/bar.png" width="64" height="4" alt="" style="display:block;width:64px;height:4px;border:0;margin:0 0 8px;">
+      <div style="font-size:13px;line-height:20px;color:#5d6178;margin:0 0 4px;">Kelowna, BC</div>
+      <div style="font-size:13px;line-height:20px;">
+        <a href="https://bradyb2005.github.io/brady-website/" style="color:#5b6cff;text-decoration:none;font-weight:600;">Website</a>
+        <span style="color:#c3c6d8;">&nbsp;·&nbsp;</span>
+        <a href="https://github.com/bradyb2005" style="color:#5b6cff;text-decoration:none;font-weight:600;">GitHub</a>
+        <span style="color:#c3c6d8;">&nbsp;·&nbsp;</span>
+        <a href="https://instagram.com/bradster_boi" style="color:#5b6cff;text-decoration:none;font-weight:600;">Instagram</a>
+        <span style="color:#c3c6d8;">&nbsp;·&nbsp;</span>
+        <a href="https://music.apple.com/profile/bradster_boi" style="color:#5b6cff;text-decoration:none;font-weight:600;">Apple Music</a>
+      </div>
+    </td>
+  </tr>
+</table>
+<!-- SIGNATURE END --></div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="copy">Copy signature</button>
+    <button id="copyHtml">Copy HTML</button>
+    <span id="status"></span>
+  </div>
+
+  <h2>Gmail</h2>
+  <ol>
+    <li>Click <b>Copy signature</b> above.</li>
+    <li>Gmail → Settings (gear) → <b>See all settings</b> → <b>Signature</b> → <b>Create new</b>.</li>
+    <li>Paste into the box, then <b>Save changes</b> at the bottom of the page.</li>
+  </ol>
+  <h2>Apple Mail (Mac)</h2>
+  <ol>
+    <li>Click <b>Copy signature</b>, then Mail → Settings → <b>Signatures</b> → <b>+</b>.</li>
+    <li>Untick <b>Always match my default message font</b>, then paste into the right-hand box.</li>
+  </ol>
+  <h2>iPhone Mail</h2>
+  <ol>
+    <li>Open this page on the phone, select the signature and copy it.</li>
+    <li>Settings → Apps → Mail → <b>Signature</b>, and paste. If iOS strips the styling, shake the phone and tap <b>Undo Change Attributes</b>.</li>
+  </ol>
+</div>
+<script>
+  const sig = document.getElementById('sig');
+  const status = document.getElementById('status');
+  const html = () => sig.innerHTML.split('<!-- SIGNATURE START -->').pop().split('<!-- SIGNATURE END -->')[0].trim();
+  const say = (t) => { status.textContent = t; setTimeout(() => status.textContent = '', 2500); };
+
+  document.getElementById('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html()], { type: 'text/html' }),
+        'text/plain': new Blob([sig.innerText], { type: 'text/plain' })
+      })]);
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(sig);
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.execCommand('copy'); s.removeAllRanges();
+    }
+    say('Copied. Paste it into your mail app.');
+  };
+  document.getElementById('copyHtml').onclick = async () => {
+    await navigator.clipboard.writeText(html());
+    say('HTML copied.');
+  };
+</script>
+</body>
+</html>
