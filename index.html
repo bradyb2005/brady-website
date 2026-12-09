@@ -9,6 +9,7 @@
 <link rel="icon" href="assets/logo-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/app-icon-180.png">
 <link rel="stylesheet" href="assets/layout.css">
+<script>document.documentElement.classList.add('js');</script>
 <style>
   :root {
     --bg: #f5f6fb; --card: #ffffff; --text: #15172b; --muted: #5d6178; --line: #e2e4ef;
@@ -26,6 +27,10 @@
   .glow {
     position: fixed; inset: -20vh -20vw auto auto; width: 70vw; height: 70vh; z-index: -1; pointer-events: none;
     background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 22%, transparent), transparent);
+  }
+  .glow.two {
+    inset: auto auto -25vh -25vw; width: 60vw; height: 60vh;
+    background: radial-gradient(closest-side, color-mix(in srgb, #22c3b5 14%, transparent), transparent);
   }
   body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 
@@ -57,7 +62,14 @@
     display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px;
     text-decoration: none; font-weight: 600; font-size: 15px; border: 1px solid var(--line); color: var(--text); background: var(--card);
   }
-  .btn:hover { border-color: var(--muted); }
+  .btn { transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .btn:hover {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+  .btn:hover svg { color: var(--accent); }
+  .btn.primary:hover svg { color: inherit; }
+  .btn:active { transform: translateY(0); }
   .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; border: 0; }
   .btn svg { width: 18px; height: 18px; fill: currentColor; }
 
@@ -79,6 +91,24 @@
   .card .live::before { content: "● "; color: #3a8566; }
   .card .building::before { content: "● "; color: #e8892b; }
 
+  /* Motion: only for people who haven't asked for reduced motion */
+  @media (prefers-reduced-motion: no-preference) {
+    .glow { animation: drift 28s ease-in-out infinite alternate; }
+    .glow.two { animation: drift-two 34s ease-in-out infinite alternate; }
+    .photo::before { animation: spin 14s linear infinite; }
+    .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .6s ease; }
+    .js .reveal.in { opacity: 1; transform: none; }
+  }
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(-12vw, 10vh) scale(1.15); }
+  }
+  @keyframes drift-two {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(14vw, -12vh) scale(1.2); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
   footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
 
   @media (max-width: 680px) {
@@ -90,6 +120,7 @@
 </head>
 <body>
 <div class="glow"></div>
+<div class="glow two"></div>
 <div class="wrap">
   <nav>
     <a class="brand" href="./"><img src="assets/logo.svg" alt="">Brady Bracken</a>
@@ -135,8 +166,8 @@
   </section>
 
   <section id="about">
-    <h2>About me</h2>
-    <div class="about">
+    <h2 class="reveal">About me</h2>
+    <div class="about reveal">
       <p>I'm a Computer Science student at UBC Okanagan in Kelowna, BC. This term I'm deep in databases, discrete structures and software engineering, and I like turning what I learn in class into small tools I actually use every day.</p>
       <p>Alongside my full courseload, I run the <a href="https://linktr.ee/karaokesuo">SUO Karaoke Club</a>, and I'm a Baritone in the amazing <a href="https://www.instagram.com/trebledacaholics/">Trebled Acaholics</a>, part of the <a href="https://www.instagram.com/beats.okanagan/">Beats Okanagan</a>.</p>
       <p>I'm a huge fan of Karaoke, Nintendo games, my dog Howie (he's the one in my picture), my amazing family, and enjoying the amazing outdoors of the Okanagan!</p>
@@ -144,14 +175,14 @@
   </section>
 
   <section id="projects">
-    <h2>Projects</h2>
+    <h2 class="reveal">Projects</h2>
     <div class="cards">
-      <a class="card" href="daily-agenda/">
+      <a class="card reveal" href="daily-agenda/">
         <span class="tag live">Live</span>
         <h3>Daily Agenda</h3>
         <p>My task-list per day. Built with Firebase and GitHub Pages.</p>
       </a>
-      <a class="card" href="family-feud/">
+      <a class="card reveal" href="family-feud/">
         <span class="tag building">Under construction</span>
         <h3>Christmas Family Feud Survey</h3>
         <p>Answer a few quick Christmas questions for our family game.</p>
@@ -161,5 +192,30 @@
 
   <footer>© 2026 Brady Bracken · <a href="privacy/" style="color: inherit">Privacy Policy</a></footer>
 </div>
+<script>
+  // Fade sections in as they scroll into view
+  (function () {
+    var items = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { items.forEach(function (el) { el.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        var el = e.target;
+        el.classList.add('in');
+        io.unobserve(el);
+        // Once revealed, hand back the element's normal hover transitions
+        el.addEventListener('transitionend', function done() {
+          el.removeEventListener('transitionend', done);
+          el.classList.remove('reveal', 'in');
+          el.style.transitionDelay = '';
+        });
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el, i) {
+      if (el.classList.contains('card')) el.style.transitionDelay = (i % 3) * 90 + 'ms';
+      io.observe(el);
+    });
+  })();
+</script>
 </body>
 </html>
