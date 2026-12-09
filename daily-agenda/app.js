@@ -52,6 +52,17 @@ const focusMins = (it) => {
   const p = pomoPlan(it);
   return p ? p.focus : mins(it); // straight through
 };
+// plan.generated is Kelowna wall time ("2026-12-09 13:54") -> "December 9th, 2026 at 1:54 PM PST".
+function fmtGenerated(g) {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(g || '');
+  if (!m) return g;
+  const [, y, mo, d, h, mi] = m.map(Number);
+  const month = new Date(y, mo - 1, 1).toLocaleDateString('en-US', { month: 'long' });
+  const nth = d % 100 >= 11 && d % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[d % 10] || 'th');
+  const zone = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Vancouver', timeZoneName: 'short' })
+    .formatToParts(new Date(Date.UTC(y, mo - 1, d, h + 8, mi))).find((p) => p.type === 'timeZoneName')?.value || 'PT';
+  return `${month} ${d}${nth}, ${y} at ${((h + 11) % 12) + 1}:${String(mi).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'} ${zone}`;
+}
 const fmtDur = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60} min` : ''}`);
 
 function notice(html) {
