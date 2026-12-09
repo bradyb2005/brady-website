@@ -177,15 +177,15 @@ function shareImage() {
     title: 'Daily Agenda',
     subtitle: `${word ? `${word} · ` : ''}${fmtLong(date)}`,
     exams: plan.exams.filter((e) => e.date === date).map((e) => ({ text: `🎯 ${e.title} · ${fmtTime(e.time)}`, color: color(e.course) })),
-    // Hidden items keep their time slot but not their contents, even when the sender can see them.
+    // Owner only, so hidden items are included in full (they're decrypted once the owner is signed in).
     items: plan.items.filter((i) => i.date === date).map((it) => ({
       time: `${fmtTime(it.start)}–${fmtTime(it.end)}`,
-      title: it.hidden ? '🔒 Hidden' : plain(it.title),
-      detail: it.hidden ? '' : plain(it.detail || ''),
-      badge: it.course && !it.hidden ? short(it.course) : '',
-      color: it.course && !it.hidden ? color(it.course) : '#b9b9be',
+      title: it.locked ? '🔒 Hidden' : plain(it.title),
+      detail: it.locked ? '' : plain(it.detail || ''),
+      badge: it.course ? short(it.course) : '',
+      color: it.course ? color(it.course) : '#b9b9be',
       done: done.has(it.id),
-      life: !it.course || it.hidden,
+      life: !it.course,
     })),
     footer: `Live version (updates as I go): ${LIVE_URL}`,
   });
@@ -193,6 +193,7 @@ function shareImage() {
 
 // Synchronous until navigator.share, so iPhone Safari still counts it as part of the tap.
 $('share').addEventListener('click', () => {
+  if (!canEdit) return; // owner only
   const date = agendaDate();
   const blob = shareImage();
   const file = new File([blob], `agenda-${date}.png`, { type: 'image/png' });
@@ -470,7 +471,7 @@ async function startFirebase(seed) {
     $('signOut').hidden = !user;
     // Calendar and Share only for signed-in people; notifications only for the owner (updateNotifyButton).
     $('cal').hidden = !user;
-    $('share').hidden = !user;
+    $('share').hidden = !(user && user.uid === OWNER_UID); // sharing a day is owner-only
     fbUser = user;
     canEdit = !!user && user.uid === OWNER_UID;
     updateNotifyButton();
