@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d2148"/><stop offset="1" stop-color="#0c0d1a"/></linearGradient></defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="380" cy="120" r="220" fill="#5b6cff" opacity=".18"/>
+  <svg x="66" y="66" width="380" height="380" viewBox="-14 -10 150 150"><defs>
+    <path id="b" d="M10 8 H58 C82 8 93 21 93 37 C93 49 86 57 77 60 C90 63 99 74 99 88 C99 107 85 118 62 118 H10 Z M34 29 H55 C64 29 69 34 69 40.5 C69 47 64 52 55 52 H34 Z M34 71 H58 C68 71 74 77 74 84.5 C74 92 68 97 58 97 H34 Z" fill-rule="evenodd"/>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7FB2FF"/><stop offset="0.55" stop-color="#5B6CFF"/><stop offset="1" stop-color="#8A4DFF"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2B2F8F"/><stop offset="1" stop-color="#1A1550"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(66 64) rotate(-12) skewX(-8) translate(-55 -63)">
+    <use href="#b" x="10.50" y="7.70" fill="url(#side)"/><use href="#b" x="9.75" y="7.15" fill="url(#side)"/><use href="#b" x="9.00" y="6.60" fill="url(#side)"/><use href="#b" x="8.25" y="6.05" fill="url(#side)"/><use href="#b" x="7.50" y="5.50" fill="url(#side)"/><use href="#b" x="6.75" y="4.95" fill="url(#side)"/><use href="#b" x="6.00" y="4.40" fill="url(#side)"/><use href="#b" x="5.25" y="3.85" fill="url(#side)"/><use href="#b" x="4.50" y="3.30" fill="url(#side)"/><use href="#b" x="3.75" y="2.75" fill="url(#side)"/><use href="#b" x="3.00" y="2.20" fill="url(#side)"/><use href="#b" x="2.25" y="1.65" fill="url(#side)"/><use href="#b" x="1.50" y="1.10" fill="url(#side)"/><use href="#b" x="0.75" y="0.55" fill="url(#side)"/>
+    <use href="#b" fill="url(#face)"/>
+    <use href="#b" fill="url(#shine)"/>
+    <use href="#b" fill="none" stroke="#C9DAFF" stroke-opacity=".55" stroke-width="1.2"/>
+  </g>
+</svg>
+</svg>

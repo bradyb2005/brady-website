@@ -1,10 +1,11 @@
-import { firebaseConfig, OWNER_UID } from './firebase-config.js';
+import { firebaseConfig, OWNER_UID, NOTIFY_URL } from './firebase-config.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const $ = (id) => document.getElementById(id);
 
 let plan, done = new Set(), canEdit = false, filter = 'all';
 let fb = null; // { db, ref, setDoc, updateDoc, deleteField }
+let fbUser = null;
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const md = (s) => esc(s)
@@ -72,7 +73,7 @@ function renderDays() {
       const isDone = done.has(it.id);
       const meta = [it.focus ? `${it.focus}h focus` : '', it.timer].filter(Boolean).join(' · ');
       const badge = it.course ? `<span class="badge" style="background:${color(it.course)}">${esc(it.course)}</span>` : '';
-      return `<label class="item ${it.course ? '' : 'life'} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
+      return `<label id="i-${it.id}" class="item ${it.course ? '' : 'life'} ${isNow ? 'now' : ''} ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:${it.course ? color(it.course) : 'var(--life)'}"></span>
         <span><span class="row1"><span class="time">${fmtTime(it.start)}–${fmtTime(it.end)}</span>${badge}
@@ -118,6 +119,72 @@ $('days').addEventListener('change', async (e) => {
   }
 });
 
+// ---------------------------------------------------------------- notifications (Home Screen app)
+const swReady = 'serviceWorker' in navigator
+  ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).catch(() => null)
+  : Promise.resolve(null);
+const pushSupported = () => 'PushManager' in window && 'Notification' in window;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+
+async function currentSub() {
+  const reg = await swReady;
+  return reg && reg.pushManager ? reg.pushManager.getSubscription() : null;
+}
+
+async function updateNotifyButton() {
+  const b = $('notify');
+  b.hidden = !(NOTIFY_URL && canEdit);
+  if (b.hidden) return;
+  const sub = pushSupported() && Notification.permission === 'granted' ? await currentSub() : null;
+  b.textContent = sub ? '🔔 On · send test' : '🔔 Turn on notifications';
+  b.dataset.on = sub ? '1' : '';
+}
+
+function keyBytes(b64) {
+  const s = atob(b64.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((b64.length + 3) % 4));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+
+async function api(path, body) {
+  const idToken = await fbUser.getIdToken();
+  const r = await fetch(`${NOTIFY_URL}${path}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken, ...body }),
+  });
+  if (!r.ok) throw new Error(`${path} failed (${r.status})`);
+  return r.json();
+}
+
+$('notify').addEventListener('click', async () => {
+  try {
+    if (!pushSupported()) {
+      notice(isIOS && !standalone()
+        ? 'To get notifications on iPhone: tap <b>Share → Add to Home Screen</b>, open <b>Study Plan</b> from your Home Screen, sign in, and tap this button there.'
+        : 'This browser doesn\'t support push notifications.');
+      return;
+    }
+    if ($('notify').dataset.on) {
+      await api('/test', {});
+      notice('Test notification sent. It should arrive in a few seconds.');
+      return;
+    }
+    const perm = await Notification.requestPermission(); // must run straight from the tap on iPhone
+    if (perm !== 'granted') {
+      notice('Notifications are blocked. Turn them on in Settings → Notifications → Study Plan, then try again.');
+      return;
+    }
+    const reg = await swReady;
+    const { publicKey } = await (await fetch(`${NOTIFY_URL}/vapid`)).json();
+    const sub = (await reg.pushManager.getSubscription())
+      || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
+    await api('/subscribe', { subscription: sub.toJSON() });
+    notice('Notifications are on. You\'ll get one when each block starts (blocks you\'ve already checked off are skipped).');
+  } catch (e) {
+    notice(`Couldn't set up notifications: ${esc(e.message)}`);
+  }
+  updateNotifyButton();
+});
+
 // ---------------------------------------------------------------- startup
 async function startLocal(seed) {
   const saved = localStorage.getItem('done');
@@ -145,13 +212,22 @@ async function startFirebase(seed) {
     render();
   }, (err) => setState(`Sync error: ${err.code}`));
 
-  $('signIn').onclick = () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()).catch((e) => notice(esc(e.message)));
+  auth.getRedirectResult(a).catch((e) => notice(esc(e.message)));
+  $('signIn').onclick = () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()).catch((e) => {
+    // Home Screen apps on iPhone may block popups; fall back to a full-page redirect.
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
+      return auth.signInWithRedirect(a, new auth.GoogleAuthProvider());
+    }
+    notice(esc(e.message));
+  });
   $('signOut').onclick = () => auth.signOut(a);
 
   auth.onAuthStateChanged(a, async (user) => {
     $('signIn').hidden = !!user;
     $('signOut').hidden = !user;
+    fbUser = user;
     canEdit = !!user && user.uid === OWNER_UID;
+    updateNotifyButton();
     if (user && !OWNER_UID) {
       notice(`Signed in. Your user ID is <code>${esc(user.uid)}</code>: put it in <code>firebase-config.js</code> (OWNER_UID) and in the Firestore rules.`);
     } else if (user && !canEdit) {
@@ -171,8 +247,8 @@ async function startFirebase(seed) {
   render();
   if (firebaseConfig) await startFirebase(seed);
   else await startLocal(seed);
-  const t = $(`d-${todayStr()}`);
-  if (t) t.scrollIntoView({ block: 'start' });
+  const t = (location.hash && document.querySelector(location.hash)) || $(`d-${todayStr()}`);
+  if (t) t.scrollIntoView({ block: location.hash ? 'center' : 'start' });
   setInterval(renderDays, 60000);
 })().catch((e) => {
   setState('Error');

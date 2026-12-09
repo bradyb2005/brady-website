@@ -40,3 +40,13 @@ Fork https://github.com/is-a-dev/register and add `domains/bradybracken.json`:
 Then open a pull request. Until it's merged, the site is at https://bradyb2005.github.io/brady-website/.
 
 Once it's merged, add the custom domain in **Settings → Pages** (this creates a `CNAME` file in the repo). Don't add it before then, or GitHub redirects to a domain that doesn't resolve yet.
+
+## Notifications (Home Screen app + Cloudflare Worker)
+
+The study plan installs as a Home Screen app (`study-plan/manifest.webmanifest`, `study-plan/sw.js`).
+`notifier/` is a Cloudflare Worker that runs every minute and sends a push notification when a block
+starts (skipping checked-off blocks). Only the owner (verified with their Firebase sign-in) can subscribe.
+
+- Keys: `cd notifier && npm run vapid` creates `.vapid.json` (gitignored). The public key goes in `wrangler.toml`;
+  the private key is a Worker secret: `npx wrangler secret put VAPID_PRIVATE_KEY`.
+- Deploy: `cd notifier && npx wrangler deploy`. Put the Worker's URL in `study-plan/firebase-config.js` (`NOTIFY_URL`).

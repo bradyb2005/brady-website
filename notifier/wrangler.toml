@@ -1,0 +1,21 @@
+name = "study-plan-notifier"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[[kv_namespaces]]
+binding = "SUBS"
+id = "KV_NAMESPACE_ID"
+
+[vars]
+SITE_URL = "https://bradyb2005.github.io/brady-website/study-plan/"
+PLAN_URL = "https://bradyb2005.github.io/brady-website/study-plan/plan.json"
+ALLOWED_ORIGINS = "https://bradyb2005.github.io,https://bradybracken.is-a.dev"
+OWNER_UID = "tzH8f0VRROT8mLOpDKfaMRP8dkN2"
+FIREBASE_PROJECT = "bradywebsite-fdb45"
+FIREBASE_API_KEY = "AIzaSyBc-38Fl9ZZtnZ7yZTul8KYPSijqADXl_o"
+VAPID_PUBLIC_KEY = "BBWlRR1__MQ24C7qYaK1i00BXfKZKm0dmPs81n4SrjoXFvt5O9En22fIzvPnaeTTv_SdpW_p2DawMLUsd57Les0"
+VAPID_SUBJECT = "https://bradyb2005.github.io/brady-website/"
+# Secret (not in this file): VAPID_PRIVATE_KEY, uploaded with `wrangler secret put`.

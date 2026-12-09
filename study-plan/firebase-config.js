@@ -14,3 +14,6 @@ export const firebaseConfig = {
 // Your Firebase user ID. The page shows it after you sign in the first time.
 // Only this account sees editable checkboxes (the security rules enforce the same thing server-side).
 export const OWNER_UID = "tzH8f0VRROT8mLOpDKfaMRP8dkN2";
+
+// URL of the notification sender (Cloudflare Worker in /notifier). null = notifications button hidden.
+export const NOTIFY_URL = null;
