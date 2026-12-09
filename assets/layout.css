@@ -1,0 +1,5 @@
+/* Shared page width: every page uses the home page's width. */
+.wrap { max-width: 1280px; margin-left: auto; margin-right: auto; padding-left: 32px; padding-right: 32px; }
+@media (max-width: 680px) {
+  .wrap { padding-left: 20px; padding-right: 20px; }
+}
