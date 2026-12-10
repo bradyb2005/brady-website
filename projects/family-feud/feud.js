@@ -266,13 +266,13 @@ function renderReview() {
         </li>`).join('')}</ul>` : '<p class="sub ok">✓ Nothing new to check</p>'}
       ${counts.length ? `<p class="sub">Approved (shown as suggestions)</p>
       <ul class="approved">${counts.map(([a, n]) => `
-        <li data-q="${esc(q.id)}" data-a="${esc(a)}"><span>${esc(a)}</span><span class="n">${n}</span>
+        <li data-q="${esc(q.id)}" data-a="${esc(a)}"><input class="rename" value="${esc(a)}" maxlength="80" aria-label="Name shown for this answer (edit to rename it)" title="Click to rename"><span class="n">${n}</span>
           <button class="btn sm ghost" data-act="unapprove" title="Remove from suggestions; its answers go back to review">Remove</button></li>`).join('')}</ul>` : ''}
     </article>`;
   }).join('');
   $('pendingCount').textContent = totalPending || '';
   $('tab-review').innerHTML = questions().length
-    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved. Rejected answers aren't counted or suggested.</p>${html}`
+    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
     : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
 }
 
@@ -282,6 +282,21 @@ async function saveApproved(next) {
   } catch (err) {
     notice(`Couldn't save: ${esc(err.message)}`);
   }
+}
+// Rename an approved answer. Everything counted as it (other spellings too) moves with it, and the old name keeps counting.
+// Renaming it to another approved answer's name merges the two.
+function renameApproved(next, qid, from, to) {
+  to = String(to || '').trim().replace(/\s+/g, ' '); // kept as typed, so "a" and "of" can stay lowercase
+  if (!to || to === from) return false;
+  const list = next.answers[qid] ||= [], aliases = next.aliases[qid] ||= {};
+  const other = list.find((a) => a !== from && norm(a) === norm(to));
+  const target = other || to;
+  next.answers[qid] = other ? list.filter((a) => a !== from) : list.map((a) => (a === from ? to : a));
+  for (const [k, v] of Object.entries(aliases)) if (v === from) aliases[k] = target;
+  if (norm(from) !== norm(target)) aliases[norm(from)] = target;
+  delete aliases[norm(target)]; // the name itself never needs an alias
+  next.rejected[qid] = (next.rejected[qid] || []).filter((k) => k !== norm(target));
+  return true;
 }
 const clone = () => JSON.parse(JSON.stringify({ answers: {}, aliases: {}, rejected: {}, ...approved }));
 
@@ -311,12 +326,28 @@ $('tab-review').addEventListener('click', (e) => {
 });
 
 $('tab-review').addEventListener('change', (e) => {
+  // Approved answer's name edited: rename it
+  const rn = e.target.closest('input.rename');
+  if (rn) {
+    const li = rn.closest('li'), next = clone();
+    if (renameApproved(next, li.dataset.q, li.dataset.a, rn.value)) saveApproved(next);
+    else rn.value = li.dataset.a;
+    return;
+  }
   const s = e.target.closest('select[data-act="merge"]');
   if (!s || !s.value) return;
-  const li = s.closest('li');
+  const li = s.closest('li'), qid = li.dataset.q;
+  // Same as…: count it as that answer, and offer to rename the answer while at it (Enter keeps the name)
+  const name = prompt(`Count "${li.querySelector('.label').value}" as "${s.value}".\n\nName to show for this answer (change it to rename "${s.value}"):`, s.value);
+  if (name === null) { s.value = ''; return; }
   const next = clone();
-  (next.aliases[li.dataset.q] ||= {})[li.dataset.key] = s.value;
+  (next.aliases[qid] ||= {})[li.dataset.key] = s.value;
+  renameApproved(next, qid, s.value, name);
   saveApproved(next);
+});
+$('tab-review').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('input.rename')) e.target.blur();
+  if (e.key === 'Escape' && e.target.matches('input.rename')) { e.target.value = e.target.closest('li').dataset.a; e.target.blur(); }
 });
 
 // ---------------------------------------------------------------- organizer: results board

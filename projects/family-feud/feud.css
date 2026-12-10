@@ -116,6 +116,9 @@ select { width: auto; font-size: 13px; padding: 5px 8px; border-radius: 8px; }
 .n { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 28px; }
 .approved li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); }
 .approved li span:first-child { flex: 1; }
+.approved .rename { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; margin-left: -9px; }
+.approved .rename:hover { border-color: var(--line); }
+.approved .rename:focus { border-color: var(--line); background: rgba(255, 255, 255, .05); outline: none; }
 .approved .n { text-align: right; }
 
 .filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
