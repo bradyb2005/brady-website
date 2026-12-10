@@ -1,0 +1,14 @@
+{
+  "name": "the-voice-tests",
+  "private": true,
+  "description": "Tests for The Voice UBCO voting page: Firestore rules and end-to-end browser runs against the Firebase emulators.",
+  "scripts": {
+    "test": "./run.sh"
+  },
+  "dependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
+    "firebase": "^10.14.1",
+    "firebase-tools": "^13.35.1",
+    "qrcode-generator": "^1.4.4"
+  }
+}

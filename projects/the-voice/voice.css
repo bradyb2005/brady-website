@@ -247,21 +247,14 @@ body.screen-mode { overflow: hidden; }
 .brandmark-logo { height: 11vh; width: auto; display: block; margin: -1.5vh 0 0 -1.5vh; }
 .screen-center h1.screen-logo { margin: 0 auto; line-height: 0; }
 .screen-logo img { height: 31vh; width: auto; }
-/* Before the show: the logo is the star. The corner logo floats so the middle gets the whole height. */
-.preshow-mode .screen-top { position: absolute; top: 3vh; left: 4vw; z-index: 1; }
-.preshow-mode .brandmark-logo { height: 16vh; margin: -2vh; }
-.screen-mode .screen .preshow-mode main:has(+ .join-box.big) { padding-top: 0; }
-.preshow-mode .presents-logo img { height: 9.5vh; margin: -1.8vh; }
-.preshow-mode .presents-logo span { font-size: 2.6vh; }
-.preshow-mode .screen-logo img { height: 38vh; }
-.preshow-mode .lede { margin-top: .5vh; }
-/* Check-in turned off: no QR box, so everything grows to fill the screen */
-.preshow-mode:not(:has(.join-box)) main { place-items: center; }
-.preshow-mode:not(:has(.join-box)) .presents-logo img { height: 13vh; margin: -2.4vh; }
-.preshow-mode:not(:has(.join-box)) .presents-logo span { font-size: 3.4vh; }
-.preshow-mode:not(:has(.join-box)) .screen-logo img { height: 60vh; }
-.preshow-mode:not(:has(.join-box)) .lede { font-size: 4.4vh; margin-top: 1.5vh; }
-.preshow-mode:not(:has(.join-box)) .muted { font-size: 3vh; }
+/* Before the show the logo fills the screen; the QR code sits in the top-right corner, same as on singer slides.
+   The logo PNG has glow around it, so it overlaps its neighbours a little instead of leaving gaps. */
+.preshow-mode main { place-items: center; }
+.preshow-mode .presents-logo img { height: 13vh; margin: -2.4vh; }
+.preshow-mode .presents-logo span { font-size: 3.4vh; }
+.preshow-mode .screen-logo img { height: 74vh; margin: -3vh 0 -4.5vh; }
+.preshow-mode .lede { font-size: 4.4vh; margin-top: 1.5vh; }
+.preshow-mode .muted { font-size: 3vh; }
 /* The logo PNG carries its own glow, so pull it in to line up its lettering */
 /* Text sits on the same line as the bottom of the logo's lettering: the logo's negative margin cancels the glow
    below the letters, so its margin box ends right at the letters, and baseline alignment lines the text up there. */
@@ -288,15 +281,8 @@ body.screen-mode { overflow: hidden; }
 .join-box .qr { width: 14vh; height: 14vh; background: #fff; border-radius: 1vh; padding: .6vh; }
 .join-box .qr svg { width: 100%; height: 100%; display: block; }
 .join-box .qr { aspect-ratio: 1; height: auto; }
-.join-box .url { font-size: 1.8vh; margin-bottom: 1vh; }
 .join-box .code { font-size: 5vh; letter-spacing: .25em; line-height: 1.1; }
 .join-box .k { font-size: 1.4vh; }
-.join-box.big { right: 50%; transform: translateX(50%); bottom: 6vh; padding: 2.5vh 2.5vw; gap: 2.5vw; }
-.join-box.big .qr { width: 26vh; height: 26vh; }
-.join-box.big .code { font-size: 9vh; }
-.join-box.big .url { font-size: 2.6vh; }
-.join-box.big .k { font-size: 2vh; }
-.screen-mode .screen main:has(+ .join-box.big) { place-items: start center; padding-top: 4vh; }
 
 @media (max-width: 600px) {
   .brand { font-size: 16px; gap: 6px; }
@@ -399,9 +385,7 @@ body.screen-mode { overflow: hidden; }
 /* check-in box tucked into the top-right corner during a slide */
 .join-box.corner { top: 2.5vh; bottom: auto; right: 2vw; padding: 1vh 1vw; gap: 1vw; }
 .join-box.corner .qr { width: 10vh; height: 10vh; }
-.join-box.corner .url { display: none; }
 .join-box.corner .code { font-size: 3.6vh; }
-.join-box.corner .k:first-of-type { display: none; }
 /* score reveal */
 .reveal-who { display: flex; align-items: center; justify-content: center; gap: 3vh; }
 .reveal-who .slide-name { font-size: 8vh; margin: 0; }
@@ -454,3 +438,19 @@ body.screen-mode { overflow: hidden; }
 .presents-logo img, .slide-follow .logo.glow { transform: translateY(18.5%); }
 /* Keep the singer slide exactly one screen tall, so long details shrink instead of running off the bottom */
 .slide-mode main { display: block; min-height: 0; overflow: hidden; }
+/* The corner logo only shows while someone is on stage, floating in the top-left so it takes no room from the slide */
+.screen-inner .screen-top { position: absolute; top: 3vh; left: 3vw; z-index: 1; }
+.screen-inner .brandmark-logo { height: 14vh; margin: -2vh; }
+
+
+/* ---------- welcome page: the real logos */
+.hero .presents-logo { gap: 10px; margin-bottom: 4px; }
+.hero .presents-logo img { height: 58px; margin: -11px; }
+.hero .presents-logo span { font-size: 13px; }
+.hero-logo { margin: 0 auto; line-height: 0; }
+.hero-logo img { width: min(460px, 88vw); height: auto; margin: -14px auto -10px; }
+
+/* The footer always sits at the bottom of the window, even when the page is short */
+.wrap { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+.wrap > footer { margin-top: auto; }

@@ -1,0 +1,20 @@
+# The Voice UBCO: tests
+
+Automated checks for `projects/the-voice/`. They run against the Firebase emulators, so they never touch the real database.
+
+```bash
+./run.sh              # everything
+./run.sh e2e.cjs      # one file
+```
+
+| File | What it checks |
+| --- | --- |
+| `rules.test.mjs` | The Voice parts of `misc/firestore.rules`: who can check in, vote, score, and see the venue code |
+| `e2e.cjs` | A whole show: setup and photos, check-in, judges scoring, audience voting, score maths, reveal, timer, intermission, results, remove and block |
+| `e2e-rotate.cjs` | The venue code changing every minute, and the 30-second grace period |
+| `e2e-legacy.cjs` | Photos for judges saved before judges had IDs |
+| `e2e-screen.cjs` | Big-screen layouts: before the show (check-in on and off), singer slides, very long singer details, the sign-in screen |
+
+Screenshots of each step go in `shots/` (not committed).
+
+Needs Node, Python 3, Java (for the Firestore emulator), and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium` if it isn't already there). `fixtures/` holds two made-up photos used for the upload tests.

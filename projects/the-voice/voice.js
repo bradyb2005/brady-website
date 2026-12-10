@@ -1019,10 +1019,9 @@ function renderScreen() {
   const code = secret?.code || '';
   const rev = cur && results.revealed?.[cur.id];
   // The check-in box steps aside while a score is up, and tucks into the top corner during a singer's slide
-  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box ${!cur ? 'big' : 'corner'}">
+  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box corner">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
-      <div><span class="k">Vote at</span><div class="url">${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</div>
-      <span class="k">Code</span><div class="code">${esc(code)}</div>
+      <div><span class="k">Code</span><div class="code">${esc(code)}</div>
       ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
     </aside>` : '';
   let main;
@@ -1048,7 +1047,7 @@ function renderScreen() {
   const slide = cur && !(phase === 'closed' && rev);
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
   const preshow = !cur && !onBreak();
-  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${slide ? '' : '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>'}
+  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
     <main>${main}</main>${join}</div>`);
   fitSlide();
   tick();
