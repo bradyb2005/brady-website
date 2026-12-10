@@ -135,7 +135,8 @@ select { width: auto; font-size: 13px; padding: 5px 8px; border-radius: 8px; }
 /* Results: a little Feud board */
 .qn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px;
   color: #fff; background: linear-gradient(135deg, var(--red), #b8322b); }
-.board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+/* Filled like the TV board: 1 to 4 down the left, 5 to 8 down the right */
+.board { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(var(--rows, 1), auto); grid-auto-flow: column; gap: 6px; }
 .board li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; color: #fff; font-weight: 600;
   background: linear-gradient(135deg, #1f3b8f, #2c55c9); }
 .board .rank { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: rgba(255,255,255,.2); }
@@ -153,7 +154,7 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
   .pill.building::before, .pill.live::before { margin-right: 0; }
   .pill-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .card { padding: 18px; }
-  .board { grid-template-columns: 1fr; }
+  .board { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
 }
 @media (max-width: 360px) {
   .brand { font-size: 14.5px; }

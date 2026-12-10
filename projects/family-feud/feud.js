@@ -484,7 +484,7 @@ function renderResults() {
       const top = counts.filter(([, n]) => n > 0).slice(0, 8);
       return `<article class="card qcard">
         <h3><span class="qn">${i + 1}</span>${esc(q.text)}</h3>
-        ${top.length ? `<ol class="board">${top.map(([a, n], j) => `<li><span class="rank">${j + 1}</span><span class="ans">${esc(a)}</span><span class="pts">${n}</span></li>`).join('')}</ol>`
+        ${top.length ? `<ol class="board" style="--rows:${Math.ceil(top.length / 2)}">${top.map(([a, n], j) => `<li><span class="rank">${j + 1}</span><span class="ans">${esc(a)}</span><span class="pts">${n}</span></li>`).join('')}</ol>`
           : '<p class="sub">No approved answers yet.</p>'}
         ${pending ? `<p class="sub">${pending} answer${pending === 1 ? '' : 's'} waiting for review.</p>` : ''}
       </article>`;
