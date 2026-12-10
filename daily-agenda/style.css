@@ -27,7 +27,8 @@ button:hover { border-color: var(--muted); }
 .day { margin: 22px 0; }
 .day h2 { font-size: 16px; margin: 0 0 2px; padding: 6px 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 /* The day's heading sticks under the header while you scroll through that day; the next day's heading pushes it off. */
-.day h2 { position: sticky; top: var(--hdr, 0px); z-index: 4; background: var(--bg); }
+/* Tucked 1px under the header, with a solid strip above, so no cards peek through a sub-pixel gap. */
+.day h2 { position: sticky; top: calc(var(--hdr, 0px) - 1px); z-index: 4; background: var(--bg); box-shadow: 0 -12px 0 var(--bg); }
 .day h2 .sub { font-size: 12px; color: var(--muted); font-weight: 400; }
 .day h2 .examtag { font-size: 12px; color: #fff; padding: 1px 7px; border-radius: 5px; font-weight: 600; }
 .day.today h2::before { content: "Today"; font-size: 11px; background: var(--text); color: var(--bg); padding: 1px 6px; border-radius: 4px; }

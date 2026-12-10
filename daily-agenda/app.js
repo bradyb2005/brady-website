@@ -181,9 +181,9 @@ function renderDays() {
 // Keep --hdr equal to the sticky header's height, so scrolled-to items land just below it.
 function trackHeader() {
   const h = document.querySelector('header');
-  const set = () => document.documentElement.style.setProperty('--hdr', `${h.offsetHeight}px`);
+  const set = () => document.documentElement.style.setProperty('--hdr', `${h.getBoundingClientRect().height}px`);
   set();
-  new ResizeObserver(set).observe(h);
+  new ResizeObserver(set).observe(h, { box: 'border-box' });
 }
 
 // Open at the earliest unchecked item from today on. If it's the first item of its day, start at the day heading.
