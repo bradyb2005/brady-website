@@ -253,6 +253,12 @@ function openVoting() {
   return setLive({ phase: 'voting', endsAt: voteSeconds ? fs.Timestamp.fromMillis(Date.now() + voteSeconds * 1000) : null });
 }
 const closeVoting = () => setLive({ phase: 'closed', endsAt: null });
+// The welcome screen's line when check-in is closed: before anyone has sung it's the start of the show;
+// once the show is under way (the stage was just cleared), it names who's singing next
+function upNextText() {
+  const nxt = (live.opened || []).length ? nextPerformer() : null;
+  return nxt ? `Up next: ${esc(nxt.name)}` : 'The show is about to begin.';
+}
 function nextPerformer() {
   const list = performers();
   const i = list.findIndex((p) => p.id === live.current);
@@ -1601,7 +1607,7 @@ function renderScreen() {
     main = singersSlide();
   } else if (!cur) {
     main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
-      <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
+      <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : upNextText()}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
   } else {
     main = singerSlide(cur, phase);
