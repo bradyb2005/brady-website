@@ -2033,7 +2033,7 @@ function checkInstagram() {
   const u = f.elements.instagram.value.trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '');
   if (!u) { out.innerHTML = ''; out.className = 'ig-status'; return true; }
   if (IG_RE.test(u)) {
-    out.innerHTML = `✓ Looks like a real username. <a href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener noreferrer">Open @${esc(u)} ↗</a> to make sure it's you.`;
+    out.textContent = '✓ Looks like a valid username.';
     out.className = 'ig-status ok'; return true;
   }
   out.textContent = u.length > 30 ? 'Instagram usernames are 30 characters at most.' : 'Instagram usernames only use letters, numbers, periods and underscores (no spaces, and no period at the start or end or two in a row).';
