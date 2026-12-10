@@ -945,7 +945,8 @@ function renderSetup() {
         </div>
         <button class="btn sm ghost trash" data-del="performers" data-i="${i}" title="Delete" aria-label="Delete ${esc(p.name || 'performer')}">${TRASH}</button>
       </li>`).join('')}</ol>
-      <button class="btn" data-add="performers">+ Add performer</button>
+      <div class="actions"><button class="btn" data-add="performers">+ Add performer</button>
+        <button class="btn" data-setup="import"${singerAccessLoaded ? '' : ' disabled title="Singer emails haven\'t loaded"'}>Import emails</button></div>
     </article>
     ${saveBar}`);
   setHtml($('tab-judges'), `
@@ -1076,6 +1077,7 @@ onSetup('click', async (e) => {
   else if (t.dataset.setup === 'save') saveSetup();
   else if (t.dataset.setup === 'info-reset') { if (confirm('Put back the original sign-up form text?')) { draft.singerInfo = DEFAULT_SINGER_INFO; draftDirty = true; renderSetup(); } }
   else if (t.dataset.details) openDetails(t.dataset.details);
+  else if (t.dataset.setup === 'import') openImport();
   else if (t.dataset.setup === 'form-preview') { formPreview = true; $('sform')._for = null; for (const k of Object.keys(myPhotos)) delete myPhotos[k]; render(); scrollTo(0, 0); }
   else if (t.id === 'resetAll') resetAll();
   else if (t.id === 'loadTest') loadTestData();
@@ -1366,12 +1368,13 @@ function cropImage(file, { aspect = 1, round = false, alpha = false, shrink = fa
 
 async function saveSetup() {
   const ps = draft.performers.map((p) => {
-    const first = String(p.first ?? '').trim(), last = String(p.last ?? '').trim();
+    let first = String(p.first ?? '').trim(), last = String(p.last ?? '').trim();
+    if (!first && !last && singerDetails[p.id]) { first = singerDetails[p.id].first || ''; last = singerDetails[p.id].last || ''; }
     return { id: p.id || newId(), name: `${first} ${last}`.trim(), first, last, song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(), flag: p.flag || '',
       email: p.email === undefined ? undefined : String(p.email).trim().toLowerCase() };
-  }).filter((p) => p.name);
+  }).filter((p) => p.name || p.email);
   const badSinger = ps.find((p) => p.email && !/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(p.email));
-  if (badSinger) { setupStatus = `${badSinger.name}'s email doesn't look right.`; return renderSetup(); }
+  if (badSinger) { setupStatus = `${badSinger.name || badSinger.email}: that email doesn't look right.`; return renderSetup(); }
   const sEmails = ps.map((p) => p.email).filter(Boolean);
   if (new Set(sEmails).size !== sEmails.length) { setupStatus = 'Two singers have the same email.'; return renderSetup(); }
   const js = draft.judges.map((j) => ({ id: judgeId(j), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0), title: (j.title || '').trim() }))
@@ -1391,7 +1394,9 @@ async function saveSetup() {
       prizeTitle: String(draft.prizeTitle || '').trim(), prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
     }, { merge: true });
     if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
-    draftDirty = false; setupStatus = '✓ Saved';
+    draftDirty = false;
+    const nameless = ps.filter((p) => !p.name).length;
+    setupStatus = nameless ? `✓ Saved. ${nameless} singer${nameless === 1 ? ' has' : 's have'} no name yet: it fills in when they send the sign-up form (or type one).` : '✓ Saved';
     // Singer sign-in: one private doc per singer email (skipped if the emails never loaded, so nothing is lost)
     if (singerAccessLoaded) {
       const want = new Map(ps.filter((p) => p.email).map((p) => [p.email, { pid: p.id, first: p.first, last: p.last }]));
@@ -2053,6 +2058,68 @@ $('singerCard').addEventListener('click', (e) => {
   if (!e.target.closest('#sEdit')) return;
   editingDetails = true; $('sform')._for = null; render(); scrollTo(0, 0);
 });
+
+
+// Host: paste a list of emails (with or without names, e.g. copied from a spreadsheet) to add singers in one go
+function parseImport(text) {
+  const have = new Set((draft?.performers || []).map((p) => String(p.email || '').toLowerCase()).filter(Boolean));
+  const seen = new Set(), rows = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    const m = line.match(/[^\s,;<>()"'\t]+@[^\s,;<>()"'\t]+\.[a-z]{2,}/i);
+    if (!m) continue;
+    const email = m[0].toLowerCase();
+    if (seen.has(email)) continue;
+    seen.add(email);
+    // Whatever else is on the line is the name: "First, Last, email", "First Last <email>", or columns from a sheet
+    const parts = line.replace(m[0], '\t').split(/[\t,;]/).map((x) => x.replace(/[<>()"]/g, '').trim()).filter((x) => x && !/@/.test(x));
+    let first = '', last = '';
+    if (parts.length >= 2) [first, last] = parts;
+    else if (parts.length === 1) [first, last] = splitName(parts[0]);
+    rows.push({ email, first: first.slice(0, 30), last: last.slice(0, 30), dup: have.has(email) });
+  }
+  return rows;
+}
+function openImport() {
+  if (!draft || !draftDirty) draft = draftFromConfig();
+  const wrap = document.createElement('div');
+  wrap.className = 'crop-modal';
+  wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Import emails">
+    <h3>Import emails</h3>
+    <p class="hint">Paste singers' Google emails, one per line. Names are optional: <code>jane@gmail.com</code>, <code>Jane Doe, jane@gmail.com</code> or rows copied from a spreadsheet all work. Each one becomes a performer at the end of the list, and anyone without a name gets theirs from the sign-up form.</p>
+    <textarea id="impText" rows="9" placeholder="Jane Doe, jane@gmail.com&#10;sam.lee@gmail.com"></textarea>
+    <p class="small muted" id="impSum" role="status">Nothing pasted yet.</p>
+    <div class="actions"><span class="spacer"></span><button class="btn ghost" data-imp="cancel">Cancel</button><button class="btn primary" data-imp="add" disabled>Add singers</button></div>
+  </div>`;
+  document.body.append(wrap);
+  const ta = wrap.querySelector('#impText'), sum = wrap.querySelector('#impSum'), add = wrap.querySelector('[data-imp="add"]');
+  ta.focus();
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  ta.addEventListener('input', () => {
+    const rows = parseImport(ta.value), fresh = rows.filter((x) => !x.dup), dups = rows.length - fresh.length;
+    sum.innerHTML = !rows.length ? (ta.value.trim() ? 'No emails found.' : 'Nothing pasted yet.')
+      : `${fresh.length} new singer${fresh.length === 1 ? '' : 's'}${fresh.filter((x) => x.first).length ? `, ${fresh.filter((x) => x.first).length} with names` : ''}${dups ? ` · ${dups} already in the list (skipped)` : ''}`
+        + (fresh.length ? `<br>${fresh.slice(0, 6).map((x) => esc(`${x.first} ${x.last}`.trim() ? `${`${x.first} ${x.last}`.trim()} · ${x.email}` : x.email)).join('<br>')}${fresh.length > 6 ? `<br>…and ${fresh.length - 6} more` : ''}` : '');
+    add.disabled = !fresh.length;
+    add.textContent = fresh.length ? `Add ${fresh.length} singer${fresh.length === 1 ? '' : 's'}` : 'Add singers';
+  });
+  let downOnBackdrop = false;
+  wrap.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === wrap; });
+  wrap.addEventListener('click', (e) => {
+    if (e.target === wrap && downOnBackdrop) return close();
+    const b = e.target.closest('button');
+    if (b?.dataset.imp === 'cancel') close();
+    else if (b?.dataset.imp === 'add') {
+      const fresh = parseImport(ta.value).filter((x) => !x.dup);
+      // Replace a single empty row (a brand-new list) instead of leaving it above the imports
+      draft.performers = draft.performers.filter((p) => p.first || p.last || p.email || p.song || p.name);
+      for (const x of fresh) draft.performers.push({ id: newId(), name: `${x.first} ${x.last}`.trim(), first: x.first, last: x.last, email: x.email, song: '', artist: '', hometown: '' });
+      draftDirty = true; setupStatus = `Added ${fresh.length} singer${fresh.length === 1 ? '' : 's'}. Save setup to let them sign in.`;
+      close(); redrawSetup();
+    }
+  });
+}
 
 // Host: a singer's row in Performers says whether they've filled in the form
 function detailsChip(p) {
