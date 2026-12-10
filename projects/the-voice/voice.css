@@ -763,3 +763,8 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 @keyframes jin-pic-in { from { opacity: 0; transform: scale(.4); } }
 @keyframes jin-name-in { from { opacity: 0; transform: translateX(6vw); filter: blur(.8vh); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes jin-title-in { from { opacity: 0; transform: translateY(2vh); } }
+
+/* a message that just appeared pulses once */
+.notice.notice-pulse { animation: notice-pulse .9s ease; }
+@keyframes notice-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 60, .7); } 100% { box-shadow: 0 0 0 14px rgba(255, 200, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .notice.notice-pulse { animation: none; } }

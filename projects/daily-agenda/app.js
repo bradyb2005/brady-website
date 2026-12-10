@@ -76,7 +76,21 @@ function notice(html) {
   const n = $('notice');
   n.hidden = !html;
   n.innerHTML = html || '';
+  revealNotice(n, html);
 }
+// A new message scrolls into view if it's off screen (it sits at the top of the page), with a quick pulse to catch the eye
+function revealNotice(n, html) {
+  // The same message again only counts right after a click or key press (Submit pressed twice), not a background redraw
+  const again = n._shown === html;
+  n._shown = html || '';
+  if (!html || (again && !navigator.userActivation?.isActive)) return;
+  requestAnimationFrame(() => {
+    const r = n.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > innerHeight) n.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    n.classList.remove('notice-pulse'); void n.offsetWidth; n.classList.add('notice-pulse');
+  });
+}
+
 
 function setState(text, live) {
   const s = $('syncState');

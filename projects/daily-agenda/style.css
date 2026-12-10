@@ -199,3 +199,8 @@ button.primary { background: linear-gradient(135deg, #5b6cff, #8a4dff); color: #
   #signOut { margin-top: auto; }
   .scrim:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 15; background: rgba(0, 0, 0, .45); }
 }
+
+/* a message that just appeared pulses once */
+.notice.notice-pulse { animation: notice-pulse .9s ease; }
+@keyframes notice-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 60, .7); } 100% { box-shadow: 0 0 0 14px rgba(255, 200, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .notice.notice-pulse { animation: none; } }

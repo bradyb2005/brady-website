@@ -207,3 +207,8 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 #tab-results .qcard h3 { display: flex; align-items: center; gap: 10px; }
 #tab-results .q-total { margin-left: auto; padding-left: 12px; white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--muted); }
 #tab-results .q-total b { font-size: 20px; font-weight: 800; color: var(--text); margin-right: 3px; }
+
+/* a message that just appeared pulses once */
+.notice.notice-pulse { animation: notice-pulse .9s ease; }
+@keyframes notice-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 60, .7); } 100% { box-shadow: 0 0 0 14px rgba(255, 200, 60, 0); } }
+@media (prefers-reduced-motion: reduce) { .notice.notice-pulse { animation: none; } }
