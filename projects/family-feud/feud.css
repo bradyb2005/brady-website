@@ -152,8 +152,13 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 }
 
 /* Results → Download for famf.app */
-.export .export-top { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
-.final-pick { list-style: none; margin: 0 0 10px; padding: 0; columns: 2 320px; }
-.final-pick li { break-inside: avoid; padding: 3px 0; }
-.final-pick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-.final-pick .qn { flex-shrink: 0; }
+.export-table { width: 100%; border-collapse: collapse; margin: 6px 0 14px; }
+.export-table th { text-align: left; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+  padding: 0 8px 8px; white-space: nowrap; }
+.export-table th select { margin-left: 6px; text-transform: none; letter-spacing: 0; }
+.export-table td { padding: 8px; border-top: 1px solid var(--line); vertical-align: middle; }
+.export-table td:first-child { width: 26px; padding-left: 0; }
+.export-table .qtext { width: 100%; }
+.export-table th:nth-child(n+2), .export-table td:nth-child(n+3) { text-align: center; }
+.export-table th:first-child { text-align: left; padding-left: 0; }
+.export-table input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }

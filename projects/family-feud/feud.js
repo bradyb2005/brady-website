@@ -33,8 +33,10 @@ let responses = []; // owner only
 let stopResponses = null;
 let tab = 'review';
 let resultsFilter = ''; // '' = everyone, else a GROUPS id
-// Export for famf.app: how many top answers per question, and which questions go in the final round
-let exportTop = Number(localStorage.getItem('feud-export-top')) || 6;
+// Export for famf.app: how many top answers each question gets (4 to 8, default 6), and which go in the final round
+let exportTop = JSON.parse(localStorage.getItem('feud-export-tops') || '{}');
+const topFor = (qid) => exportTop[qid] || 6;
+const saveExport = () => { localStorage.setItem('feud-export-tops', JSON.stringify(exportTop)); localStorage.setItem('feud-export-final', JSON.stringify([...finalQs])); };
 let finalQs = new Set(JSON.parse(localStorage.getItem('feud-export-final') || '[]'));
 
 // The "which of these describe you" checkboxes at the top of the survey.
@@ -379,7 +381,7 @@ function feudGame(list) {
   const top = (q) => {
     const { counts } = tally(q.id, list);
     const total = counts.reduce((s, [, n]) => s + n, 0);
-    return counts.filter(([, n]) => n > 0).slice(0, exportTop).map(([a, n]) => [a, Math.max(1, Math.round((n / total) * 100))]);
+    return counts.filter(([, n]) => n > 0).slice(0, topFor(q.id)).map(([a, n]) => [a, Math.max(1, Math.round((n / total) * 100))]);
   };
   const qs = questions().map((q) => ({ q, answers: top(q) })).filter((x) => x.answers.length);
   return {
@@ -395,20 +397,27 @@ function exportCard(list) {
   return `<article class="card export">
     <h3>Download for famf.app</h3>
     <p class="hint">Makes a game file from ${resultsFilter ? `the answers from ${esc(GROUPS[resultsFilter].toLowerCase())}` : 'everyone\'s answers'}. In famf.app, use <b>upload game</b> next to Load Game. Points are each answer's share of the people who gave a counted answer, out of 100.</p>
-    <label class="export-top">Top answers per question
-      <select id="exportTop">${[4, 5, 6, 7, 8].map((n) => `<option${n === exportTop ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-    <p class="sub">Final round questions <span class="hint">(the rest are normal rounds)</span></p>
-    <ul class="final-pick">${questions().map((q, i) => `<li><label><input type="checkbox" data-final="${esc(q.id)}"${finalQs.has(q.id) ? ' checked' : ''}> <span class="qn">${i + 1}</span>${esc(q.text)}</label></li>`).join('')}</ul>
+    <table class="export-table">
+      <thead><tr><th colspan="2">Question</th>
+        <th>Top answers <select id="exportAll" aria-label="Set every question's number of answers"><option value="">Set all…</option>${[4, 5, 6, 7, 8].map((n) => `<option>${n}</option>`).join('')}</select></th>
+        <th>Final round</th></tr></thead>
+      <tbody>${questions().map((q, i) => `<tr>
+        <td><span class="qn">${i + 1}</span></td><td class="qtext">${esc(q.text)}</td>
+        <td><select data-top="${esc(q.id)}" aria-label="Number of answers for question ${i + 1}">${[4, 5, 6, 7, 8].map((n) => `<option${n === topFor(q.id) ? ' selected' : ''}>${n}</option>`).join('')}</select></td>
+        <td><input type="checkbox" data-final="${esc(q.id)}"${finalQs.has(q.id) ? ' checked' : ''} aria-label="Question ${i + 1} in the final round"></td>
+      </tr>`).join('')}</tbody>
+    </table>
     <p class="hint">${game.rounds.length} round${game.rounds.length === 1 ? '' : 's'}, ${game.final_round.length} final round question${game.final_round.length === 1 ? '' : 's'}${questions().length > game.rounds.length + game.final_round.length ? ` (questions with no approved answers are left out)` : ''}.</p>
     <button class="btn primary" id="exportGame"${game.rounds.length + game.final_round.length ? '' : ' disabled'}>Download game file</button>
   </article>`;
 }
 
 $('tab-results').addEventListener('change', (e) => {
-  if (e.target.id === 'exportTop') { exportTop = Number(e.target.value); localStorage.setItem('feud-export-top', exportTop); return renderResults(); }
+  if (e.target.id === 'exportAll' && e.target.value) { for (const q of questions()) exportTop[q.id] = Number(e.target.value); saveExport(); return renderResults(); }
+  if (e.target.dataset.top) { exportTop[e.target.dataset.top] = Number(e.target.value); saveExport(); return renderResults(); }
   if (e.target.dataset.final) {
     e.target.checked ? finalQs.add(e.target.dataset.final) : finalQs.delete(e.target.dataset.final);
-    localStorage.setItem('feud-export-final', JSON.stringify([...finalQs]));
+    saveExport();
     return renderResults();
   }
   if (e.target.id !== 'resultsFilter') return;
