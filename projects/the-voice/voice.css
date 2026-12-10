@@ -121,14 +121,6 @@ input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--red); marg
 .chip em { font-style: normal; font-weight: 600; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .chip.aud { border-color: var(--red); }
 
-.board ol { list-style: none; margin: 0; padding: 0; }
-.board li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-weight: 600; }
-.board li:first-child { border-top: 0; }
-.rank { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--card2); flex-shrink: 0; }
-.board li:nth-child(1) .rank { background: var(--gold); color: #1a1300; }
-.board .who-name { flex: 1; }
-.pts { font-variant-numeric: tabular-nums; color: var(--gold); font-weight: 800; }
-
 /* ---------- judges */
 .section-head { margin: 8px 0 16px; }
 .jcard.live { border-color: var(--red); box-shadow: 0 0 0 1px var(--red), 0 10px 40px color-mix(in srgb, var(--red) 18%, transparent); }
@@ -217,6 +209,10 @@ table.results { width: 100%; border-collapse: collapse; font-size: 14px; }
 .code { font-size: 40px; font-weight: 800; letter-spacing: .2em; color: var(--gold); font-variant-numeric: tabular-nums; }
 .code-row .actions { margin: 0; }
 .filter { margin-bottom: 10px; }
+.rotate-note { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Big screen: a bar under the code that runs down until the next one */
+.rotate-bar { height: .6vh; min-height: 3px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: .8vh; }
+.rotate-bar span { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--red), var(--gold)); transition: width .25s linear; }
 
 .edit-list li { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .edit-list li > input { flex: 1; min-width: 0; }
@@ -256,12 +252,6 @@ body.screen-mode { overflow: hidden; }
 .screen .chips { gap: 1.5vw; margin-top: 2vh; }
 .screen .chip { font-size: 6vh; padding: 1vh 2vw; border-radius: 2vh; }
 .screen .chip em { font-size: 1.8vh; }
-.screen-board { width: min(900px, 80vw); }
-.screen-board h2 { font-size: 6vh; text-align: center; text-shadow: var(--neon); }
-.screen-board ol { list-style: none; margin: 0; padding: 0; }
-.screen-board li { display: flex; align-items: center; gap: 2vw; padding: 1.3vh 0; border-top: 1px solid var(--line); font-size: 3.8vh; font-weight: 700; }
-.screen-board .rank { width: 5vh; height: 5vh; font-size: 2.4vh; }
-.screen-board .who-name { flex: 1; }
 .join-box { position: absolute; right: 3vw; bottom: 3vh; display: flex; gap: 1.5vw; align-items: center; background: rgba(255,255,255,.04);
   border: 1px solid var(--line); border-radius: 2vh; padding: 1.5vh 1.5vw; }
 .join-box .qr { width: 14vh; height: 14vh; background: #fff; border-radius: 1vh; padding: .6vh; }

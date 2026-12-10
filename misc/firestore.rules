@@ -49,7 +49,7 @@ service cloud.firestore {
     // voice/config   { performers, judges, judgeEmails, audienceWeight, joinOpen, judgingLocked }  public read
     // voice/live     { current, phase, opened, endsAt }  what's on stage right now                    public read
     // voice/results  { revealed: {pid: {...}}, leaderboard }  scores the host has revealed           public read
-    // voice/secret   { code, banned }  the venue code shown on the big screen                         owner only
+    // voice/secret   { code, codeSetAt, prevCode, prevUntil, rotate, banned }  venue code (changes every minute)  owner only
     function voiceDoc(name) { return get(/databases/$(database)/documents/voice/$(name)).data; }
     function signedInEmail() {
       return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string;
@@ -76,7 +76,11 @@ service cloud.firestore {
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
         && request.resource.data.email == request.auth.token.email.lower()
-        && request.resource.data.code == voiceDoc('secret').code
+        && (request.resource.data.code == voiceDoc('secret').code
+            // the code changes every minute; the previous one still works for a short grace period
+            || (voiceDoc('secret').get('prevCode', '') != ''
+                && request.resource.data.code == voiceDoc('secret').prevCode
+                && request.time < voiceDoc('secret').prevUntil))
         && !(uid in voiceDoc('secret').get('banned', []))
         && request.resource.data.joinedAt == request.time;
       allow delete: if isOwner();

@@ -5,9 +5,11 @@
 //                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
 //   voice/live            { current: pid|null, phase: preshow|performing|voting|closed, opened: [pid], endsAt }
 //                                                                                          public read, host write
-//   voice/results         { revealed: {pid: {final, audienceAvg, audienceVotes, judges: [{name, score}]}}, leaderboard }
+//   voice/results         { revealed: {pid: {final, audienceAvg, audienceVotes, judges: [{name, score}]}} }
 //                         Scores the host has revealed. Written by the host's page.        public read, host write
-//   voice/secret          { code, banned: [uid] }  venue code for checking in             host only
+//   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid] }  venue code   host only
+//                         The code changes every minute while check-in is open (unless rotate is false); the previous
+//                         one keeps working for 30 more seconds so nobody gets caught mid-typing.
 //   voiceAudience/{uid}   { name, email, code, joinedAt }  checked-in audience members    self + host read
 //   voiceVotes/{pid_uid}  { pid, uid, score 1-10, at }  only while voting is open        self + host read
 //   voiceJudgeScores/{pid_uid} { pid, uid, email, score 0-10, note, at }                  self + host read
@@ -61,6 +63,8 @@ const isJudge = () => !!user && !isOwner() && (config.judgeEmails || []).include
 const fmt = (n, d = 2) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
 const fmtScore = (n) => (n == null ? '–' : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const newId = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x');
+const ROTATE_MS = 60 * 1000; // a new venue code every minute
+const GRACE_MS = 30 * 1000; // the old code still works this long after it changes
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
 const joinUrl = (code) => `${location.origin}${location.pathname}?code=${encodeURIComponent(code || '')}`;
 const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, Math.ceil((live.endsAt.toMillis() - Date.now()) / 1000)) : null);
@@ -110,7 +114,6 @@ function syncRevealed() {
 // ---------------------------------------------------------------- host actions
 const setLive = (data) => fs.setDoc(fs.doc(db, 'voice', 'live'), data, { merge: true }).catch(fail("Couldn't update the stage"));
 const setConfig = (data) => fs.setDoc(fs.doc(db, 'voice', 'config'), data, { merge: true }).catch(fail("Couldn't save"));
-const setResults = (data) => fs.setDoc(fs.doc(db, 'voice', 'results'), data, { merge: true }).catch(fail("Couldn't save"));
 
 function startPerformer(pid) {
   const opened = [...new Set([...(live.opened || []), pid])];
@@ -124,7 +127,7 @@ async function reveal(pid, on) {
   const revealed = { ...(results.revealed || {}) };
   if (on) revealed[pid] = publicResult(scoreFor(pid)); else delete revealed[pid];
   // Replace the whole map so un-revealing removes the entry.
-  await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed, leaderboard: !!results.leaderboard }).catch(fail("Couldn't save"));
+  await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed }).catch(fail("Couldn't save"));
 }
 function nextPerformer() {
   const list = performers();
@@ -234,7 +237,6 @@ function renderResults() {
   setHtml($('tab-results'), `
     <article class="card">
       <div class="toggles">
-        <label class="switch"><input type="checkbox" id="leaderboardToggle"${results.leaderboard ? ' checked' : ''}> Show leaderboard to everyone <span class="hint">(revealed scores only)</span></label>
         <label class="switch"><input type="checkbox" id="lockToggle"${config.judgingLocked ? ' checked' : ''}> Lock judges' scores</label>
       </div>
       <p class="hint">Final = weighted average of each judge and the audience average (the audience counts as one judge, weight ${esc(config.audienceWeight ?? 1)}). Change weights in Setup.</p>
@@ -255,8 +257,7 @@ function renderResults() {
 
 $('tab-results').addEventListener('change', (e) => {
   const t = e.target;
-  if (t.id === 'leaderboardToggle') setResults({ leaderboard: t.checked });
-  else if (t.id === 'lockToggle') setConfig({ judgingLocked: t.checked });
+  if (t.id === 'lockToggle') setConfig({ judgingLocked: t.checked });
   else if (t.dataset.reveal) reveal(t.dataset.reveal, t.checked);
 });
 $('tab-results').addEventListener('click', (e) => {
@@ -284,14 +285,16 @@ function renderAudience() {
   const voteCount = (uid) => votes.filter((v) => v.uid === uid).length;
   const top = `<article class="card">
       <div class="code-row">
-        <div><span class="k">Venue code</span><div class="code">${esc(code || '····')}</div></div>
+        <div><span class="k">Venue code</span><div class="code">${esc(code || '····')}</div>
+          ${rotating() ? '<div class="rotate-note">New code in <span data-rotate></span></div>' : ''}</div>
         <div class="actions">
-          <button class="btn" id="newCode">New code</button>
+          <button class="btn" id="newCode">New code now</button>
           <label class="switch"><input type="checkbox" id="joinToggle"${config.joinOpen ? ' checked' : ''}> Check-in open</label>
+          <label class="switch"><input type="checkbox" id="rotateToggle"${secret?.rotate !== false ? ' checked' : ''}> Change it every minute</label>
         </div>
       </div>
-      <p class="hint">The code is only shown on the big screen and here. People who already checked in stay in when you change it, so a new code mid-show only stops people from joining with an old one.
-      Close check-in once the show is underway if you don't expect latecomers.</p>
+      <p class="hint">The code is only shown on the big screen and here. While check-in is open it changes every minute, so a code or link sent to someone who isn't here stops working in about a minute (the previous code keeps working for 30 seconds after it changes).
+      People who already checked in always stay in. The code only changes while this page or the big screen is open.</p>
       <p class="hint">Check-in link (it fills in the code): <a href="${esc(joinUrl(code))}" target="_blank">${esc(joinUrl(code))}</a></p>
     </article>`;
   const body = `${list.length ? `<ul class="people">${list.map((a) => `<li>
@@ -308,10 +311,7 @@ function renderAudience() {
 }
 
 $('tab-audience').addEventListener('click', async (e) => {
-  if (e.target.id === 'newCode') {
-    if (secret?.code && !confirm('Make a new venue code? The old one stops working right away (people already checked in stay in).')) return;
-    fs.setDoc(fs.doc(db, 'voice', 'secret'), { code: newCode() }, { merge: true }).catch(fail("Couldn't change the code"));
-  }
+  if (e.target.id === 'newCode') rotateCode(true);
   const uid = e.target.dataset?.remove;
   if (uid) {
     const a = audience.find((x) => x.id === uid);
@@ -324,6 +324,9 @@ $('tab-audience').addEventListener('click', async (e) => {
 });
 $('tab-audience').addEventListener('change', (e) => {
   if (e.target.id === 'joinToggle') setConfig({ joinOpen: e.target.checked });
+  if (e.target.id === 'rotateToggle') {
+    fs.setDoc(fs.doc(db, 'voice', 'secret'), { rotate: e.target.checked }, { merge: true }).catch(fail("Couldn't save"));
+  }
 });
 $('tab-audience').addEventListener('input', (e) => {
   if (e.target.id !== 'audSearch') return;
@@ -455,7 +458,7 @@ async function resetAll() {
       }
     }
     await fs.setDoc(fs.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', opened: [], endsAt: null });
-    await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: {}, leaderboard: false });
+    await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: {} });
     if (alsoAud) await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: [] }, { merge: true });
     setupStatus = '✓ Reset done';
   } catch (err) { setupStatus = `Reset failed partway: ${err.code || err.message}`; }
@@ -674,8 +677,6 @@ function renderAudienceStage() {
   setHtml($('stage'), html);
   tick();
 
-  // Leaderboard, once the host turns it on
-  setHtml($('myResults'), results.leaderboard ? leaderboardHtml() : '');
 }
 
 function resultCard(r) {
@@ -685,14 +686,6 @@ function resultCard(r) {
       <span class="chip aud"><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
   </div>`;
 }
-function leaderboardHtml(limit = 50) {
-  const rows = Object.entries(results.revealed || {}).map(([pid, r]) => ({ p: perfById(pid), r }))
-    .filter((x) => x.p && x.r.final != null).sort((a, b) => b.r.final - a.r.final).slice(0, limit);
-  if (!rows.length) return '';
-  return `<article class="card board"><h3>Leaderboard</h3><ol>${rows.map(({ p, r }, i) =>
-    `<li><span class="rank">${i + 1}</span><span class="who-name">${esc(p.name)}</span><span class="pts">${fmt(r.final)}</span></li>`).join('')}</ol></article>`;
-}
-
 $('stage').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-vote]');
   if (!b || !live.current) return;
@@ -724,7 +717,7 @@ $('joinForm').addEventListener('submit', async (e) => {
     history.replaceState(null, '', location.pathname);
   } catch (err) {
     notice(err.code === 'permission-denied'
-      ? (config.joinOpen ? "That code didn't work. Check the big screen and try again. If it keeps happening, find the host." : 'Check-in is closed right now.')
+      ? (config.joinOpen ? "That code didn't work. The code changes every minute, so enter the one on the big screen right now. If it keeps happening, find the host." : 'Check-in is closed right now.')
       : `Couldn't check in: ${esc(err.code || err.message)}`, 'err');
   }
   $('joinBtn').disabled = false;
@@ -758,16 +751,15 @@ function renderScreen() {
   const phase = cur ? live.phase : 'preshow';
   const code = secret?.code || '';
   const rev = cur && results.revealed?.[cur.id];
-  // The check-in box steps aside while a score or the leaderboard is up
-  const join = config.joinOpen && code && !results.leaderboard && !(phase === 'closed' && rev) ? `<aside class="join-box ${phase === 'preshow' && !results.leaderboard ? 'big' : ''}">
+  // The check-in box steps aside while a score is up
+  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box ${phase === 'preshow' ? 'big' : ''}">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Vote at</span><div class="url">${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</div>
-      <span class="k">Code</span><div class="code">${esc(code)}</div></div>
+      <span class="k">Code</span><div class="code">${esc(code)}</div>
+      ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
     </aside>` : '';
   let main;
-  if (results.leaderboard) {
-    main = `<div class="screen-board"><h2>Leaderboard</h2>${leaderboardHtml(10).replace(/<\/?article[^>]*>|<h3>Leaderboard<\/h3>/g, '')}</div>`;
-  } else if (!cur) {
+  if (!cur) {
     main = `<div class="screen-center"><p class="presents">SUO Karaoke Club presents</p><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
@@ -820,8 +812,38 @@ function scheduleRender() {
   setTimeout(() => { renderQueued = false; render(); }, 150);
 }
 
+// ---------------------------------------------------------------- rotating venue code (host)
+const rotating = () => isOwner() && !!config.joinOpen && secret?.rotate !== false && !!secret?.code;
+const rotateLeftMs = () => Math.max(0, (secret?.codeSetAt?.toMillis?.() ?? 0) + ROTATE_MS - Date.now());
+let rotatingNow = false;
+// Both the host page and the big screen may be open; a transaction makes sure only one of them changes the code.
+async function rotateCode(force = false) {
+  if (rotatingNow) return;
+  rotatingNow = true;
+  try {
+    await fs.runTransaction(db, async (tx) => {
+      const ref = fs.doc(db, 'voice', 'secret');
+      const cur = (await tx.get(ref)).data() || {};
+      const age = Date.now() - (cur.codeSetAt?.toMillis?.() ?? 0);
+      if (!force && cur.code && age < ROTATE_MS - 500) return; // someone else just changed it
+      const now = Date.now();
+      tx.set(ref, {
+        code: newCode(), codeSetAt: fs.Timestamp.fromMillis(now),
+        prevCode: cur.code || '', prevUntil: fs.Timestamp.fromMillis(now + GRACE_MS),
+      }, { merge: true });
+    });
+  } catch (err) { fail("Couldn't change the code")(err); }
+  rotatingNow = false;
+}
+
 let closing = false;
 function tick() {
+  if (rotating()) {
+    const left = rotateLeftMs();
+    for (const el of document.querySelectorAll('[data-rotate]')) el.textContent = `${Math.ceil(left / 1000)}s`;
+    for (const el of document.querySelectorAll('[data-rotate-bar]')) el.style.width = `${(left / ROTATE_MS) * 100}%`;
+    if (left === 0) rotateCode();
+  }
   const t = countdownText();
   for (const el of document.querySelectorAll('[data-countdown]')) el.textContent = t;
   if (live.phase === 'voting' && live.endsAt && secondsLeft() === 0) {
@@ -855,7 +877,7 @@ function listenForRole() {
     on(fs.doc(db, 'voice', 'secret'), (s) => {
       secret = s.data() || null;
       // First time: make a venue code
-      if (!secret?.code && !SCREEN) fs.setDoc(fs.doc(db, 'voice', 'secret'), { code: newCode(), banned: secret?.banned || [] }, { merge: true });
+      if (!secret?.code && !SCREEN) rotateCode(true);
       scheduleRender();
     }, 'the venue code');
     on(fs.collection(db, 'voiceAudience'), (s) => { audience = s.docs.map((d) => ({ id: d.id, ...d.data() })); scheduleRender(); }, 'the audience');
