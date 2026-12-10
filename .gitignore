@@ -1,4 +1,4 @@
 .DS_Store
 node_modules/
-notifier/.vapid.json
-notifier/.wrangler/
+misc/notifier/.vapid.json
+misc/notifier/.wrangler/

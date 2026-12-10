@@ -15,5 +15,5 @@ export const firebaseConfig = {
 // Only this account sees editable checkboxes (the security rules enforce the same thing server-side).
 export const OWNER_UID = "tzH8f0VRROT8mLOpDKfaMRP8dkN2";
 
-// URL of the notification sender (Cloudflare Worker in /notifier). null = notifications button hidden.
+// URL of the notification sender (Cloudflare Worker in /misc/notifier). null = notifications button hidden.
 export const NOTIFY_URL = "https://study-plan-notifier.study-plan-notifier.workers.dev";
