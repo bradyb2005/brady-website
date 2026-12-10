@@ -2,3 +2,4 @@
 node_modules/
 misc/notifier/.vapid.json
 misc/notifier/.wrangler/
+.claude/
