@@ -559,24 +559,23 @@ body.screen-mode { overflow: hidden; }
 }
 
 /* ---------- now playing (big screen): bottom-left on the title page and intermission, above the voting line beside a singer's slide */
-.np { position: fixed; left: 1.8vw; bottom: 2.5vh; z-index: 6; width: 22vw; display: flex; flex-direction: column; gap: 1.2vh;
+.np { position: fixed; left: 1.8vw; bottom: 2.5vh; z-index: 6; width: calc(22vh + 3.6vh + 2px); display: flex; flex-direction: column; gap: 1.2vh;
   padding: 1.8vh; border-radius: 2.4vh; background: rgba(12, 6, 10, .62); border: 1px solid rgba(255, 255, 255, .1);
   -webkit-backdrop-filter: blur(1.5vh); backdrop-filter: blur(1.5vh); box-shadow: 0 1vh 4vh rgba(0, 0, 0, .45);
   opacity: 0; transform: translateY(2vh); pointer-events: none; transition: opacity .9s ease, transform .9s ease, bottom .6s ease; }
-.np.beside-slide { bottom: 12vh; width: 18vw; }
+.np.beside-slide { bottom: 12vh; width: calc(26vh + 3.6vh + 2px); }
 .np-beside .slide-body { padding-left: 19vw; }
 .np.on { opacity: 1; transform: none; }
 /* Fading out with the music */
 .np.on.fading { opacity: 0; transform: translateY(1vh); transition-duration: 3s, 3s, .6s; }
-.np .np-art { width: 100%; max-height: 20vh; aspect-ratio: 1; object-fit: contain; border-radius: 1.4vh; background: #2a1016;
+.np .np-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 1.4vh; background: #2a1016;
   display: grid; place-items: center; font-size: 8vh; color: rgba(255, 255, 255, .4); }
-.np.beside-slide .np-art { max-height: 26vh; }
-span.np-art { height: 20vh; }
 .np-text { display: flex; flex-direction: column; min-width: 0; gap: .3vh; }
-.np-text b, .np-text > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.np-text b { font-family: 'Montserrat', sans-serif; font-size: 3vh; color: #fff; }
+.np-text > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-text b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.15; }
+.np-text b { font-family: 'Montserrat', sans-serif; font-size: 2.6vh; color: #fff; }
 .np-text > span:last-child { font-size: 2.3vh; color: rgba(255, 255, 255, .72); }
-.np-k { display: flex; align-items: center; gap: .9vh; font-size: 1.6vh; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.np-k { display: flex; align-items: center; gap: .9vh; font-size: 1.45vh; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
 .np .eq { display: inline-flex; align-items: flex-end; gap: .3vh; height: 1.8vh; }
 .np .eq i { width: .4vh; height: 100%; background: var(--gold); border-radius: 1px; animation: eq 1s ease-in-out infinite; transform-origin: bottom; }
 .np .eq i:nth-child(2) { animation-delay: -.3s; } .np .eq i:nth-child(3) { animation-delay: -.6s; } .np .eq i:nth-child(4) { animation-delay: -.15s; }
