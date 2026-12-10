@@ -1,7 +1,8 @@
 // Christmas Family Feud Survey.
 // Firestore:
 //   feud/config     { open, questions: [{ id, text }] }                  public read, owner write
-//   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]} }
+//   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]},
+//                     notRepeats: {fingerprint: how many responses the organizer said were fine} }
 //                                                                       public read (autofill), owner write
 //   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
@@ -366,14 +367,17 @@ function renderReview() {
 function repeatsCard() {
   const by = new Map();
   for (const r of responses) { const fp = fpOf(r._id); if (fp) by.set(fp, [...(by.get(fp) || []), r]); }
-  const sets = [...by.values()].filter((l) => l.length > 1);
+  // A set marked "Not repeats" stays hidden until another response with that fingerprint arrives
+  const ok = approved.notRepeats || {};
+  const sets = [...by.entries()].filter(([fp, l]) => l.length > 1 && l.length > (ok[fp] || 0));
   if (!sets.length) return '';
   const when = (r) => r.createdAt?.toDate?.().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) || 'just now';
   const gist = (r) => questions().map((q) => r.answers?.[q.id]).filter(Boolean).slice(0, 4).map(esc).join(' · ');
   return `<article class="card repeats"><h3>⚠️ Possible repeat responses</h3>
-    <p class="hint">These came from devices that look identical (same screen, browser, timezone and so on): maybe the same person again in a private window, maybe two people with the same phone. Delete any you think are repeats.</p>
-    ${sets.map((l) => `<ul class="repeat-set">${l.map((r) => `<li><span class="when">${when(r)}</span><span class="gist">${gist(r)}</span>
-      <button class="btn sm ghost" data-act="del-response" data-id="${esc(r._id)}">Delete</button></li>`).join('')}</ul>`).join('')}
+    <p class="hint">These came from devices that look identical (same screen, browser, timezone and so on): maybe the same person again in a private window, maybe two people with the same phone. Delete any you think are repeats, or mark a group as <b>Not repeats</b> to hide it.</p>
+    ${sets.map(([fp, l]) => `<ul class="repeat-set">${l.map((r) => `<li><span class="when">${when(r)}</span><span class="gist">${gist(r)}</span>
+      <button class="btn sm ghost" data-act="del-response" data-id="${esc(r._id)}">Delete</button></li>`).join('')}
+      <li class="repeat-ok"><button class="btn sm" data-act="not-repeats" data-fp="${esc(fp)}" data-n="${l.length}">Not repeats — hide this</button></li></ul>`).join('')}
   </article>`;
 }
 
@@ -433,6 +437,13 @@ $('tab-review').addEventListener('click', async (e) => {
   if (del) {
     if (!confirm('Delete this response? This can\'t be undone.')) return;
     try { await fs.deleteDoc(fs.doc(db, 'feudResponses', del.dataset.id)); } catch (err) { notice(`Couldn't delete: ${esc(err.message)}`); }
+    return;
+  }
+  const ok = e.target.closest('[data-act="not-repeats"]');
+  if (ok) {
+    const next = clone();
+    next.notRepeats = { ...(next.notRepeats || {}), [ok.dataset.fp]: Number(ok.dataset.n) };
+    saveApproved(next);
     return;
   }
   const b = e.target.closest('button[data-act]');

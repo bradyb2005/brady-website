@@ -214,6 +214,7 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 .repeat-set + .repeat-set { margin-top: 14px; }
 .repeat-set li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .repeat-set .when { color: var(--muted); font-size: 13px; white-space: nowrap; min-width: 110px; }
+.repeat-set .repeat-ok { justify-content: flex-end; }
 .repeat-set .gist { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* "Rejected X · Undo" bar after a reject */
