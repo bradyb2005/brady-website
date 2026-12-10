@@ -482,8 +482,9 @@ function renderResults() {
     questions().map((q, i) => {
       const { counts, pending } = tally(q.id, list);
       const top = counts.filter(([, n]) => n > 0).slice(0, 8);
+      const answered = list.filter((r) => String(r.answers?.[q.id] || '').trim()).length;
       return `<article class="card qcard">
-        <h3><span class="qn">${i + 1}</span>${esc(q.text)}</h3>
+        <h3><span class="qn">${i + 1}</span>${esc(q.text)}<span class="q-total" title="People who answered this question${resultsFilter ? ' (in this group)' : ''}"><b>${answered}</b> response${answered === 1 ? '' : 's'}</span></h3>
         ${top.length ? `<ol class="board" style="--rows:${Math.ceil(top.length / 2)}">${top.map(([a, n], j) => `<li><span class="rank">${j + 1}</span><span class="ans">${esc(a)}</span><span class="pts">${n}</span></li>`).join('')}</ol>`
           : '<p class="sub">No approved answers yet.</p>'}
         ${pending ? `<p class="sub">${pending} answer${pending === 1 ? '' : 's'} waiting for review.</p>` : ''}
