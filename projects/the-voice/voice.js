@@ -2117,7 +2117,10 @@ sPhotoInput.addEventListener('change', async () => {
   sPhotoBusy = false; drawMyPhotos();
 });
 
-$('sform').addEventListener('change', (e) => { syncSingerForm(); if (e.target.name === 'karafun') checkSong(); });
+$('sform').addEventListener('change', (e) => {
+  syncSingerForm();
+  if (e.target.name === 'karafun') { if (e.target.value === SQ.karafun[0]) loadKaraFun(); checkSong(); }
+});
 $('sform').addEventListener('input', (e) => {
   const t = e.target;
   if (t.type === 'range') paintSlider(t);
