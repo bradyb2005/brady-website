@@ -365,9 +365,9 @@ body.screen-mode { overflow: hidden; }
   background: linear-gradient(135deg, #3a0a14, #140b10); box-shadow: 0 0 0 .6vh rgba(255, 255, 255, .06), 0 0 8vh rgba(255, 31, 61, .45); }
 .slide-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .slide-photo span { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: 16vh; color: rgba(255, 255, 255, .25); }
-.slide-info { min-width: 0; }
+.slide-info { min-width: 0; max-width: calc(88vw - 52vh - 4.5vw); --fit: 1; }
 .slide-name { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .1em;
-  line-height: 1.1; white-space: nowrap; margin-bottom: 2.5vh; padding: 0 .15em .12em 0;
+  line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; margin-bottom: 2.5vh; padding: 0 .15em .12em 0;
   /* Chrome letters like the logo: a polished silver-pink face, a dark 3D edge below, then a red glow */
   color: #f2dadd;
   background: linear-gradient(180deg, #ffffff 0%, #f6e4e6 30%, #c99aa1 52%, #8e5a62 58%, #e8c6cb 78%, #fff3f4 100%);
@@ -375,9 +375,12 @@ body.screen-mode { overflow: hidden; }
   filter: drop-shadow(0 .25vh 0 #6b1220) drop-shadow(0 .25vh 0 #4a0a15) drop-shadow(0 .2vh 0 #2a050b)
     drop-shadow(0 0 1.2vh rgba(255, 36, 64, .75)) drop-shadow(0 0 3vh rgba(255, 36, 64, .35)); }
 .slide-info ul { list-style: none; margin: 0; padding: 0; }
-.slide-info li { display: flex; align-items: center; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-weight: 400; font-size: 7vh;
-  line-height: 1.25; color: #fff; white-space: nowrap; text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
-.slide-info li svg { width: 7vh; height: 7vh; flex-shrink: 0; fill: #fff; filter: drop-shadow(0 0 1vh rgba(255, 255, 255, .35)); }
+.slide-info li { display: flex; align-items: flex-start; gap: .23em; font-family: 'Montserrat', sans-serif; font-weight: 400;
+  font-size: calc(7vh * var(--fit)); line-height: 1.2; color: #fff; overflow-wrap: anywhere; text-wrap: balance;
+  text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
+.slide-info li + li { margin-top: .12em; }
+/* Long lines wrap; the icon stays beside the first line */
+.slide-info li svg { width: 1em; height: 1em; margin-top: .1em; flex-shrink: 0; fill: #fff; filter: drop-shadow(0 0 1vh rgba(255, 255, 255, .35)); }
 .slide-foot { min-height: 8vh; display: flex; align-items: center; justify-content: center; }
 .slide-follow { display: flex; align-items: baseline; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-size: 3.6vh; text-transform: uppercase;
   letter-spacing: .25em; color: #fff; }
@@ -449,3 +452,5 @@ body.screen-mode { overflow: hidden; }
 /* The browser lines text up with the bottom of the image, not the margin, so drop each logo by the glow under its letters
    (18.5% of the image's height) to put the letters themselves on the text line. */
 .presents-logo img, .slide-follow .logo.glow { transform: translateY(18.5%); }
+/* Keep the singer slide exactly one screen tall, so long details shrink instead of running off the bottom */
+.slide-mode main { display: block; min-height: 0; overflow: hidden; }

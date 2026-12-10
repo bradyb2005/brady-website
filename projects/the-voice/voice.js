@@ -956,6 +956,21 @@ const ICON = {
   camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.6" cy="6.4" r="1.4"/></svg>',
 };
 // Last year's singer slide: "PERFORMANCE #8:", a big round photo, the name, then song / original artist / hometown.
+// If the singer's details don't fit beside the photo, shrink the name and details together until they do
+function fitSlide() {
+  const info = document.querySelector('#screen .slide-info');
+  if (!info) return;
+  const body = info.closest('.slide-body');
+  let fit = 1;
+  info.style.setProperty('--fit', fit);
+  const tooBig = () => info.scrollHeight > body.clientHeight || info.scrollWidth > info.clientWidth + 1;
+  while (tooBig() && fit > 0.35) { fit -= 0.05; info.style.setProperty('--fit', fit.toFixed(2)); }
+}
+if (SCREEN) {
+  addEventListener('resize', fitSlide);
+  document.fonts?.ready.then(fitSlide);
+}
+
 function singerSlide(cur, phase) {
   const s = scoreFor(cur.id);
   const lines = [
@@ -963,7 +978,7 @@ function singerSlide(cur, phase) {
     cur.artist && ['person', cur.artist],
     cur.hometown && ['pin', placeWithFlag(cur.hometown)],
   ].filter(Boolean);
-  const nameSize = Math.min(9, 125 / Math.max(8, cur.name.length)); // long names shrink to fit
+  const nameSize = Math.min(9, Math.max(6, 125 / Math.max(8, cur.name.length))); // long names start smaller; fitSlide() does the rest
   const pic = photo(cur.id);
   let foot;
   if (phase === 'voting') {
@@ -982,7 +997,7 @@ function singerSlide(cur, phase) {
     <div class="slide-body">
       <div class="slide-photo">${pic ? `<img src="${pic}" alt="">` : `<span>${esc(cur.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span>`}</div>
       <div class="slide-info">
-        <div class="slide-name" style="font-size:${nameSize.toFixed(2)}vh">${esc(cur.name)}</div>
+        <div class="slide-name" style="font-size:calc(${nameSize.toFixed(2)}vh * var(--fit))">${esc(cur.name)}</div>
         <ul>${lines.map(([icon, text]) => `<li>${ICON[icon]}<span>- ${esc(text)}</span></li>`).join('')}</ul>
       </div>
     </div>
@@ -1035,6 +1050,7 @@ function renderScreen() {
   const preshow = !cur && !onBreak();
   setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${slide ? '' : '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>'}
     <main>${main}</main>${join}</div>`);
+  fitSlide();
   tick();
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
