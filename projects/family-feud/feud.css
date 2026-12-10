@@ -196,11 +196,14 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #thanks, body.preview-hidden #closed { display: none !important; }
 /* Review answers: one card per question (like Results), with its answers in two columns */
 #tab-review .pending, #tab-review .approved { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+/* Approved answers fill down the first column, then the second, like the results board */
+#tab-review .approved { grid-template-rows: repeat(var(--rows, 1), auto); grid-auto-flow: column; }
 #tab-review .pending li { flex-wrap: nowrap; }
 #tab-review .pending .label { min-width: 0; }
 #tab-review .pending select { flex: 0 1 auto; max-width: 170px; }
 @media (max-width: 900px) {
   #tab-review .pending, #tab-review .approved { grid-template-columns: minmax(0, 1fr); }
+  #tab-review .approved { grid-template-rows: none; grid-auto-flow: row; }
   #tab-review .pending li { flex-wrap: wrap; }
 }
 
