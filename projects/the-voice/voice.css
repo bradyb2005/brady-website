@@ -514,6 +514,8 @@ body.screen-mode { overflow: hidden; }
 .fin .slide-foot { position: relative; z-index: 2; }
 .fin-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; min-height: 0; }
 .fin-logo { height: 56vh; width: auto; margin: -3vh 0 -4vh; }
+.fin-thanks .fin-center { justify-content: flex-start; }
+.fin-thanks .fin-logo { height: 68vh; margin: -6vh 0 -5vh; }
 .fin-big { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .08em;
   font-size: 8.5vh; line-height: 1.1; margin: 0; text-align: center; padding: 0 .15em .1em 0;
   background: linear-gradient(180deg, #ffffff 0%, #f6e4e6 30%, #c99aa1 52%, #8e5a62 58%, #e8c6cb 78%, #fff3f4 100%);

@@ -1571,8 +1571,10 @@ function showNowPlaying() {
     el = Object.assign(document.createElement('aside'), { id: 'nowPlaying', className: 'np' });
     document.body.append(el);
   }
-  // Only on the title page and the intermission: never over a singer or the results finale
-  const on = !!np?.playing && isOwner() && !live.current && !inFinale();
+  // Only on the title page, the intermission and the finale's thank-you slide: never over a singer or the results
+  const steps = inFinale() ? finaleSteps() : null;
+  const onThanks = !!steps && steps[Math.min(live.step || 0, steps.length - 1)] === 'thanks';
+  const on = !!np?.playing && isOwner() && !live.current && (!inFinale() || onThanks);
   el.classList.toggle('on', on);
   el.classList.toggle('fading', on && !!np?.fading);
   document.body.classList.toggle('np-on', on);
