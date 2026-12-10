@@ -32,9 +32,10 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isOwner();
     }
-    // Anyone can send a response (no sign-in); only the owner can read, fix or delete them.
+    // Anyone can send a response (no sign-in) while the survey is open; only the owner can read, fix or delete them.
     match /feudResponses/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['groups', 'answers', 'createdAt'])
+      allow create: if get(/databases/$(database)/documents/feud/config).data.get('open', false) == true
+        && request.resource.data.keys().hasOnly(['groups', 'answers', 'createdAt'])
         && (!('groups' in request.resource.data)
             || (request.resource.data.groups is list && request.resource.data.groups.size() <= 3))
         && request.resource.data.answers is map

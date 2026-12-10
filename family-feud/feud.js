@@ -58,6 +58,28 @@ function canonicalFor(qid, raw) {
 }
 
 // ---------------------------------------------------------------- public survey
+// Answers in progress are kept in this browser, so a reload doesn't lose them. Cleared once submitted.
+const DRAFT_KEY = 'feud-draft';
+function loadDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch { return {}; }
+}
+function saveDraft() {
+  const answers = {};
+  for (const i of document.querySelectorAll('#questions input')) if (i.value) answers[i.name] = i.value;
+  const groups = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value);
+  // Keep answers to questions that aren't showing right now (e.g. the list is still loading)
+  const draft = { groups, answers: { ...loadDraft().answers, ...answers } };
+  for (const i of document.querySelectorAll('#questions input')) if (!i.value) delete draft.answers[i.name];
+  if (!groups.length && !Object.keys(draft.answers).length) localStorage.removeItem(DRAFT_KEY);
+  else localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+}
+$('form').addEventListener('input', saveDraft);
+$('form').addEventListener('change', saveDraft);
+{
+  const groups = loadDraft().groups || [];
+  for (const c of document.querySelectorAll('input[name="group"]')) c.checked = groups.includes(c.value);
+}
+
 function renderSurvey() {
   const open = config && config.open && questions().length;
   const done = localStorage.getItem('feud-submitted') === '1';
@@ -67,10 +89,11 @@ function renderSurvey() {
   if (!open || done) return;
   // Keep what people have typed when the approved list updates underneath them.
   const typed = Object.fromEntries([...document.querySelectorAll('#questions input')].map((i) => [i.name, i.value]));
+  const saved = loadDraft().answers || {};
   $('questions').innerHTML = questions().map((q) => `
     <li class="q">
       <label for="q-${esc(q.id)}">${esc(q.text)}</label>
-      <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" list="dl-${esc(q.id)}" placeholder="Type your answer" value="${esc(typed[q.id] || '')}">
+      <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" list="dl-${esc(q.id)}" placeholder="Type your answer" value="${esc((q.id in typed ? typed[q.id] : saved[q.id]) || '')}">
       <datalist id="dl-${esc(q.id)}">${approvedFor(q.id).map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
     </li>`).join('');
 }
@@ -89,6 +112,7 @@ $('form').addEventListener('submit', async (e) => {
     const groups = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
     await fs.addDoc(fs.collection(db, 'feudResponses'), { groups, answers, createdAt: fs.serverTimestamp() });
     localStorage.setItem('feud-submitted', '1');
+    localStorage.removeItem(DRAFT_KEY);
     $('form').reset();
     notice('');
     renderSurvey();
