@@ -8,6 +8,7 @@
 //   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
+import { moveItem, limitStatus } from './feud-logic.js?v=1';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const $ = (id) => document.getElementById(id);
@@ -336,8 +337,7 @@ let limitBusy = false;
 async function enforceLimit() {
   const lim = limitOf();
   if (!isOwner || !responsesLoaded || !config || limitBusy) return;
-  const full = lim ? questions().filter((q) => answeredCount(q.id) >= lim.n).map((q) => q.id) : [];
-  const reached = lim && (lim.per === 'question' ? full.length === questions().length && full.length > 0 : allResponses.length >= lim.n);
+  const { full, reached } = limitStatus(questions(), responses, allResponses.length, lim);
   const close = config.open && reached && allResponses.length > limitSeen;
   limitSeen = allResponses.length;
   if (!close && full.join() === (config.full || []).join()) return;
@@ -710,8 +710,7 @@ $('tab-setup').addEventListener('input', (e) => {
 // Reorder questions: drag the ⋮⋮ grip, or focus it and press the up/down arrows
 function moveQuestion(from, to) {
   if (to < 0 || to >= draft.length || from === to) return;
-  const [q] = draft.splice(from, 1);
-  draft.splice(to, 0, q);
+  draft = moveItem(draft, from, to);
   draftEdited = true;
   renderSetup();
   document.querySelector(`.qgrip[data-grip="${to}"]`)?.focus();
@@ -723,26 +722,45 @@ $('tab-setup').addEventListener('keydown', (e) => {
   const i = Number(g.dataset.grip);
   moveQuestion(i, i + (e.key === 'ArrowUp' ? -1 : 1));
 });
+// Dragging: the question follows the pointer, the others slide out of the way, and the page scrolls near the edges
 $('tab-setup').addEventListener('pointerdown', (e) => {
   const g = e.target.closest('.qgrip');
   if (!g || e.button !== 0) return;
   e.preventDefault();
-  const li = g.closest('li'), list = li.parentElement, from = Number(li.dataset.i);
+  const li = g.closest('li'), rows = [...li.parentElement.children], from = rows.indexOf(li);
+  const startY = e.clientY, startScroll = scrollY;
+  const rects = rows.map((r) => r.getBoundingClientRect());
+  const gap = rows.length > 1 ? rects[1].top - rects[0].bottom : 12;
+  let to = from, lastY = e.clientY, raf = 0;
   li.classList.add('dragging');
   g.setPointerCapture(e.pointerId);
-  const move = (ev) => {
-    const prev = li.previousElementSibling, next = li.nextElementSibling;
-    const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
-    if (prev && ev.clientY < mid(prev)) list.insertBefore(li, prev);
-    else if (next && ev.clientY > mid(next)) list.insertBefore(next, li);
+  const place = () => {
+    const dy = lastY - startY + (scrollY - startScroll);
+    li.style.transform = `translateY(${dy}px)`;
+    const mid = rects[from].top + rects[from].height / 2 + dy;
+    to = rects.filter((rc, k) => k !== from && mid > rc.top + rc.height / 2).length;
+    const h = rects[from].height + gap;
+    rows.forEach((r, k) => {
+      if (k === from) return;
+      const shift = from < to && k > from && k <= to ? -h : from > to && k >= to && k < from ? h : 0;
+      r.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
   };
-  const up = () => {
-    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+  const edge = () => { // keep scrolling while the pointer is held near the top or bottom
+    const zone = 70, v = lastY < zone ? -(zone - lastY) : lastY > innerHeight - zone ? lastY - (innerHeight - zone) : 0;
+    if (v) { scrollBy(0, Math.round(v / 4)); place(); }
+    raf = requestAnimationFrame(edge);
+  };
+  raf = requestAnimationFrame(edge);
+  const move = (ev) => { lastY = ev.clientY; place(); };
+  const end = () => {
+    cancelAnimationFrame(raf);
+    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end);
+    rows.forEach((r) => { r.style.transform = ''; });
     li.classList.remove('dragging');
-    moveQuestion(from, [...list.children].indexOf(li));
-    if ([...list.children].indexOf(li) === from) renderSetup();
+    if (to !== from) moveQuestion(from, to);
   };
-  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 });
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target;

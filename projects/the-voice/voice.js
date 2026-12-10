@@ -27,6 +27,7 @@
 // Final score = weighted average of each judge's score and the audience's average (which counts as one judge).
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
+import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText } from './form-logic.js?v=1';
 
 // The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
 // "Current Version: V58" under Host / Sign out (Setup → Page version) to tell whether the browser has the latest change.
@@ -149,7 +150,6 @@ let formPreview = false; // host: Setup > Preview the sign-up form (nothing is s
 const myPhotos = {}; // singer: n -> data URL
 let singerAccess = [], singerAccessLoaded = false, singerAccessErr = ''; // host: [{ email, pid, first, last }]
 let singerDetails = {}; // host: pid -> sign-up answers
-const splitName = (name) => { const t = String(name || '').trim().replace(/\s+/g, ' '); const k = t.indexOf(' '); return k < 0 ? [t, ''] : [t.slice(0, k), t.slice(k + 1)]; };
 const singerEmailFor = (pid) => singerAccess.find((a) => a.pid === pid)?.email || '';
 // Everyone whose audience votes count: checked-in audience, plus singers (they vote on everyone else)
 const voterIds = () => new Set([...audience.map((a) => a.id), ...Object.values(singerDetails).map((d) => d.uid).filter(Boolean)]);
@@ -1832,7 +1832,6 @@ Here's all the info you will need as a competitor for THE VOICE UBCO: 🎤
 - **Any form of misconduct will immediately disqualify you** from the competition. Examples include: hateful speech, not following instructions of event coordinators, etc.
 - If this survey is **not filled out by Friday, March 27th at 11:59PM PDT**, you will be **disqualified** from the competition and refunded. Please try and complete this survey **ASAP**, so that we can send out our event order as soon as possible.`;
 // The text saved before 10 Dec counts as "not changed" (it was the old default), so it picks up this new one
-const isOldDefault = (t) => /tie-breaker: We will call up the tied competitors/.test(t || '') && /not be more than 5 minutes long/.test(t || '');
 const singerInfoText = () => (config.singerInfo == null || isOldDefault(config.singerInfo) ? DEFAULT_SINGER_INFO : config.singerInfo);
 
 // The info text: blank lines split paragraphs, "## " headings, "- " bullets, **bold**, and [judges]
@@ -1946,10 +1945,6 @@ function renderSingerForm() {
 }
 
 // ---- key and tempo sliders: 0 in the middle, slide left or right
-const keyNum = (k) => { const n = parseInt(String(k ?? '').replace('−', '-'), 10); return Number.isFinite(n) ? Math.max(-6, Math.min(6, n)) : 0; };
-const tempoNum = (t) => { const n = parseInt(String(t ?? '').replace('−', '-'), 10); return Number.isFinite(n) ? Math.max(-50, Math.min(50, Math.round(n / 5) * 5)) : 0; };
-const keyText = (n) => (n === 0 ? '0 (Original Key)' : n > 0 ? `+${n}` : String(n));
-const tempoText = (n) => (n === 0 ? '0% (Original tempo)' : `${n > 0 ? '+' : ''}${n}%`);
 const slider = (name, min, max, step, val, [lo, mid, hi]) => `<div class="slider-row"><output class="slider-val" data-for="${name}"></output>
   <input type="range" name="${name}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${name === 'key' ? 'Key change in semitones' : 'Tempo change'}">
   <div class="slider-ticks"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div></div>`;
@@ -1979,17 +1974,14 @@ function drawFormFlag() {
 
 // ---- KaraFun: the song list (karafun-songs.txt, "Title<TAB>Artist" per line) loads the first time it's needed
 let kfList = null, kfLoading = null;
-const kfNorm = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ')
-  .replace(/&/g, ' and ').replace(/\b(feat|ft|featuring)\b.*$/, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
 function loadKaraFun() {
   kfLoading ||= fetch('karafun-songs.txt').then((res) => (res.ok ? res.text() : Promise.reject(new Error(res.status)))).then((t) => {
-    kfList = t.split('\n').filter(Boolean).map((l) => { const [title, artist] = l.split('\t'); return { title, artist, nt: kfNorm(title), na: kfNorm(artist) }; });
+    kfList = parseSongList(t);
     checkSong();
   }).catch(() => { kfList = []; checkSong(); });
   return kfLoading;
 }
 const CUSTOM_KARAOKE_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfNx6Iey9J3-B__FzZ6ZHE-TPu_eW8oH0pbSeYwyVjs4jBxHw/viewform';
-const artistMatch = (a, b) => !a || !b || a === b || a.includes(b) || b.includes(a);
 function checkSong() {
   const f = $('sform'), box = $('kfStatus');
   if (!box || !f.elements.song) return;
@@ -2001,8 +1993,7 @@ function checkSong() {
     box.innerHTML = `<a href="https://www.karafun.com/search/?query=${encodeURIComponent(`${song} ${artist}`.trim())}" target="_blank" rel="noopener noreferrer">Check that it's on KaraFun ↗</a>`;
     box.className = 'kf-status'; f.elements.kfFound.value = ''; return;
   }
-  const ns = kfNorm(song), na = kfNorm(artist);
-  const hit = kfList.find((x) => x.nt === ns && artistMatch(x.na, na) && (na || true));
+  const hit = findSong(kfList, song, artist);
   f.elements.kfFound.value = hit && artist ? 'yes' : artist ? 'no' : '';
   if (hit && artist) { box.innerHTML = `✓ <b>${esc(hit.title)}</b> by ${esc(hit.artist)} is on KaraFun.`; box.className = 'kf-status ok'; }
   else if (!artist) { box.textContent = hit ? `KaraFun has “${hit.title}” by ${hit.artist}. Add the artist to check it's the right one.` : 'Add the original artist to check it’s on KaraFun.'; box.className = 'kf-status'; }
@@ -2015,29 +2006,21 @@ function checkSong() {
 function suggestSongs() {
   const f = $('sform'), ul = $('kfSuggest');
   const yes = f.querySelector('input[name="karafun"]:checked')?.value === SQ.karafun[0];
-  const q = kfNorm(f.elements.song.value);
-  if (!yes || !kfList?.length || q.length < 2 || document.activeElement !== f.elements.song) { ul.hidden = true; return; }
-  const starts = [], has = [];
-  for (const x of kfList) { if (x.nt.startsWith(q)) starts.push(x); else if (has.length < 8 && x.nt.includes(q)) has.push(x); if (starts.length >= 8) break; }
-  const list = [...starts, ...has].slice(0, 8);
+  const list = yes && kfList?.length && document.activeElement === f.elements.song ? suggestFor(kfList, f.elements.song.value) : [];
+  if (!list.length) { ul.hidden = true; return; }
   ul.innerHTML = list.map((x, k) => `<li role="option" data-k="${k}"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></li>`).join('');
   ul._items = list;
   ul.hidden = !list.length;
 }
 
 // ---- Instagram: check the username's shape as they type (Instagram itself can't be asked from here)
-const IG_RE = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{1,30}$/i;
 function checkInstagram() {
   const f = $('sform'), out = $('igStatus');
   if (!out || !f.elements.instagram) return true;
-  const u = f.elements.instagram.value.trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '');
-  if (!u) { out.innerHTML = ''; out.className = 'ig-status'; return true; }
-  if (IG_RE.test(u)) {
-    out.textContent = '✓ Looks like a valid username.';
-    out.className = 'ig-status ok'; return true;
-  }
-  out.textContent = u.length > 30 ? 'Instagram usernames are 30 characters at most.' : 'Instagram usernames only use letters, numbers, periods and underscores (no spaces, and no period at the start or end or two in a row).';
-  out.className = 'ig-status bad'; return false;
+  const c = igCheck(f.elements.instagram.value);
+  out.textContent = c.msg;
+  out.className = `ig-status${c.empty ? '' : c.ok ? ' ok' : ' bad'}`;
+  return c.ok;
 }
 
 // Show the follow-up questions that apply
@@ -2064,7 +2047,7 @@ function readSingerForm() {
     else out[n] = String(el.value || '').trim();
   }
   out.email = out.email.toLowerCase();
-  out.instagram = out.instagram.replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '');
+  out.instagram = igClean(out.instagram);
   // Answers to questions that don't apply are dropped
   if (!out.groupSize || out.groupSize === SQ.groupSize[0]) { out.captain = ''; out.captainName = ''; }
   if (out.captain !== 'No') out.captainName = '';
@@ -2201,22 +2184,7 @@ $('singerCard').addEventListener('click', (e) => {
 
 // Host: paste a list of emails (with or without names, e.g. copied from a spreadsheet) to add singers in one go
 function parseImport(text) {
-  const have = new Set((draft?.performers || []).map((p) => String(p.email || '').toLowerCase()).filter(Boolean));
-  const seen = new Set(), rows = [];
-  for (const line of String(text).split(/\r?\n/)) {
-    const m = line.match(/[^\s,;<>()"'\t]+@[^\s,;<>()"'\t]+\.[a-z]{2,}/i);
-    if (!m) continue;
-    const email = m[0].toLowerCase();
-    if (seen.has(email)) continue;
-    seen.add(email);
-    // Whatever else is on the line is the name: "First, Last, email", "First Last <email>", or columns from a sheet
-    const parts = line.replace(m[0], '\t').split(/[\t,;]/).map((x) => x.replace(/[<>()"]/g, '').trim()).filter((x) => x && !/@/.test(x));
-    let first = '', last = '';
-    if (parts.length >= 2) [first, last] = parts;
-    else if (parts.length === 1) [first, last] = splitName(parts[0]);
-    rows.push({ email, first: first.slice(0, 30), last: last.slice(0, 30), dup: have.has(email) });
-  }
-  return rows;
+  return parseImportText(text, new Set((draft?.performers || []).map((p) => String(p.email || '').toLowerCase()).filter(Boolean)));
 }
 function openImport() {
   if (!draft || !draftDirty) draft = draftFromConfig();

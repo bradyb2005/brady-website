@@ -266,8 +266,9 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 .limit-row input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); }
 .limit .hint { margin: 10px 0 0; }
 
-.qedit .qgrip { cursor: grab; touch-action: none; letter-spacing: -3px; padding-left: 8px; padding-right: 11px; color: var(--muted); }
-.qedit li.dragging { opacity: .85; }
+.qedit .qgrip { cursor: grab; touch-action: none; user-select: none; letter-spacing: -3px; padding: 0 11px 0 8px; min-height: 44px; align-self: stretch; color: var(--muted); }
+.qedit li { position: relative; transition: transform .18s ease; }
+.qedit li.dragging { z-index: 5; transition: none; background: var(--card); outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); }
 .qedit li.dragging .qgrip { cursor: grabbing; }
 .qedit li.dragging .qfields input { border-color: var(--accent, #4a8cff); }
 
