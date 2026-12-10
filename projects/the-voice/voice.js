@@ -1471,8 +1471,8 @@ function showNowPlaying() {
     el = Object.assign(document.createElement('aside'), { id: 'nowPlaying', className: 'np' });
     document.body.append(el);
   }
-  // Never while a singer is on screen; shown on the title page, the intermission and the finale
-  const on = !!np?.playing && isOwner() && !live.current;
+  // Only on the title page and the intermission: never over a singer or the results finale
+  const on = !!np?.playing && isOwner() && !live.current && !inFinale();
   el.classList.toggle('on', on);
   el.classList.toggle('fading', on && !!np?.fading);
   document.body.classList.toggle('np-on', on);
