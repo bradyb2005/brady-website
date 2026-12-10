@@ -267,7 +267,7 @@ async function refreshPlan() {
     const next = await (await fetch('plan.json', { cache: 'no-store' })).json();
     if (next.generated !== plan.generated) {
       plan = next;
-      $('foot').textContent = `Plan generated ${fmtGenerated(plan.generated)}.`;
+      $('foot').textContent = `Agenda last modified on ${fmtGenerated(plan.generated)}.`;
       await unseal();
       render();
     }
@@ -571,7 +571,7 @@ async function startFirebase(seed) {
   if (AGENDA) document.body.classList.add('agenda');
   plan = await (await fetch('plan.json', { cache: 'no-store' })).json();
   const seed = await fetch('done.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : [])).catch(() => []);
-  $('foot').textContent = `Plan generated ${fmtGenerated(plan.generated)}.`;
+  $('foot').textContent = `Agenda last modified on ${fmtGenerated(plan.generated)}.`;
   await unseal(); // placeholders for hidden items until someone trusted signs in
   render();
   if (firebaseConfig) await startFirebase(seed);
