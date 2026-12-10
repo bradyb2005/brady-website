@@ -2141,7 +2141,15 @@ function render() {
   }
   const signedIn = !!user;
   $('who').hidden = !signedIn;
-  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : myJoin?.name || user.email) : '';
+  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : 'Audience') : '';
+  // Who's signed in: Google photo, name and email (same as the Family Feud page)
+  $('me').hidden = !signedIn;
+  const meKey = signedIn ? `${user.uid}|${user.photoURL}|${user.displayName}|${user.email}` : '';
+  if ($('me')._key !== meKey) {
+    $('me')._key = meKey;
+    $('me').title = signedIn ? `Signed in as ${user.email || user.displayName || ''}` : '';
+    $('me').innerHTML = signedIn ? `${user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="me-text"><b>${esc(user.displayName || user.email || 'Signed in')}</b>${user.displayName && user.email ? `<span>${esc(user.email)}</span>` : ''}</span>` : '';
+  }
   showPageVersion();
   $('signOut').hidden = !signedIn;
   $('welcome').hidden = signedIn;
