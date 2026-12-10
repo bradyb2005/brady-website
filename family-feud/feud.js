@@ -100,7 +100,7 @@ let acActive = -1;
 function suggestionsFor(input) {
   const typed = norm(input.value);
   const all = approvedFor(input.name);
-  if (!typed) return all.slice(0, 8);
+  if (!typed) return []; // nothing until they start typing
   const starts = all.filter((a) => norm(a).startsWith(typed) && norm(a) !== typed);
   const has = all.filter((a) => !norm(a).startsWith(typed) && norm(a).includes(typed));
   return [...starts, ...has].slice(0, 8);
@@ -141,7 +141,6 @@ function choose(input, value) {
   closeSuggestions(input);
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
-$('questions').addEventListener('focusin', (e) => { if (e.target.matches('.ac input')) openSuggestions(e.target); });
 $('questions').addEventListener('input', (e) => { if (e.target.matches('.ac input') && e.isTrusted) openSuggestions(e.target); });
 $('questions').addEventListener('focusout', (e) => { if (e.target.matches('.ac input')) closeSuggestions(e.target); });
 $('questions').addEventListener('mousedown', (e) => {
