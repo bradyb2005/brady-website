@@ -74,6 +74,19 @@ function setScene(el, html, scene, after) {
   const prev = el._scene;
   el._scene = scene;
   const run = () => { setHtml(el, html); after?.(); if (SCREEN) requestAnimationFrame(() => npFit()); };
+  // While the old screen is tumbling out, later redraws of the same scene just wait their turn
+  if (el._exitTimer) {
+    if (prev === scene) { el._pending = run; return; }
+    clearTimeout(el._exitTimer); el._exitTimer = null;
+  }
+  // Going to the singers slide: what's on screen tumbles away piece by piece (like the Canva deck), then the photos come in
+  if (canAnimate && el.id === 'screen' && /^singers\|/.test(scene) && prev !== undefined && prev !== scene && !document.hidden) {
+    const items = [...el.querySelectorAll('main > * > *, .join-box, .screen-top')].filter((x) => x.offsetWidth);
+    items.forEach((x, i) => { x.style.setProperty('--k', i); x.classList.add('tumble-out', i % 2 ? 'tl' : 'tr'); });
+    el._pending = run;
+    el._exitTimer = setTimeout(() => { el._exitTimer = null; const go = el._pending; el._pending = null; go(); }, 450 + items.length * 110 + 300);
+    return;
+  }
   if (!canAnimate || prev === undefined || prev === scene || document.hidden) return run();
   const kind = /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
   const root = document.documentElement, turn = ++sceneTurn;
@@ -1452,7 +1465,7 @@ if (SCREEN) {
 // "31 AMAZING SINGERS" with every singer's photo around it. layoutSingers() places the photos once it can measure the screen.
 function singersSlide() {
   const ps = performers();
-  return `<div class="slide sing">
+  return `<div class="slide sing" style="--n:${ps.length}">
     <div class="sing-ring">${ps.map((p, i) => `<span class="sing-pic" style="--i:${i}">${avatar(p.id, p.name, 'sing-av')}</span>`).join('')}
       <h1 class="sing-title"><span class="sing-num">${ps.length} amazing</span><span>singer${ps.length === 1 ? '' : 's'}</span></h1></div>
     <div class="slide-foot">${followFoot()}</div>

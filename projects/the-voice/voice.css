@@ -643,12 +643,23 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .sing { padding: 4vh 3.5vw 2vh; }
 .sing-ring { position: relative; flex: 1; width: 100%; min-height: 0; }
 .sing-pic { position: absolute; display: block; opacity: 0; }
-.sing-ring.ready .sing-pic { opacity: 1; animation: fin-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * 40ms); }
+/* Photos grow in one by one, clockwise; the words come into focus partway round; the FOLLOW line fades in last */
+.sing-ring.ready .sing-pic { opacity: 1; animation: sing-grow .45s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(var(--i) * 40ms); }
 .sing-pic .avatar.sing-av { width: 100%; height: 100%; font-size: 1em; border-radius: 50%; object-fit: cover;
   box-shadow: 0 0 0 .35vh rgba(255, 255, 255, .1), 0 1vh 3vh rgba(0, 0, 0, .55), 0 0 3vh rgba(255, 31, 61, .35); }
 .sing-pic span.avatar.sing-av { display: grid; place-items: center; }
 .sing-title { position: absolute; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0;
   font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .1em; line-height: 1.12;
-  color: #fff; text-align: center; text-shadow: 0 0 .08em rgba(255, 31, 61, .95), 0 0 .3em rgba(255, 31, 61, .6), .04em .05em 0 #b0001f; }
+  color: #fff; text-align: center; text-shadow: 0 0 .08em rgba(255, 31, 61, .95), 0 0 .3em rgba(255, 31, 61, .6), .04em .05em 0 #b0001f;
+  filter: blur(0); } /* plain filter, so the focus-in blur eases smoothly */
 .sing-title span { white-space: nowrap; padding-right: .1em; }
-.sing-ring.ready .sing-title { opacity: 1; animation: fin-slam .55s cubic-bezier(.2, 1.4, .4, 1) .15s both; }
+.sing-ring.ready .sing-title { opacity: 1; animation: sing-focus .9s ease-out both; animation-delay: calc(var(--n) * 25ms); }
+.sing .slide-foot { opacity: 0; }
+.sing-ring.ready + .slide-foot { opacity: 1; animation: sing-fade .6s ease both; animation-delay: calc(var(--n) * 40ms + .3s); }
+@keyframes sing-grow { from { opacity: 0; transform: scale(.15); } }
+@keyframes sing-focus { from { opacity: 0; filter: blur(1.6vh); } 45% { opacity: .85; } to { opacity: 1; filter: blur(0); } }
+@keyframes sing-fade { from { opacity: 0; } }
+/* Leaving the welcome screen for the singers slide: each piece tips, shrinks and fades, one after another */
+.tumble-out { animation: tumble-out .45s cubic-bezier(.55, 0, .8, .2) both; animation-delay: calc(var(--k) * 110ms); }
+.tumble-out.tl { --rot: -16deg; } .tumble-out.tr { --rot: 16deg; }
+@keyframes tumble-out { to { opacity: 0; transform: rotate(var(--rot)) scale(.3); filter: blur(.3vh); } }
