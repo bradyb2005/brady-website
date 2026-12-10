@@ -84,7 +84,8 @@
   const sig = document.getElementById('sig');
   const status = document.getElementById('status');
   const html = () => sig.innerHTML.split('<!-- SIGNATURE START -->').pop().split('<!-- SIGNATURE END -->')[0].trim();
-  const say = (t) => { status.textContent = t; setTimeout(() => status.textContent = '', 2500); };
+  let sayTimer = 0;
+  const say = (t) => { status.textContent = t; clearTimeout(sayTimer); sayTimer = setTimeout(() => { status.textContent = ''; }, 2500); };
 
   document.getElementById('copy').onclick = async () => {
     try {
@@ -100,8 +101,17 @@
     say('Copied. Paste it into your mail app.');
   };
   document.getElementById('copyHtml').onclick = async () => {
-    await navigator.clipboard.writeText(html());
-    say('HTML copied.');
+    try {
+      await navigator.clipboard.writeText(html());
+      say('HTML copied.');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = html(); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.append(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      say(ok ? 'HTML copied.' : "Couldn't copy automatically — please copy from the page.");
+    }
   };
 </script>
 </body>
