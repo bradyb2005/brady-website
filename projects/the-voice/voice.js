@@ -25,6 +25,9 @@
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 
+// The ?v= number index.html loads this file with: shown to the host next to "Host", so it's easy to tell whether
+// the browser has picked up the latest change (bumped with every change, CSS-only ones included)
+const PAGE_VERSION = new URL(import.meta.url).searchParams.get('v') || '?';
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const $ = (id) => document.getElementById(id);
@@ -1797,7 +1800,8 @@ function render() {
   }
   const signedIn = !!user;
   $('who').hidden = !signedIn;
-  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : myJoin?.name || user.email) : '';
+  $('who').textContent = signedIn ? (isOwner() ? `Host · v${PAGE_VERSION}` : isJudge() ? 'Judge' : myJoin?.name || user.email) : '';
+  if (isOwner()) $('who').title = `Page version ${PAGE_VERSION} (only the host sees this)`;
   $('signOut').hidden = !signedIn;
   $('welcome').hidden = signedIn;
   $('host').hidden = !isOwner();
