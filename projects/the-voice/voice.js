@@ -59,6 +59,14 @@ function setHtml(el, html) {
 }
 const performers = () => config.performers || [];
 const judges = () => config.judges || [];
+// Judges saved before photos existed have no id. Give them one that never changes (from their email),
+// so a photo uploaded for them is still found after the page redraws.
+function judgeId(j) {
+  if (j.id) return j.id;
+  let h = 5381;
+  for (const c of String(j.email || j.name || '').toLowerCase()) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
+  return 'j' + h.toString(36);
+}
 const perfById = (id) => performers().find((p) => p.id === id);
 const isOwner = () => !!user && user.uid === OWNER_UID;
 const myEmail = () => (user?.email || '').toLowerCase();
@@ -168,7 +176,7 @@ function scoreFor(pid) {
   const audienceAvg = vs.length ? vs.reduce((s, v) => s + v.score, 0) / vs.length : null;
   const js = judges().map((j) => {
     const s = jscores.find((x) => x.pid === pid && x.email === j.email);
-    return { id: j.id, name: j.name, email: j.email, weight: Number(j.weight ?? 1), score: s ? s.score : null, note: s?.note || '' };
+    return { id: judgeId(j), name: j.name, email: j.email, weight: Number(j.weight ?? 1), score: s ? s.score : null, note: s?.note || '' };
   });
   const aw = Number(config.audienceWeight ?? 1);
   let num = 0, den = 0;
@@ -448,7 +456,7 @@ let draft = null, draftDirty = false, setupStatus = '';
 function draftFromConfig() {
   return {
     performers: performers().map((p) => ({ ...p })),
-    judges: judges().length ? judges().map((j) => ({ id: j.id || newId(), ...j })) : [1, 2, 3, 4].map((n) => ({ id: newId(), name: `Judge ${n}`, email: '', weight: 1 })),
+    judges: judges().length ? judges().map((j) => ({ ...j, id: judgeId(j) })) : [1, 2, 3, 4].map((n) => ({ id: newId(), name: `Judge ${n}`, email: '', weight: 1 })),
     audienceWeight: config.audienceWeight ?? 1,
     instagram: config.instagram ?? 'karaokeclub_suo',
   };
@@ -579,7 +587,7 @@ async function saveSetup() {
   const ps = draft.performers.map((p) => ({
     id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(),
   })).filter((p) => p.name);
-  const js = draft.judges.map((j) => ({ id: j.id || newId(), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
+  const js = draft.judges.map((j) => ({ id: judgeId(j), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
     .filter((j) => j.name || j.email);
   const bad = js.find((j) => !j.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email));
   if (bad) { setupStatus = `Each judge needs a name and a valid email (check "${bad.name || bad.email}").`; return renderSetup(); }
@@ -648,7 +656,7 @@ const judgeName = () => judges().find((j) => j.email === myEmail())?.name || use
 
 function renderJudge() {
   const me = judges().find((j) => j.email === myEmail());
-  setHtml($('judgeHello'), `${me ? avatar(me.id, me.name, 'md') : ''}<span>${esc(`Hello ${judgeName()}`.trim())}</span>`);
+  setHtml($('judgeHello'), `${me ? avatar(judgeId(me), me.name, 'md') : ''}<span>${esc(`Hello ${judgeName()}`.trim())}</span>`);
   const opened = performers().filter((p) => (live.opened || []).includes(p.id));
   // Newest first, with whoever's on stage at the top
   const order = [...opened].reverse().sort((a, b) => (b.id === live.current) - (a.id === live.current));
