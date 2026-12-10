@@ -220,3 +220,22 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 .notice.notice-pulse { animation: notice-pulse .9s ease; }
 @keyframes notice-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 60, .7); } 100% { box-shadow: 0 0 0 14px rgba(255, 200, 60, 0); } }
 @media (prefers-reduced-motion: reduce) { .notice.notice-pulse { animation: none; } }
+
+/* famf.app download on phones: each question on its own row, its two settings on a line underneath */
+@media (max-width: 600px) {
+  .export-table, .export-table thead, .export-table tbody, .export-table tr, .export-table th, .export-table td { display: block; }
+  .export-table thead tr { display: flex; align-items: center; }
+  .export-table th:first-child, .export-table th:last-child { display: none; }
+  .export-table th:nth-child(2) { padding: 0 0 8px; text-align: left; }
+  .export-table tbody tr { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; column-gap: 10px; row-gap: 8px;
+    padding: 12px 0; border-top: 1px solid var(--line); }
+  .export-table td { padding: 0; border-top: 0; }
+  .export-table td:first-child { grid-row: 1; grid-column: 1; width: auto; }
+  .export-table .qtext { grid-row: 1; grid-column: 2 / -1; width: auto; }
+  .export-table td:nth-child(3), .export-table td:nth-child(4) { grid-row: 2; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); text-align: left; }
+  .export-table td:nth-child(3) { grid-column: 2; }
+  .export-table td:nth-child(4) { grid-column: 3; }
+  .export-table td:nth-child(3)::before { content: "Top answers"; }
+  .export-table td:nth-child(4)::before { content: "Final round"; }
+  .export-table td select { width: auto; }
+}
