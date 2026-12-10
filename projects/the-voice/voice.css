@@ -791,3 +791,56 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .notice.notice-pulse { animation: notice-pulse .9s ease; }
 @keyframes notice-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 200, 60, .7); } 100% { box-shadow: 0 0 0 14px rgba(255, 200, 60, 0); } }
 @media (prefers-reduced-motion: reduce) { .notice.notice-pulse { animation: none; } }
+
+/* ---------- singers: Performers rows (name + email on top, song + hometown below) */
+.perf-fields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.perf-line { display: flex; gap: 8px; align-items: center; }
+.perf-line > input { flex: 1; min-width: 0; }
+.perf-line > .perf-email { flex: 1.6; }
+.perf-list li + li { padding-top: 8px; border-top: 1px solid var(--line); }
+.details-chip { font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+.details-btn { white-space: nowrap; color: #7be3a0; border-color: rgba(123, 227, 160, .4); }
+@media (max-width: 600px) {
+  .perf-line { flex-wrap: wrap; }
+  .perf-line > input { flex-basis: 40%; }
+  .perf-line > .perf-email { flex-basis: 100%; }
+}
+/* Host's view of a singer's answers */
+.details-box { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.d-photos { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.d-photo { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.d-photo img { height: 150px; width: auto; max-width: 180px; object-fit: cover; border-radius: 10px; display: block; }
+.d-list { margin: 0 0 8px; }
+.d-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.d-row dt { color: var(--muted); font-size: 13px; }
+.d-row dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.d-row a { color: inherit; }
+/* ---------- singers: sign-up form */
+#singerForm { max-width: 720px; margin: 0 auto; }
+.sform-head h2 { margin: 0 0 6px; }
+.sform-info { background: rgba(255, 255, 255, .03); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px; margin: 14px 0 22px; font-size: 15px; line-height: 1.5; }
+.sform-info h3 { margin: 16px 0 6px; }
+.sform-info ul { margin: 4px 0 12px; padding-left: 20px; }
+.sform-info li { margin-bottom: 4px; }
+.sform .q { padding: 16px 0; border-top: 1px solid var(--line); scroll-margin: 90px; }
+.sform .q-label { font-weight: 700; margin: 0 0 6px; }
+.sform .q .hint { margin: 0 0 10px; }
+.sform .req { color: #ff5a70; }
+.sform .q.bad .q-label { color: #ff5a70; }
+.sform .q.bad input:not([type=radio]):not([type=checkbox]), .sform .q.bad textarea, .sform .q.bad .s-photo-add { border-color: #ff5a70; }
+.sform input:not([type=radio]):not([type=checkbox]), .sform textarea, .sform select { width: 100%; }
+.sform textarea { margin-top: 0; font-size: 16px; }
+.sform .two { display: flex; gap: 8px; }
+.sform .opts { display: flex; flex-direction: column; gap: 4px; }
+.sform .opt { display: flex; align-items: center; gap: 10px; padding: 6px 0; cursor: pointer; }
+.sform .opt input[type=radio] { width: 18px; height: 18px; accent-color: var(--red); margin: 0; flex-shrink: 0; }
+.sform .opt-other input:not([type=radio]) { flex: 1; padding: 6px 10px; }
+.sform .actions { padding-top: 16px; border-top: 1px solid var(--line); }
+.s-photos { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.s-photo { position: relative; }
+.s-photo img { height: 120px; width: auto; max-width: 160px; object-fit: cover; border-radius: 10px; display: block; }
+.s-photo .photo-del { position: absolute; top: -6px; right: -6px; }
+.s-photo-add { height: 120px; width: 110px; border: 1px dashed var(--line); border-radius: 10px; background: transparent; color: var(--muted); font: inherit; font-weight: 600; cursor: pointer; }
+.s-photo-add:hover { color: var(--text); border-color: var(--muted); }
+.singer-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+@media (max-width: 600px) { .sform .two { flex-direction: column; } }

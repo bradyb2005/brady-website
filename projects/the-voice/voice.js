@@ -13,6 +13,9 @@
 //                         The code changes every minute while check-in is open (unless rotate is false); the previous
 //                         one keeps working for 30 more seconds so nobody gets caught mid-typing.
 //   voiceAudience/{uid}   { name, email, code, joinedAt }  checked-in audience members    self + host read
+//   voiceSingerAccess/{email} { pid, first, last }  singers the host added by email        self + host read
+//   voiceSingers/{pid}    sign-up form answers (student number etc.)                       self + host read
+//   voiceSingerPhotos/{pid}-{1..3}  their photos for the introduction                      self + host read
 //   voiceVotes/{pid_uid}  { pid, uid, score 1-10, at }  only while voting is open        self + host read
 //   voiceJudgeScores/{pid_uid} { pid, uid, email, score 0-10, note, at }                  self + host read
 //   voicePhotos/{id}      { data: "data:image/jpeg;base64,…", updatedAt }  photo of a singer (performer id) or judge
@@ -135,6 +138,21 @@ let hostEmails = null, hostOk = false, hostStop = null; // voice/hosts { emails 
 const isOwner = () => isMainHost() || (!!user && hostOk);
 const myEmail = () => (user?.email || '').toLowerCase();
 const isJudge = () => !!user && !isOwner() && (config.judgeEmails || []).includes(myEmail());
+// Singers: the host adds a singer's Google email in Performers. That saves voiceSingerAccess/{email} { pid, first, last },
+// which only hosts and that singer can read (emails stay out of the public voice/config).
+let singerDoc = undefined, singerStop = null; // my access doc: undefined = loading, null = not a singer
+const isSinger = () => !!user && !isOwner() && !isJudge() && !!singerDoc?.pid && !!perfById(singerDoc.pid);
+const myPid = () => (isSinger() ? singerDoc.pid : null);
+let myDetails = undefined; // singer: voiceSingers/{pid}, their sign-up answers (undefined = loading, null = not filled in yet)
+let editingDetails = false;
+let formPreview = false; // host: Setup > Preview the sign-up form (nothing is saved)
+const myPhotos = {}; // singer: n -> data URL
+let singerAccess = [], singerAccessLoaded = false, singerAccessErr = ''; // host: [{ email, pid, first, last }]
+let singerDetails = {}; // host: pid -> sign-up answers
+const splitName = (name) => { const t = String(name || '').trim().replace(/\s+/g, ' '); const k = t.indexOf(' '); return k < 0 ? [t, ''] : [t.slice(0, k), t.slice(k + 1)]; };
+const singerEmailFor = (pid) => singerAccess.find((a) => a.pid === pid)?.email || '';
+// Everyone whose audience votes count: checked-in audience, plus singers (they vote on everyone else)
+const voterIds = () => new Set([...audience.map((a) => a.id), ...Object.values(singerDetails).map((d) => d.uid).filter(Boolean)]);
 const fmt = (n, d = 2) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
 const fmtScore = (n) => (n == null ? '–' : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const newId = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x');
@@ -263,7 +281,7 @@ const prizeList = () => [1, 2, 3].map((n) => ({ n, name: (config.prizes?.[n - 1]
 
 // ---------------------------------------------------------------- scoring (host)
 function scoreFor(pid) {
-  const members = new Set(audience.map((a) => a.id));
+  const members = voterIds();
   const vs = votes.filter((v) => v.pid === pid && members.has(v.uid)); // removed members' votes don't count
   const audienceAvg = vs.length ? vs.reduce((s, v) => s + v.score, 0) / vs.length : null;
   const js = judges().map((j) => {
@@ -583,7 +601,7 @@ function renderLive() {
 }
 
 function histogram(pid) {
-  const members = new Set(audience.map((a) => a.id));
+  const members = voterIds();
   const counts = Array(11).fill(0);
   for (const v of votes) if (v.pid === pid && members.has(v.uid)) counts[v.score]++;
   const max = Math.max(1, ...counts);
@@ -781,12 +799,13 @@ $('tab-audience').addEventListener('input', (e) => {
 let draft = null, draftDirty = false, setupStatus = '';
 function draftFromConfig() {
   return {
-    performers: performers().map((p) => ({ ...p })),
+    performers: performers().map((p) => { const [first, last] = splitName(p.name); return { ...p, first: p.first ?? first, last: p.last ?? last, email: singerAccessLoaded ? singerEmailFor(p.id) : undefined }; }),
     judges: judges().length ? judges().map((j) => ({ ...j, id: judgeId(j) })) : [1, 2, 3, 4].map((n) => ({ id: newId(), name: `Judge ${n}`, email: '', weight: 1 })),
     audienceWeight: config.audienceWeight ?? 1,
     instagram: config.instagram ?? 'karaokeclub_suo',
     prizeTitle: config.prizeTitle ?? '',
     prizes: [0, 1, 2].map((k) => ({ name: config.prizes?.[k]?.name || '' })),
+    singerInfo: config.singerInfo ?? DEFAULT_SINGER_INFO,
   };
 }
 // ---- hosts (main host only): saved straight away, not with Save setup
@@ -903,16 +922,27 @@ function renderSetup() {
   setHtml($('tab-singers'), `
     <article class="card">
       <h3>Performers <span class="muted small">in running order</span></h3>
-      <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.</p>
+      <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.
+        Add a singer's Google email and they can sign in, fill in the sign-up form and vote on the other singers. <b>✓ Details</b> shows what they filled in.</p>
+      ${singerAccessErr ? `<p class="notice">Singer emails can't load (${esc(singerAccessErr)}). Have the new Firestore rules been published?</p>` : ''}
       <ol class="edit-list perf-list">${draft.performers.map((p, i) => `<li data-row="${i}">
         <button class="drag-handle" data-drag="${i}" data-kind="performers" title="Drag to reorder (or use the arrow keys)" aria-label="Move ${esc(p.name || 'performer')}: drag, or press the up and down arrow keys">${GRIP}</button>
         <span class="order-num" aria-hidden="true">${i + 1}</span>
         <span class="photo-slot"><button class="photo-btn" data-photo="${p.id}" title="${photo(p.id) ? 'Change photo' : 'Add a photo'}">${photo(p.id) ? `<img src="${photo(p.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(p.id) ? `<button class="photo-del" data-photo-del="${p.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
-        <input data-k="performers" data-i="${i}" data-f="name" value="${esc(p.name)}" placeholder="Singer's name" maxlength="60">
-        <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song" maxlength="80">
-        <input data-k="performers" data-i="${i}" data-f="artist" value="${esc(p.artist || '')}" placeholder="Original artist" maxlength="60">
-        <input data-k="performers" data-i="${i}" data-f="hometown" value="${esc(p.hometown || '')}" placeholder="Hometown, e.g. Penticton, BC" maxlength="60">
-        ${flagButton(p, i)}
+        <div class="perf-fields">
+          <div class="perf-line">
+            <input data-k="performers" data-i="${i}" data-f="first" value="${esc(p.first || '')}" placeholder="First name" maxlength="30" aria-label="First name">
+            <input data-k="performers" data-i="${i}" data-f="last" value="${esc(p.last || '')}" placeholder="Last name" maxlength="30" aria-label="Last name">
+            <input class="perf-email" data-k="performers" data-i="${i}" data-f="email" value="${esc(p.email || '')}" type="email" placeholder="Google email (lets them sign in)" maxlength="120" aria-label="Singer's Google email"${p.email === undefined ? ' disabled' : ''} title="Optional. With an email, the singer can sign in, fill in their details and vote on the other singers.">
+            ${detailsChip(p)}
+          </div>
+          <div class="perf-line">
+            <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song" maxlength="80" aria-label="Song">
+            <input data-k="performers" data-i="${i}" data-f="artist" value="${esc(p.artist || '')}" placeholder="Original artist" maxlength="60" aria-label="Original artist">
+            <input data-k="performers" data-i="${i}" data-f="hometown" value="${esc(p.hometown || '')}" placeholder="Hometown, e.g. Penticton, BC" maxlength="60" aria-label="Hometown">
+            ${flagButton(p, i)}
+          </div>
+        </div>
         <button class="btn sm ghost trash" data-del="performers" data-i="${i}" title="Delete" aria-label="Delete ${esc(p.name || 'performer')}">${TRASH}</button>
       </li>`).join('')}</ol>
       <button class="btn" data-add="performers">+ Add performer</button>
@@ -969,6 +999,12 @@ function renderSetup() {
       </li>`).join('')}</div>
     </article>
     <article class="card">
+      <h3>Singer sign-up form</h3>
+      <p class="hint">The info at the top of the form singers fill in the first time they sign in. A line that's just <code>[judges]</code> becomes the list of judges and their titles; <code>## </code> starts a heading, <code>- </code> a bullet and <code>**bold**</code> is bold.</p>
+      <textarea data-k="singerInfo" rows="14" aria-label="Sign-up form info">${esc(draft.singerInfo)}</textarea>
+      <div class="actions"><button class="btn sm" data-setup="form-preview">Preview the sign-up form</button><button class="btn sm ghost" data-setup="info-reset">Put back the original text</button></div>
+    </article>
+    <article class="card">
       <h3>Page version</h3>
       <p class="hint">Shows which version of this page your browser is running, under Host and Sign out. If it's lower than the one Claude says a change is in, reload. Only you see it, and only on this browser.</p>
       <label class="switch"><input type="checkbox" id="showVersion"${versionOn() ? ' checked' : ''}> Show "Current Version: V${esc(PAGE_VERSION)}"</label>
@@ -1009,6 +1045,7 @@ onSetup('input', (e) => {
   if (t.dataset.k === 'audienceWeight') draft.audienceWeight = t.value;
   else if (t.dataset.k === 'instagram') draft.instagram = t.value;
   else if (t.dataset.k === 'prizeTitle') draft.prizeTitle = t.value;
+  else if (t.dataset.k === 'singerInfo') draft.singerInfo = t.value;
   else draft[t.dataset.k][t.dataset.i][t.dataset.f] = t.value;
   draftDirty = true;
   setupStatus = '';
@@ -1029,7 +1066,7 @@ onSetup('click', async (e) => {
     if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', t.dataset.photoDel)).catch(fail("Couldn't remove the photo"));
     return;
   }
-  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '', artist: '', hometown: '' }); draftDirty = true; renderSetup(); $('tab-singers').querySelector('.edit-list li:last-child input')?.focus(); }
+  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', first: '', last: '', email: singerAccessLoaded ? '' : undefined, song: '', artist: '', hometown: '' }); draftDirty = true; renderSetup(); $('tab-singers').querySelector('.edit-list li:last-child input')?.focus(); }
   else if (t.dataset.add === 'judges') { draft.judges.push({ id: newId(), name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
   else if (t.dataset.del) {
     const item = draft[t.dataset.del][t.dataset.i];
@@ -1037,6 +1074,9 @@ onSetup('click', async (e) => {
     draft[t.dataset.del].splice(Number(t.dataset.i), 1); draftDirty = true; renderSetup();
   } else if (t.dataset.setup === 'discard') { draftDirty = false; setupStatus = ''; renderSetup(); }
   else if (t.dataset.setup === 'save') saveSetup();
+  else if (t.dataset.setup === 'info-reset') { if (confirm('Put back the original sign-up form text?')) { draft.singerInfo = DEFAULT_SINGER_INFO; draftDirty = true; renderSetup(); } }
+  else if (t.dataset.details) openDetails(t.dataset.details);
+  else if (t.dataset.setup === 'form-preview') { formPreview = true; $('sform')._for = null; for (const k of Object.keys(myPhotos)) delete myPhotos[k]; render(); scrollTo(0, 0); }
   else if (t.id === 'resetAll') resetAll();
   else if (t.id === 'loadTest') loadTestData();
   else if (t.id === 'restoreSetup') restoreSetup();
@@ -1325,25 +1365,44 @@ function cropImage(file, { aspect = 1, round = false, alpha = false, shrink = fa
 }
 
 async function saveSetup() {
-  const ps = draft.performers.map((p) => ({
-    id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(), flag: p.flag || '',
-  })).filter((p) => p.name);
+  const ps = draft.performers.map((p) => {
+    const first = String(p.first ?? '').trim(), last = String(p.last ?? '').trim();
+    return { id: p.id || newId(), name: `${first} ${last}`.trim(), first, last, song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(), flag: p.flag || '',
+      email: p.email === undefined ? undefined : String(p.email).trim().toLowerCase() };
+  }).filter((p) => p.name);
+  const badSinger = ps.find((p) => p.email && !/^[^@\s/]+@[^@\s/]+\.[^@\s/]+$/.test(p.email));
+  if (badSinger) { setupStatus = `${badSinger.name}'s email doesn't look right.`; return renderSetup(); }
+  const sEmails = ps.map((p) => p.email).filter(Boolean);
+  if (new Set(sEmails).size !== sEmails.length) { setupStatus = 'Two singers have the same email.'; return renderSetup(); }
   const js = draft.judges.map((j) => ({ id: judgeId(j), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0), title: (j.title || '').trim() }))
     .filter((j) => j.name || j.email);
   const bad = js.find((j) => !j.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email));
   if (bad) { setupStatus = `Each judge needs a name and a valid email (check "${bad.name || bad.email}").`; return renderSetup(); }
   const emails = js.map((j) => j.email);
   if (new Set(emails).size !== emails.length) { setupStatus = 'Two judges have the same email.'; return renderSetup(); }
+  const both = ps.find((p) => p.email && emails.includes(p.email));
+  if (both) { setupStatus = `${both.email} is both a singer and a judge. Use a different email for one of them.`; return renderSetup(); }
   const clash = audience.find((a) => emails.includes(a.email));
   if (clash && !confirm(`${clash.name} (${clash.email}) is checked in as an audience member. Their audience votes stop counting once they're a judge. Continue?`)) return;
   setupStatus = 'Saving…'; renderSetup();
   try {
     await fs.setDoc(fs.doc(db, 'voice', 'config'), {
-      performers: ps, judges: js, judgeEmails: emails, instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
+      performers: ps.map(({ email, ...p }) => p), judges: js, judgeEmails: emails, singerInfo: String(draft.singerInfo ?? ''), instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
       prizeTitle: String(draft.prizeTitle || '').trim(), prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
     }, { merge: true });
     if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
     draftDirty = false; setupStatus = '✓ Saved';
+    // Singer sign-in: one private doc per singer email (skipped if the emails never loaded, so nothing is lost)
+    if (singerAccessLoaded) {
+      const want = new Map(ps.filter((p) => p.email).map((p) => [p.email, { pid: p.id, first: p.first, last: p.last }]));
+      const same = (a, d) => a && a.pid === d.pid && a.first === d.first && a.last === d.last;
+      try {
+        await Promise.all([
+          ...[...want].filter(([em, d]) => !same(singerAccess.find((a) => a.email === em), d)).map(([em, d]) => fs.setDoc(fs.doc(db, 'voiceSingerAccess', em), d)),
+          ...singerAccess.filter((a) => !want.has(a.email)).map((a) => fs.deleteDoc(fs.doc(db, 'voiceSingerAccess', a.email))),
+        ]);
+      } catch (err) { setupStatus = `Saved, but singer emails didn't save (${err.code || err.message}). Have the new Firestore rules been published?`; }
+    }
   } catch (err) { setupStatus = `Couldn't save: ${err.code || err.message}`; }
   renderSetup();
 }
@@ -1653,6 +1712,16 @@ function renderAudienceStage() {
       <h2>Intermission time</h2>
       <p class="muted">We'll resume the show <b data-resume>${resumeText()}</b>. Keep this page open.</p>
       ${upNext ? `<p class="up-next">Up next: ${avatar(upNext.id, upNext.name, 'sm')} <b>${esc(upNext.name)}</b></p>` : ''}`;
+  } else if (!cur && myPid()) {
+    const me = perfById(myPid());
+    html = `${avatar(me.id, me.name, 'lg')}<p class="eyebrow">You're singing tonight${me.first ? `, ${esc(me.first)}` : ''} 🎤</p>
+      <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
+      <p class="muted">You're number <b>${perfNumber(me.id)}</b> of ${performers().length} in the running order. Keep this page open: you can vote on every other singer as soon as their song ends.</p>`;
+  } else if (cur && cur.id === myPid()) {
+    html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">${phase === 'performing' ? "You're on!" : phase === 'voting' ? 'Voting is open for you' : 'Voting closed'}</p>
+      <h2 class="stage-name">${esc(cur.name)}</h2>
+      ${songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
+      <p class="muted">${phase === 'performing' ? 'Break a leg! 🎤' : phase === 'voting' ? "You can't vote on your own song. The audience and judges are scoring you now." : 'Nice job! Your scores are revealed at the end of the show.'}</p>`;
   } else if (!cur) {
     html = `<p class="eyebrow">You're checked in${myJoin?.name ? `, ${esc(myJoin.name.split(' ')[0])}` : ''} 🎤</p>
       <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
@@ -1682,7 +1751,7 @@ function renderAudienceStage() {
 
 $('stage').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-vote]');
-  if (!b || !live.current) return;
+  if (!b || !live.current || live.current === myPid()) return;
   const score = Number(b.dataset.vote);
   const pid = live.current;
   pendingVote = { pid, score };
@@ -1716,6 +1785,328 @@ $('joinForm').addEventListener('submit', async (e) => {
   }
   $('joinBtn').disabled = false;
 });
+
+
+// ---------------------------------------------------------------- singers: sign-up form (first sign-in) + host's view
+const DEFAULT_SINGER_INFO = `Fill out this form if you are competing in THE VOICE UBCO!
+Note that this survey is **not anonymous** (obviously) and if this survey is not filled out before Friday, March 27th at 11:59PM PDT, you will be disqualified from the competition!
+
+This survey will take approximately 5-10 minutes to fill out (or quicker, if you read fast!)
+
+## ‼️‼️ Competition Information (Please read!)
+
+Here's all the info you will need as a competitor for THE VOICE UBCO: 🎤
+
+**Event Timing:** ⏱️
+- Wednesday April 1st, 2026
+- 6:30PM doors open, 7:00PM showtime
+- Singing will run until 10:45, we reveal winners and wrap up by 11:00
+
+**Disclaimers:** 🚨
+- You cannot enter this competition if you are not a current UBCO student.
+- You can enter as a group, however, you must decide on one person, and one person only to be your "team captain". Only one person on the team needs to pay for entry (which, if you're seeing this, you've already done), and only the team captain will be eligible to win the prize. Team members will have to fill this out individually, and they will have to register for the free audience ticket on Rubric. Please share this survey with them if they don't have it already.
+- In the event where we decide we are missing important information from you, we will email you and request this info. If we do not receive a response within 24 hours of sending our message, or before the the event starts (whichever comes first), you will be disqualified from the competition.
+
+**How the competition works:** ❓
+- This is a good-old-fashioned singing competition! We will introduce you, you'll sing your song, and our judges will give your performance a score (which won't be revealed until the end), and the top 3 singers with the highest total will win one of our prizes!
+- In the event of a tie-breaker: We will call up the tied competitors to the stage and have an "audience showdown". In this, the audience will cheer for each person, prompted by the host. The person to get the loudest peak cheer (as measured by a decibel meter) will win the showdown.
+- Before the event starts, we will be providing you an event order, letting you know approximately when you perform.
+- We can play any song, and we will also have a monitor that can show the lyrics of your song!
+
+**Our judges:** ⭐️
+[judges]
+
+**Competition rules:** 📖
+- You cannot choose a song that is hateful or controversial in any way. Swears are fine. If your song chosen will not work for the event, we will let you know beforehand.
+- Your song can be played using KaraFun, and we can show the lyrics for your song on our on-stage monitor, or you can provide us with an audio file if you would like to use that instead.
+- Your song can not be more than 5 minutes long. We are doing this for time's sake! If you want to sing a song that is over this limit, you can try and find or make a shortened version for it!
+- If you are not present for the end of our event, you will be ineligible to receive a prize.
+- Any form of misconduct will immediately disqualify you from the competition. Examples include: hateful speech, not following instructions of event coordinators, etc.
+- If this survey is not filled out by Friday, March 27th at 11:59PM PDT, you will be disqualified from the competition and refunded. Please try and complete this survey ASAP, so that we can send out our event order as soon as possible.`;
+
+// The info text: blank lines split paragraphs, "## " headings, "- " bullets, **bold**, and [judges]
+function infoHtml(text) {
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const judgeLines = judgeList().map((j) => `- **${j.name}**${j.title ? `: ${j.title}` : ''}`);
+  const lines = String(text || '').split('\n').flatMap((l) => (l.trim() === '[judges]' ? (judgeLines.length ? judgeLines : ['- To be announced']) : [l]));
+  let out = '', list = false, para = [];
+  const flush = () => { if (para.length) out += `<p>${para.map(inline).join('<br>')}</p>`; para = []; if (list) { out += '</ul>'; list = false; } };
+  for (const l of lines) {
+    if (!l.trim()) { flush(); continue; }
+    if (/^##\s/.test(l)) { flush(); out += `<h3>${inline(l.replace(/^##\s+/, ''))}</h3>`; continue; }
+    if (/^-\s/.test(l)) { if (para.length) { out += `<p>${para.map(inline).join('<br>')}</p>`; para = []; } if (!list) { out += '<ul>'; list = true; } out += `<li>${inline(l.replace(/^-\s+/, ''))}</li>`; continue; }
+    if (list) { out += '</ul>'; list = false; }
+    para.push(l);
+  }
+  flush();
+  return out;
+}
+
+const SQ = {
+  groupSize: ['1 Person (solo)', '2 People (duo)', '3 People (trio)'],
+  pronouns: ['He/Him', 'She/Her', 'They/Them'],
+  captain: ["Yes, I'm the team captain who paid for the ticket", 'No'],
+  karafun: ['Yes, I would like to play the KaraFun version.', 'No, I will provide an audio file for my backing track below.'],
+  key: ['0 (Original Key)', '+1', '+2', '+3', '+4', '+5', '+6', '-1', '-2', '-3', '-4', '-5', '-6'],
+  timing: ['Near the beginning of the event', 'In the middle of the event', 'Near the end of the event', "I don't care"],
+};
+const SFIELDS = ['email', 'groupSize', 'first', 'last', 'pronouns', 'hometown', 'studentNumber', 'captain', 'captainName', 'song', 'artist',
+  'karafun', 'key', 'tempo', 'trackLink', 'about', 'timing', 'instagram', 'consentShare', 'consentRules'];
+// Labels for the host's view, in form order
+const SLABELS = { email: 'Email', groupSize: 'How many people are singing?', first: 'First name', last: 'Last name', pronouns: 'Pronouns', hometown: 'Where are you from?',
+  studentNumber: 'UBC student number', captain: 'Team captain?', captainName: 'Their team captain', song: 'Song', artist: 'Original artist',
+  karafun: 'KaraFun?', key: 'Key', tempo: 'Tempo change', trackLink: 'Backing track link', about: 'About them', timing: 'When they want to perform', instagram: 'Instagram',
+  consentShare: 'OK to share their info', consentRules: 'Read and agreed to the rules' };
+
+const formKey = () => `voice-signup-${myPid()}`;
+function radios(name, opts, val, other) {
+  const isOther = other && val && !opts.includes(val);
+  return `<div class="opts">${opts.map((o) => `<label class="opt"><input type="radio" name="${name}" value="${esc(o)}"${val === o ? ' checked' : ''}> <span>${esc(o)}</span></label>`).join('')}
+    ${other ? `<label class="opt opt-other"><input type="radio" name="${name}" value="__other"${isOther ? ' checked' : ''}> <span>Other:</span> <input name="${name}Other" value="${isOther ? esc(val) : ''}" maxlength="60" aria-label="Other"></label>` : ''}</div>`;
+}
+const sq = (id, label, inner, { req = false, hint = '' } = {}) => `<div class="q" data-q="${id}"><p class="q-label">${label}${req ? ' <span class="req" aria-label="required">*</span>' : ''}</p>${hint ? `<p class="hint">${hint}</p>` : ''}${inner}</div>`;
+
+const previewing = () => isOwner() && formPreview;
+function renderSingerForm() {
+  const pv = previewing();
+  const pid = pv ? performers()[0]?.id : myPid(), me = perfById(pid), f = $('sform');
+  const acc = pv ? { first: me?.first, last: me?.last } : singerDoc;
+  const details = pv ? null : myDetails;
+  const key = `${pv ? 'preview' : pid}|${editingDetails}|${!!details}`;
+  if (f._for === key) return drawMyPhotos(); // keep what they're typing
+  f._for = key;
+  let saved = {};
+  if (!pv) try { saved = JSON.parse(localStorage.getItem(formKey()) || '{}'); } catch { saved = {}; }
+  // Pre-filled from what the host entered (they can change it)
+  const v = { first: acc?.first || me?.first || splitName(me?.name)[0], last: acc?.last || me?.last || splitName(me?.name)[1], email: pv ? (singerEmailFor(pid) || 'singer@example.com') : myEmail(), ...(details || {}), ...(details ? {} : saved) };
+  const text = (name, { max = 80, type = 'text', ph = '' } = {}) => `<input name="${name}" type="${type}" value="${esc(v[name] || '')}" maxlength="${max}" placeholder="${esc(ph)}">`;
+  f.innerHTML = `
+    ${pv ? `<p class="notice">Preview: this is what a singer sees the first time they sign in, filled in for ${esc(me?.name || 'your first singer')}. Nothing you do here is saved. <button class="btn sm" type="button" id="sCancel">Close preview</button></p>` : ''}
+    <header class="sform-head">
+      <p class="eyebrow">${details ? 'Your details' : `Welcome${v.first ? `, ${esc(v.first)}` : ''}! 🎤`}</p>
+      <h2>THE VOICE UBCO: Competitor Survey</h2>
+    </header>
+    <div class="sform-info">${infoHtml(config.singerInfo ?? DEFAULT_SINGER_INFO)}</div>
+    ${sq('email', 'Email', text('email', { max: 120, type: 'email' }), { req: true, hint: 'Please provide the same email you used to buy your ticket!' })}
+    ${sq('groupSize', 'How many people are singing?', radios('groupSize', SQ.groupSize, v.groupSize), { req: true })}
+    ${sq('name', 'Your full name', `<div class="two">${text('first', { max: 30, ph: 'First name' })}${text('last', { max: 30, ph: 'Last name' })}</div>`, { req: true })}
+    ${sq('pronouns', 'What are your pronouns?', radios('pronouns', SQ.pronouns, v.pronouns, true), { req: true })}
+    ${sq('hometown', 'Where are you from?', text('hometown', { max: 60, ph: 'e.g. Penticton, BC' }), { req: true, hint: 'We will use this when we introduce you to the audience!' })}
+    ${sq('studentNumber', 'What is your UBC Student Number?', text('studentNumber', { max: 12 }), { req: true })}
+    <div class="group-only">
+      ${sq('captain', "If you're in a group, are you the Team Captain?", radios('captain', SQ.captain, v.captain))}
+      <div class="captain-no">${sq('captainName', 'If you selected No to the question above, who is your Team Captain?', `<textarea name="captainName" rows="2" maxlength="200">${esc(v.captainName || '')}</textarea>`)}</div>
+    </div>
+    ${sq('song', 'What song will you be singing?', `<div class="two">${text('song', { max: 80, ph: 'Song' })}${text('artist', { max: 60, ph: 'Original artist' })}</div>`, { req: true, hint: 'Reminder: It must not contain hateful language and be less than 5 minutes.' })}
+    ${sq('karafun', 'Would you like to play this song through our service, KaraFun?', radios('karafun', SQ.karafun, v.karafun), { req: true })}
+    <div class="kf-yes">
+      ${sq('key', 'What would you like the key of your song to be?', `<select name="key"><option value="">Choose…</option>${SQ.key.map((k) => `<option${v.key === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>`,
+        { hint: 'The options are in semitones, or half steps (+1 is 1 semitone higher than the original key). When you shift a song\'s key a lot, it ends up sounding either really high or really low, so keep this in mind.' })}
+      ${sq('tempo', 'Would you like to increase or decrease the tempo of the song?', text('tempo', { max: 20, ph: 'e.g. +10%' }), { hint: 'Anywhere from -50% to 50%, or leave this blank if you don\'t want to change the tempo.' })}
+    </div>
+    <div class="kf-no">
+      ${sq('trackLink', 'Your backing track', text('trackLink', { max: 300, type: 'url', ph: 'https://drive.google.com/…' }), { req: true, hint: 'Upload the audio file of your song to Google Drive, Dropbox or similar, set it so anyone with the link can open it, and paste the link here.' })}
+    </div>
+    ${sq('about', 'Please tell us something (or things) about yourself that we can use to introduce you.', `<textarea name="about" rows="5" maxlength="2000">${esc(v.about || '')}</textarea>`,
+      { req: true, hint: 'We may pick only some of your response to use for your introduction. Some ideas: your singing experience, what you\'re studying, a random fun fact, why you want to win. Please also include why you chose your song!' })}
+    ${sq('photos', 'Please upload photo(s) of yourself that we can use for your introduction.', '<div id="sPhotos" class="s-photos"></div>',
+      { req: true, hint: 'Your face should be in frame, have your body from your head to your chest in frame, and have decent lighting. Please do not crop the image you submit. Also, the higher resolution the image is, the better. If we deem the photo not appropriate, we will email and ask for a different one. Up to 3 photos; they save as soon as you pick them.' })}
+    ${sq('timing', "What's your preference on when you perform?", radios('timing', SQ.timing, v.timing, true), { req: true })}
+    ${sq('instagram', "What's your Instagram?", text('instagram', { max: 40, ph: '@yourname' }), { hint: 'We may use this to tag you in a post about the event order before the event starts. This is not required if you don\'t want to share.' })}
+    ${sq('consentShare', 'Sharing your info', `<label class="opt"><input type="checkbox" name="consentShare"${v.consentShare ? ' checked' : ''}> <span>I agree</span></label>`,
+      { req: true, hint: 'Your response information will be shared with others through our Social Media and the event itself. By checking this box and submitting this survey, you allow the Karaoke Club to share this information.' })}
+    ${sq('consentRules', 'The rules', `<label class="opt"><input type="checkbox" name="consentRules"${v.consentRules ? ' checked' : ''}> <span>I acknowledge and agree</span></label>`,
+      { req: true, hint: 'By submitting this form, you acknowledge that you have read the Competitor Information and Rules and agree to follow them. You also acknowledge that if we have further questions for you, you will respond promptly via email.' })}
+    <div class="actions">
+      <button class="btn primary big-btn" type="submit" id="sSubmit">${details ? 'Save changes' : 'Submit'}</button>
+      ${details || pv ? `<button class="btn ghost" type="button" id="sCancel">${pv ? 'Close preview' : 'Cancel'}</button>` : ''}
+    </div>`;
+  syncSingerForm();
+  drawMyPhotos();
+}
+
+// Show the follow-up questions that apply
+function syncSingerForm() {
+  const f = $('sform');
+  if (!f.elements.groupSize) return;
+  const val = (n) => f.querySelector(`input[name="${n}"]:checked`)?.value || '';
+  f.querySelector('.group-only').hidden = !val('groupSize') || val('groupSize') === SQ.groupSize[0];
+  f.querySelector('.captain-no').hidden = val('captain') !== 'No';
+  f.querySelector('.kf-yes').hidden = val('karafun') !== SQ.karafun[0];
+  f.querySelector('.kf-no').hidden = val('karafun') !== SQ.karafun[1];
+}
+
+function readSingerForm() {
+  const f = $('sform'), out = {};
+  for (const n of SFIELDS) {
+    const el = f.elements[n];
+    if (!el) continue;
+    if (el instanceof RadioNodeList || el.type === 'radio') {
+      const picked = f.querySelector(`input[name="${n}"]:checked`)?.value || '';
+      out[n] = picked === '__other' ? (f.elements[`${n}Other`]?.value || '').trim() : picked;
+    } else if (el.type === 'checkbox') out[n] = el.checked;
+    else out[n] = String(el.value || '').trim();
+  }
+  out.email = out.email.toLowerCase();
+  out.instagram = out.instagram.replace(/^@+/, '');
+  // Answers to questions that don't apply are dropped
+  if (!out.groupSize || out.groupSize === SQ.groupSize[0]) { out.captain = ''; out.captainName = ''; }
+  if (out.captain !== 'No') out.captainName = '';
+  if (out.karafun !== SQ.karafun[0]) { out.key = ''; out.tempo = ''; }
+  if (out.karafun !== SQ.karafun[1]) out.trackLink = '';
+  return out;
+}
+
+function drawMyPhotos() {
+  const box = $('sPhotos');
+  if (!box) return;
+  const have = [1, 2, 3].filter((n) => myPhotos[n]);
+  const free = [1, 2, 3].find((n) => !myPhotos[n]);
+  const html = `${have.map((n) => `<span class="s-photo"><img src="${myPhotos[n]}" alt="Photo ${n}"><button type="button" class="photo-del" data-sphoto-del="${n}" title="Remove photo" aria-label="Remove photo ${n}">✕</button></span>`).join('')}
+    ${free ? `<button type="button" class="s-photo-add" data-sphoto-add="${free}">${sPhotoBusy ? 'Uploading…' : '+ Add photo'}</button>` : ''}`;
+  if (box._html !== html) { box._html = html; box.innerHTML = html; }
+}
+
+// Shrink a picked photo (not cropped, as the form asks) to a JPEG small enough for Firestore
+async function shrinkPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    for (const [side, q] of [[1600, 0.86], [1400, 0.8], [1200, 0.75], [1000, 0.7], [800, 0.65]]) {
+      const k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', q);
+      if (data.length < 950000) return data;
+    }
+    throw new Error('too big');
+  } finally { URL.revokeObjectURL(url); }
+}
+let sPhotoBusy = false, sPhotoFor = 0;
+const sPhotoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+document.body.append(sPhotoInput);
+sPhotoInput.addEventListener('change', async () => {
+  const file = sPhotoInput.files[0];
+  if (!file || !sPhotoFor || !(myPid() || previewing())) return;
+  sPhotoBusy = true; drawMyPhotos();
+  try {
+    const data = await shrinkPhoto(file);
+    if (previewing()) { myPhotos[sPhotoFor] = data; sPhotoBusy = false; return drawMyPhotos(); }
+    await fs.setDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${sPhotoFor}`), { data, updatedAt: fs.serverTimestamp() });
+    $('sform').querySelector('[data-q="photos"]')?.classList.remove('bad');
+  } catch (err) {
+    notice(err?.code ? `Couldn't save the photo: ${esc(err.code)}` : "Couldn't read that image. Try a JPG or PNG.", 'err');
+  }
+  sPhotoBusy = false; drawMyPhotos();
+});
+
+$('sform').addEventListener('change', () => syncSingerForm());
+$('sform').addEventListener('input', () => {
+  if (myDetails || !myPid() || previewing()) return; // the first time through, keep their progress if they leave and come back
+  try { localStorage.setItem(formKey(), JSON.stringify(readSingerForm())); } catch { /* full or blocked */ }
+});
+$('sform').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.sphotoAdd) { if (sPhotoBusy) return; sPhotoFor = Number(b.dataset.sphotoAdd); sPhotoInput.value = ''; sPhotoInput.click(); }
+  else if (b.dataset.sphotoDel && previewing()) { delete myPhotos[b.dataset.sphotoDel]; drawMyPhotos(); }
+  else if (b.dataset.sphotoDel) { if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${b.dataset.sphotoDel}`)).catch(fail("Couldn't remove the photo")); }
+  else if (b.id === 'sCancel') { editingDetails = false; formPreview = false; $('sform')._for = null; for (const id of SETUP_PANES) $(id)._html = null; render(); scrollTo(0, 0); }
+});
+$('sform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = $('sform'), a = readSingerForm();
+  f.querySelectorAll('.q.bad').forEach((q) => q.classList.remove('bad'));
+  const missing = [];
+  const need = (q, ok) => { if (!ok) missing.push(q); };
+  need('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email));
+  need('groupSize', a.groupSize); need('name', a.first && a.last); need('pronouns', a.pronouns); need('hometown', a.hometown);
+  need('studentNumber', a.studentNumber); need('song', a.song); need('karafun', a.karafun);
+  if (a.karafun === SQ.karafun[1]) need('trackLink', /^https?:\/\/\S+$/.test(a.trackLink));
+  need('about', a.about); need('photos', [1, 2, 3].some((n) => myPhotos[n])); need('timing', a.timing);
+  need('consentShare', a.consentShare); need('consentRules', a.consentRules);
+  if (missing.length) {
+    for (const q of missing) f.querySelector(`[data-q="${q}"]`)?.classList.add('bad');
+    notice(`Please answer ${missing.length === 1 ? 'the question' : `the ${missing.length} questions`} marked in red.`, 'err');
+    // After the notice's own scroll, go to the first question that needs an answer
+    setTimeout(() => f.querySelector('.q.bad')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    return;
+  }
+  if (previewing()) { notice('Preview: every answer checks out, so a singer could submit this. Nothing was saved.'); return; }
+  $('sSubmit').disabled = true;
+  try {
+    await fs.setDoc(fs.doc(db, 'voiceSingers', myPid()), {
+      ...a, pid: myPid(), uid: user.uid, loginEmail: myEmail(), photos: [1, 2, 3].filter((n) => myPhotos[n]).length,
+      submittedAt: myDetails?.submittedAt || fs.serverTimestamp(), updatedAt: fs.serverTimestamp(),
+    });
+    localStorage.removeItem(formKey());
+    editingDetails = false; f._for = null;
+    notice(myDetails ? '✓ Your details are saved.' : "✓ Thanks! You're all signed up. Keep this page for the show: you'll vote on the other singers here.");
+    scrollTo(0, 0);
+  } catch (err) {
+    notice(`Couldn't save your details: ${esc(err.code || err.message)}. Try again.`, 'err');
+  }
+  if ($('sSubmit')) $('sSubmit').disabled = false;
+});
+$('singerCard').addEventListener('click', (e) => {
+  if (!e.target.closest('#sEdit')) return;
+  editingDetails = true; $('sform')._for = null; render(); scrollTo(0, 0);
+});
+
+// Host: a singer's row in Performers says whether they've filled in the form
+function detailsChip(p) {
+  if (singerDetails[p.id]?.submittedAt) return `<button class="btn sm details-btn" data-details="${esc(p.id)}" title="See what they filled in">✓ Details</button>`;
+  if (p.email) return '<span class="details-chip" title="They haven\'t signed in and filled in the sign-up form yet">No details yet</span>';
+  return '';
+}
+const showAnswer = (k, v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : k === 'instagram' && v ? `@${v}` : v);
+async function openDetails(pid) {
+  const d = singerDetails[pid], p = draft?.performers.find((x) => x.id === pid) || perfById(pid);
+  if (!d) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'crop-modal';
+  const rows = Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null)
+    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${k === 'trackLink' ? `<a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d[k])}</a>` : esc(showAnswer(k, d[k]))}</dd></div>`).join('');
+  wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Singer details">
+    <h3>${esc(`${d.first || ''} ${d.last || ''}`.trim() || p?.name || 'Singer')} <span class="muted small">signed in as ${esc(d.loginEmail || '')}</span></h3>
+    <div class="d-photos" id="dPhotos"><p class="muted small">Loading photos…</p></div>
+    <dl class="d-list">${rows}</dl>
+    <div class="actions"><button class="btn" data-d="fill" title="Copies their name, song, artist and hometown into this singer's row (then Save setup)">Use their name, song and hometown</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button></div>
+  </div>`;
+  document.body.append(wrap);
+  const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  let downOnBackdrop = false;
+  wrap.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === wrap; });
+  wrap.addEventListener('click', async (e) => {
+    if (e.target === wrap && downOnBackdrop) return close();
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.d === 'close') close();
+    else if (b.dataset.d === 'fill') {
+      if (!draft || !draftDirty) draft = draftFromConfig();
+      const row = draft.performers.find((x) => x.id === pid);
+      if (!row) return;
+      Object.assign(row, { first: d.first || row.first, last: d.last || row.last, song: d.song || row.song, artist: d.artist || row.artist, hometown: d.hometown || row.hometown });
+      draftDirty = true; setupStatus = `Filled in from ${d.first || 'their'} details. Save setup to keep it.`;
+      close(); redrawSetup();
+    } else if (b.dataset.usePhoto) {
+      const src = b.closest('.d-photo').querySelector('img').src;
+      const blob = await (await fetch(src)).blob();
+      const data = await cropImage(blob, { aspect: 1, round: true, title: 'Profile photo' });
+      if (!data) return;
+      try { await fs.setDoc(fs.doc(db, 'voicePhotos', pid), { data, updatedAt: fs.serverTimestamp() }); b.textContent = '✓ Profile photo set'; }
+      catch (err) { notice(`Couldn't save the photo: ${esc(err.code || err.message)}`, 'err'); }
+    }
+  });
+  const pics = (await Promise.all([1, 2, 3].map((n) => fs.getDoc(fs.doc(db, 'voiceSingerPhotos', `${pid}-${n}`)).then((s) => s.data()?.data || '').catch(() => ''))))
+    .map((src, k) => [src, k + 1]).filter(([src]) => src);
+  const box = wrap.querySelector('#dPhotos');
+  if (box) box.innerHTML = pics.length ? pics.map(([src, n]) => `<figure class="d-photo"><a href="${src}" download="${esc(`${d.first || 'singer'}-${d.last || ''}-${n}`.replace(/\s+/g, '-'))}.jpg" title="Download"><img src="${src}" alt="Photo ${n}"></a>
+      <button class="btn sm" data-use-photo="${n}">Use as profile photo</button></figure>`).join('') : '<p class="muted small">No photos.</p>';
+}
 
 // ---------------------------------------------------------------- big screen (?screen)
 let qrReady = null;
@@ -2141,7 +2532,7 @@ function render() {
   }
   const signedIn = !!user;
   $('who').hidden = !signedIn;
-  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : 'Audience') : '';
+  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : isSinger() ? 'Singer' : 'Audience') : '';
   // Who's signed in: Google photo, name and email (same as the Family Feud page)
   $('me').hidden = !signedIn;
   const meKey = signedIn ? `${user.uid}|${user.photoURL}|${user.displayName}|${user.email}` : '';
@@ -2153,14 +2544,21 @@ function render() {
   showPageVersion();
   $('signOut').hidden = !signedIn;
   $('welcome').hidden = signedIn;
-  $('host').hidden = !isOwner();
+  $('host').hidden = !isOwner() || preview;
   $('judge').hidden = !isJudge();
-  const audienceRole = signedIn && !isOwner() && !isJudge();
+  const singerRole = signedIn && isSinger();
+  const audienceRole = signedIn && !isOwner() && !isJudge() && singerDoc === null;
+  const formOpen = singerRole && myDetails !== undefined && (!myDetails || editingDetails);
   $('join').hidden = !(audienceRole && myJoin === null);
-  $('audience').hidden = !(audienceRole && myJoin);
-  if (isOwner()) renderHost();
+  $('audience').hidden = !((audienceRole && myJoin) || (singerRole && myDetails && !editingDetails));
+  const preview = isOwner() && formPreview;
+  $('singerForm').hidden = !(formOpen || preview);
+  $('singerCard').hidden = !(singerRole && myDetails && !editingDetails);
+  if (preview) renderSingerForm();
+  else if (isOwner()) renderHost();
   else if (isJudge()) renderJudge();
-  else if (audienceRole && myJoin) renderAudienceStage();
+  else if (formOpen) renderSingerForm();
+  else if ((audienceRole && myJoin) || (singerRole && myDetails)) renderAudienceStage();
   if (audienceRole && myJoin === null && !config.joinOpen && config.performers) notice('Check-in is closed right now. If you just arrived, find the host.');
 }
 
@@ -2232,12 +2630,15 @@ function signIn() {
 
 let role = null;
 function listenForRole() {
-  const next = !user ? null : isOwner() ? 'owner' : isJudge() ? 'judge' : 'audience';
+  const next = !user ? null : isOwner() ? 'owner' : isJudge() ? 'judge' : singerDoc === undefined ? 'pending' : isSinger() ? `singer:${singerDoc.pid}` : 'audience';
   if (next === role) return;
   role = next;
   stops.forEach((s) => s());
   stops = [];
   audience = []; votes = []; jscores = []; secret = null; myJoin = undefined; myVotes = {}; myScores = {};
+  singerAccess = []; singerAccessLoaded = false; singerAccessErr = ''; singerDetails = {}; myDetails = undefined; editingDetails = false;
+  for (const k of Object.keys(myPhotos)) delete myPhotos[k];
+  $('sform')._for = null;
   const on = (ref, fn, what) => stops.push(fs.onSnapshot(ref, fn, fail(`Couldn't load ${what}`)));
   if (role === 'owner') {
     on(fs.doc(db, 'voice', 'secret'), (s) => {
@@ -2249,12 +2650,31 @@ function listenForRole() {
     on(fs.collection(db, 'voiceAudience'), (s) => { audience = s.docs.map((d) => ({ id: d.id, ...d.data() })); scheduleRender(); }, 'the audience');
     on(fs.collection(db, 'voiceVotes'), (s) => { votes = s.docs.map((d) => d.data()); scheduleRender(); }, 'votes');
     on(fs.collection(db, 'voiceJudgeScores'), (s) => { jscores = s.docs.map((d) => d.data()); scheduleRender(); }, 'judge scores');
+    stops.push(fs.onSnapshot(fs.collection(db, 'voiceSingerAccess'), (s) => {
+      singerAccess = s.docs.map((d) => ({ email: d.id, ...d.data() }));
+      singerAccessLoaded = true; singerAccessErr = '';
+      // A draft started before the emails arrived: fill them in now, so saving doesn't drop them
+      for (const p of draft?.performers || []) if (p.email === undefined) p.email = singerEmailFor(p.id);
+      redrawSetup(); scheduleRender();
+    }, (err) => { singerAccessErr = err.code || err.message; redrawSetup(); }));
+    stops.push(fs.onSnapshot(fs.collection(db, 'voiceSingers'), (s) => {
+      singerDetails = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+      redrawSetup(); scheduleRender();
+    }, () => {}));
     if (SCREEN) loadQr().then(() => { $('screen')._html = null; render(); });
   } else if (role === 'judge') {
     on(fs.query(fs.collection(db, 'voiceJudgeScores'), fs.where('uid', '==', user.uid)), (s) => {
       myScores = Object.fromEntries(s.docs.map((d) => [d.data().pid, d.data()]));
       scheduleRender();
     }, 'your scores');
+  } else if (role?.startsWith('singer:')) {
+    const pid = singerDoc.pid;
+    on(fs.doc(db, 'voiceSingers', pid), (s) => { myDetails = s.exists() ? s.data() : null; scheduleRender(); }, 'your details');
+    for (const n of [1, 2, 3]) on(fs.doc(db, 'voiceSingerPhotos', `${pid}-${n}`), (s) => { myPhotos[n] = s.data()?.data || ''; drawMyPhotos(); }, 'your photos');
+    on(fs.query(fs.collection(db, 'voiceVotes'), fs.where('uid', '==', user.uid)), (s) => {
+      myVotes = Object.fromEntries(s.docs.map((d) => [d.data().pid, d.data().score]));
+      scheduleRender();
+    }, 'your votes');
   } else if (role === 'audience') {
     on(fs.doc(db, 'voiceAudience', user.uid), (s) => {
       myJoin = s.exists() ? s.data() : null;
@@ -2296,6 +2716,11 @@ function listenForRole() {
     user = u;
     notice('');
     hostStop?.(); hostStop = null; hostEmails = null; hostOk = false;
+    // Is this person a singer the host added? (Anyone else is refused or finds nothing, which means "no".)
+    singerStop?.(); singerStop = null; singerDoc = u && u.email ? undefined : null;
+    if (u && u.email) singerStop = fs.onSnapshot(fs.doc(db, 'voiceSingerAccess', (u.email || '').toLowerCase()), (s) => {
+      singerDoc = s.exists() ? s.data() : null; listenForRole(); render();
+    }, () => { singerDoc = null; listenForRole(); render(); });
     // Is this person one of the extra hosts? Anyone else is refused the list, which simply means "no".
     if (u) hostStop = fs.onSnapshot(fs.doc(db, 'voice', 'hosts'), (s) => {
       hostEmails = s.data()?.emails || [];

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=80">
+<link rel="stylesheet" href="voice.css?v=81">
 </head>
 <body>
 <div class="spot"></div>
@@ -38,7 +38,7 @@
       <p class="eyebrow">Live voting · April 2027</p>
       <p class="lede">At the show? Sign in and enter the code on the big screen. After each singer finishes, you vote from 1 to 10. Your votes count as one of the judges.</p>
       <button class="btn primary big-btn" id="signIn">Sign in with Google to vote</button>
-      <p class="hint">Judges: sign in with the Google account the host added.</p>
+      <p class="hint">Judges and singers: sign in with the Google account the host added.</p>
     </header>
   </section>
 
@@ -58,6 +58,15 @@
   <!-- Audience: voting -->
   <section id="audience" hidden>
     <div id="stage" class="card stage"></div>
+    <div id="singerCard" class="card singer-card" hidden>
+      <span>✓ Your sign-up details are in.</span>
+      <button class="btn sm" id="sEdit">See or change my details</button>
+    </div>
+  </section>
+
+  <!-- Singers: the sign-up form, the first time they sign in -->
+  <section id="singerForm" hidden>
+    <form id="sform" class="card sform" novalidate autocomplete="on"></form>
   </section>
 
   <!-- Judges -->
@@ -97,6 +106,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=77"></script>
+<script type="module" src="voice.js?v=78"></script>
 </body>
 </html>

@@ -67,6 +67,10 @@ service cloud.firestore {
     function isVoiceAudience() {
       return request.auth != null && exists(/databases/$(database)/documents/voiceAudience/$(request.auth.uid));
     }
+    // Singers: the host lists a singer's Google email in voiceSingerAccess/{email} { pid, first, last }
+    function singerAccessPath() { return /databases/$(database)/documents/voiceSingerAccess/$(request.auth.token.email.lower()); }
+    function isVoiceSinger() { return signedInEmail() && exists(singerAccessPath()); }
+    function singerPid() { return get(singerAccessPath()).data.pid; }
 
     // voice/secret and voice/hosts are hosts-only; only the owner changes who the hosts are
     match /voice/{docId} {
@@ -111,7 +115,8 @@ service cloud.firestore {
     match /voiceVotes/{voteId} {
       allow get: if isVoiceHost() || (request.auth != null && voteId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
       allow list: if isVoiceHost() || (request.auth != null && resource.data.uid == request.auth.uid);
-      allow create, update: if isVoiceAudience()
+      // Checked-in audience, and singers (on everyone but themselves)
+      allow create, update: if (isVoiceAudience() || (isVoiceSinger() && request.resource.data.pid != singerPid()))
         && voteId == request.resource.data.pid + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['pid', 'uid', 'score', 'at'])
         && request.resource.data.uid == request.auth.uid
@@ -146,6 +151,36 @@ service cloud.firestore {
       allow create, update: if isVoiceHost() && scoreId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
       allow delete: if isVoiceHost()
         || (isVoiceJudge() && resource.data.uid == request.auth.uid && voiceDoc('config').get('judgingLocked', false) != true);
+    }
+
+    // Singer sign-in: one doc per singer email, written by hosts. The singer can read their own.
+    match /voiceSingerAccess/{email} {
+      allow read: if isVoiceHost() || (signedInEmail() && request.auth.token.email.lower() == email);
+      allow write: if isVoiceHost();
+    }
+
+    // A singer's sign-up form answers, id = their performer id. Only hosts and that singer can see them.
+    match /voiceSingers/{pid} {
+      allow read: if isVoiceHost() || (isVoiceSinger() && singerPid() == pid);
+      allow create, update: if isVoiceHost() || (isVoiceSinger() && singerPid() == pid
+        && request.resource.data.keys().hasOnly(['email', 'groupSize', 'first', 'last', 'pronouns', 'hometown', 'studentNumber', 'captain', 'captainName',
+             'song', 'artist', 'karafun', 'key', 'tempo', 'trackLink', 'about', 'timing', 'instagram', 'consentShare', 'consentRules',
+             'pid', 'uid', 'loginEmail', 'photos', 'submittedAt', 'updatedAt'])
+        && request.resource.data.pid == pid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.loginEmail == request.auth.token.email.lower()
+        && request.resource.data.about is string && request.resource.data.about.size() <= 2000
+        && request.resource.data.updatedAt == request.time);
+      allow delete: if isVoiceHost();
+    }
+
+    // A singer's photos for their introduction, id "<pid>-1" to "<pid>-3" (shrunk JPEGs as data URLs)
+    match /voiceSingerPhotos/{photoId} {
+      allow read, delete: if isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]'));
+      allow create, update: if (isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]')))
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
     }
   }
 }
