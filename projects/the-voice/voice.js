@@ -1081,11 +1081,12 @@ photoInput.addEventListener('change', async () => {
   setupStatus = 'Uploading photo…'; redrawSetup();
   try {
     const id = photoFor;
-    const kind = id === 'logo' ? { aspect: 1400 / 397, alpha: true, shrink: true, title: 'Club logo' }
-      : /-logo$/.test(id) ? { aspect: 1, alpha: true, shrink: true, title: 'Judge logo' }
-      : /^(trophy|prize)/.test(id) ? { aspect: 1, alpha: true, shrink: true, title: id.startsWith('trophy') ? 'Trophy picture' : 'Prize picture' }
+    // Profile photos crop to a circle; everything else (logos, trophies, prizes) is a freeform crop
+    const kind = id === 'logo' ? { free: true, title: 'Club logo' }
+      : /-logo$/.test(id) ? { free: true, title: 'Judge logo' }
+      : /^(trophy|prize)/.test(id) ? { free: true, title: id.startsWith('trophy') ? 'Trophy picture' : 'Prize picture' }
       : { aspect: 1, round: true, title: 'Photo' };
-    const data = await cropImage(file, kind);
+    const data = kind.free ? await freeCrop(file, kind) : await cropImage(file, kind);
     if (!data) { setupStatus = ''; redrawSetup(); return; }
     await fs.setDoc(fs.doc(db, 'voicePhotos', id), { data, updatedAt: fs.serverTimestamp() });
     setupStatus = '✓ Photo saved';
@@ -1098,6 +1099,121 @@ photoInput.addEventListener('change', async () => {
 // "Move and scale": drag to move, zoom with the slider, scroll wheel or a pinch, then save the framed part.
 // Singer and judge photos get a circle guide (that's how they're shown). Logos, trophies and prizes may also be
 // zoomed out to fit, keeping see-through edges. Resolves to a data URL, or null if cancelled.
+// A canvas as a data URL small enough for Firestore: PNG (shrunk if needed) when it has see-through parts, else JPEG
+function encodeCanvas(c, alpha) {
+  let data;
+  if (alpha) {
+    data = c.toDataURL('image/png');
+    while (data.length > 900000 && c.width > 200) {
+      const t = document.createElement('canvas');
+      t.width = Math.round(c.width * 0.8); t.height = Math.round(c.height * 0.8);
+      t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0);
+      data = c.toDataURL('image/png');
+    }
+  } else {
+    let q = 0.85; data = c.toDataURL('image/jpeg', q);
+    while (data.length > 700000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+  }
+  return data;
+}
+
+// Freeform crop for logos, trophies and prizes: the whole picture with a box you drag and resize to any shape.
+// A picture with a see-through background starts with the box hugging what's visible, so empty space is already gone.
+function freeCrop(file, { alpha = true, title = 'Picture' } = {}) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+    img.onload = () => {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      // The visible part's bounds (pixels that aren't fully see-through), from a small copy
+      const trimmed = () => {
+        const k = Math.min(1, 600 / Math.max(iw, ih)), w = Math.max(1, Math.round(iw * k)), h = Math.max(1, Math.round(ih * k));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, w, h);
+        const d = g.getImageData(0, 0, w, h).data;
+        let x0 = w, y0 = h, x1 = -1, y1 = -1;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        if (x1 < 0) return { x: 0, y: 0, w: iw, h: ih };
+        const X0 = Math.max(0, Math.floor(x0 / k) - 2), Y0 = Math.max(0, Math.floor(y0 / k) - 2);
+        return { x: X0, y: Y0, w: Math.min(iw, Math.ceil((x1 + 1) / k) + 2) - X0, h: Math.min(ih, Math.ceil((y1 + 1) / k) + 2) - Y0 };
+      };
+      const whole = { x: 0, y: 0, w: iw, h: ih };
+      let rect = alpha ? trimmed() : { ...whole };
+      const wrap = document.createElement('div');
+      wrap.className = 'crop-modal';
+      wrap.innerHTML = `<div class="crop-box" role="dialog" aria-modal="true" aria-label="Crop">
+        <h3>Crop <span class="muted small">${esc(title)}</span></h3>
+        <div class="free-stage"><img alt="" draggable="false"><div class="free-clip"><div class="free-shade"></div></div><div class="free-rect">${['n', 'e', 's', 'w', 'ne', 'nw', 'se', 'sw'].map((h) => `<span class="free-h ${h}" data-h="${h}"></span>`).join('')}</div></div>
+        <p class="hint">Drag the box to move it and its edges or corners to crop to any shape.</p>
+        <div class="actions"><button class="btn sm ghost" data-crop="trim"${alpha ? '' : ' hidden'}>Trim empty space</button><button class="btn sm ghost" data-crop="all">Whole picture</button><span class="spacer"></span><button class="btn ghost" data-crop="cancel">Cancel</button><button class="btn primary" data-crop="save">Save</button></div>
+      </div>`;
+      document.body.append(wrap);
+      const stage = wrap.querySelector('.free-stage'), pic = stage.querySelector('img'), box = stage.querySelector('.free-rect'), shade = stage.querySelector('.free-shade');
+      pic.src = url;
+      let d = 1; // screen pixels per picture pixel
+      const draw = () => { box.style.cssText = shade.style.cssText = `left:${rect.x * d}px;top:${rect.y * d}px;width:${rect.w * d}px;height:${rect.h * d}px`; };
+      const layout = () => {
+        const maxW = wrap.querySelector('.crop-box').clientWidth - 36, maxH = innerHeight * 0.6;
+        d = Math.min(maxW / iw, maxH / ih);
+        stage.style.width = `${iw * d}px`; stage.style.height = `${ih * d}px`;
+        draw();
+      };
+      layout();
+      addEventListener('resize', layout);
+      let drag = null;
+      stage.addEventListener('pointerdown', (e) => {
+        const h = e.target.dataset?.h || (e.target.closest('.free-rect') ? 'move' : null);
+        if (!h) return;
+        e.preventDefault(); stage.setPointerCapture(e.pointerId);
+        drag = { h, sx: e.clientX, sy: e.clientY, r: { ...rect } };
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const dx = (e.clientX - drag.sx) / d, dy = (e.clientY - drag.sy) / d, o = drag.r, min = 12 / d;
+        let { x, y, w, h } = o;
+        if (drag.h === 'move') { x = Math.min(Math.max(0, o.x + dx), iw - o.w); y = Math.min(Math.max(0, o.y + dy), ih - o.h); } else {
+          if (drag.h.includes('w')) { x = Math.min(Math.max(0, o.x + dx), o.x + o.w - min); w = o.x + o.w - x; }
+          if (drag.h.includes('e')) w = Math.min(Math.max(min, o.w + dx), iw - o.x);
+          if (drag.h.includes('n')) { y = Math.min(Math.max(0, o.y + dy), o.y + o.h - min); h = o.y + o.h - y; }
+          if (drag.h.includes('s')) h = Math.min(Math.max(min, o.h + dy), ih - o.y);
+        }
+        rect = { x, y, w, h }; draw();
+      });
+      const up = () => { drag = null; };
+      stage.addEventListener('pointerup', up);
+      stage.addEventListener('pointercancel', up);
+      const done = (result) => { removeEventListener('resize', layout); removeEventListener('keydown', keys); wrap.remove(); URL.revokeObjectURL(url); resolve(result); };
+      const save = () => {
+        // The boxed part at its own resolution, at most 900px on its long side
+        const sw = Math.max(1, Math.round(rect.w)), sh = Math.max(1, Math.round(rect.h)), k = Math.min(1, 900 / Math.max(sw, sh));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        if (!alpha) { ctx.fillStyle = '#140b10'; ctx.fillRect(0, 0, c.width, c.height); }
+        ctx.drawImage(img, Math.round(rect.x), Math.round(rect.y), sw, sh, 0, 0, c.width, c.height);
+        done(encodeCanvas(c, alpha));
+      };
+      const keys = (e) => { if (e.key === 'Escape') done(null); else if (e.key === 'Enter') save(); };
+      addEventListener('keydown', keys);
+      // A drag that ends outside the box mustn't count as a click on the backdrop
+      let downOnBackdrop = false;
+      wrap.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === wrap; });
+      wrap.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-crop]');
+        if (!b) { if (e.target === wrap && downOnBackdrop) done(null); return; }
+        const a = b.dataset.crop;
+        if (a === 'save') save(); else if (a === 'cancel') done(null);
+        else { rect = a === 'trim' ? trimmed() : { ...whole }; draw(); }
+      });
+      wrap.querySelector('[data-crop=save]').focus();
+    };
+    img.src = url;
+  });
+}
+
 function cropImage(file, { aspect = 1, round = false, alpha = false, shrink = false, title = 'Photo' } = {}) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -1168,28 +1284,18 @@ function cropImage(file, { aspect = 1, round = false, alpha = false, shrink = fa
         ctx.imageSmoothingQuality = 'high';
         if (!alpha) { ctx.fillStyle = '#140b10'; ctx.fillRect(0, 0, outW, outH); }
         ctx.drawImage(img, x * k, y * k, iw * s * k, ih * s * k);
-        let data;
-        if (alpha) {
-          data = c.toDataURL('image/png');
-          while (data.length > 900000 && c.width > 200) {
-            const t = document.createElement('canvas');
-            t.width = Math.round(c.width * 0.8); t.height = Math.round(c.height * 0.8);
-            t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-            c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0);
-            data = c.toDataURL('image/png');
-          }
-        } else {
-          let q = 0.85; data = c.toDataURL('image/jpeg', q);
-          while (data.length > 700000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
-        }
+        const data = encodeCanvas(c, alpha);
         done(data);
       };
       const keys = (e) => { if (e.key === 'Escape') done(null); else if (e.key === 'Enter') save(); };
       addEventListener('keydown', keys);
+      // A drag that ends outside the box mustn't count as a click on the backdrop
+      let downOnBackdrop = false;
+      wrap.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === wrap; });
       wrap.addEventListener('click', (e) => {
         const b = e.target.closest('[data-crop]');
         if (b) b.dataset.crop === 'save' ? save() : done(null);
-        else if (e.target === wrap) done(null);
+        else if (e.target === wrap && downOnBackdrop) done(null);
       });
       wrap.querySelector('[data-crop=save]').focus();
     };

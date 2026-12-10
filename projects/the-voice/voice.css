@@ -555,7 +555,7 @@ body.screen-mode { overflow: hidden; }
 .fin-place .slide-foot { grid-column: 1 / -1; }
 .fin-podium { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 1vw; height: 66vh; }
 .fin-cup { position: relative; height: 62vh; display: flex; justify-content: center; }
-.fin-cup .fin-trophy { height: 100%; width: auto; filter: drop-shadow(0 2vh 4vh rgba(0, 0, 0, .6)); }
+.fin-cup .fin-trophy { height: 100%; width: auto; max-width: 30vw; object-fit: contain; filter: drop-shadow(0 2vh 4vh rgba(0, 0, 0, .6)); }
 .fin-rank { position: absolute; top: 10%; left: -50%; right: -50%; text-align: center; font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif;
   font-weight: 700; font-size: 21vh; line-height: 1; letter-spacing: .06em; color: #fff; white-space: nowrap;
   text-shadow: 0 .4vh 0 rgba(0, 0, 0, .35), 0 0 3vh rgba(255, 255, 255, .55), 0 0 7vh rgba(255, 60, 80, .6); }
@@ -679,6 +679,23 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .crop-zoom { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--muted); font-size: 20px; }
 .crop-zoom input { flex: 1; accent-color: var(--red); }
 .crop-box .actions { justify-content: flex-end; margin-top: 8px; }
+.crop-box .actions .spacer { flex: 1; }
+/* freeform crop: the whole picture on a checkerboard, a box with 8 handles, the rest dimmed */
+.free-stage { position: relative; margin: 10px auto; touch-action: none; user-select: none;
+  background: repeating-conic-gradient(#2a2226 0 25%, #1a1418 0 50%) 0 0 / 20px 20px; }
+.free-stage img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.free-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.free-shade { position: absolute; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55); }
+.free-rect { position: absolute; cursor: move; outline: 2px solid #fff;
+  background-image: linear-gradient(rgba(255,255,255,.25) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.25) 1px, transparent 1px);
+  background-size: 33.34% 33.34%; background-position: -1px -1px; }
+.free-h { position: absolute; width: 18px; height: 18px; margin: -9px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--red), 0 1px 4px rgba(0,0,0,.5); touch-action: none; }
+.free-h.n, .free-h.s { left: 50%; width: 28px; margin-left: -14px; height: 10px; margin-top: -5px; margin-bottom: -5px; border-radius: 5px; }
+.free-h.e, .free-h.w { top: 50%; height: 28px; margin-top: -14px; width: 10px; margin-left: -5px; margin-right: -5px; border-radius: 5px; }
+.free-h.n { top: 0; cursor: ns-resize; } .free-h.s { top: 100%; cursor: ns-resize; }
+.free-h.e { left: 100%; cursor: ew-resize; } .free-h.w { left: 0; cursor: ew-resize; }
+.free-h.nw { left: 0; top: 0; cursor: nwse-resize; } .free-h.ne { left: 100%; top: 0; cursor: nesw-resize; }
+.free-h.sw { left: 0; top: 100%; cursor: nesw-resize; } .free-h.se { left: 100%; top: 100%; cursor: nwse-resize; }
 
 /* ---------- singers slide (big screen): every singer's photo around "N amazing singers" */
 .singers-mode { padding: 0; }
