@@ -64,11 +64,25 @@ let voteSeconds = 60; // starts at 60 on every load; changes last until the page
 localStorage.removeItem('voice-vote-seconds');
 
 // ---------------------------------------------------------------- helpers
-let noticeTimer = 0;
+let noticeTimer = 0, noticeFade = null;
+// A timed message fades out while the space it took closes up, so the page below glides up instead of jumping
+function fadeNotice() {
+  const n = $('notice');
+  if (n.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) { notice(''); return; }
+  const cs = getComputedStyle(n);
+  noticeFade = n.animate([
+    { opacity: 1, height: `${n.offsetHeight}px`, marginTop: cs.marginTop, marginBottom: cs.marginBottom, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom },
+    { opacity: 0, height: '0px', marginTop: '0px', marginBottom: '0px', paddingTop: '0px', paddingBottom: '0px' },
+  ], { duration: 450, easing: 'ease-in-out', fill: 'forwards' });
+  n.style.overflow = 'hidden';
+  noticeFade.onfinish = () => { n.style.overflow = ''; noticeFade = null; notice(''); };
+  noticeFade.oncancel = () => { n.style.overflow = ''; };
+}
 // ttl: hide the message again after this many milliseconds (for "saved" confirmations)
 function notice(html, kind = '', ttl = 0) {
   clearTimeout(noticeTimer);
-  if (ttl && html) noticeTimer = setTimeout(() => notice(''), ttl);
+  noticeFade?.cancel(); noticeFade = null;
+  if (ttl && html) noticeTimer = setTimeout(fadeNotice, ttl);
   if (isQuotaError(html)) { html = esc(quotaMessage()); watchQuota(); }
   $('notice').hidden = !html;
   $('notice').className = 'notice ' + kind;
