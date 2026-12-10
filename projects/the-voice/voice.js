@@ -2561,7 +2561,7 @@ $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn
 
 // ---------------------------------------------------------------- intermission sound (big screen only)
 // Browsers only allow sound after someone clicks the page, so the screen asks for one click until it has had it.
-const sound = new Audio('sounds/intermission-time.mp3?v=2');
+const sound = new Audio('sounds/intermission-time.mp3?v=3');
 sound.preload = 'auto';
 let soundReady = false, lastSoundAt = undefined;
 function unlockSound() {
