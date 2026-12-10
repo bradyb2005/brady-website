@@ -40,6 +40,14 @@
   nav .links { display: flex; gap: 22px; }
   nav .links a { color: var(--muted); text-decoration: none; font-size: 15px; }
   nav .links a:hover { color: var(--text); }
+  /* Computers: the whole top bar 50% bigger */
+  @media (min-width: 681px) {
+    nav { padding: 33px 0; }
+    .brand { gap: 15px; font-size: 24px; }
+    .brand img { width: 60px; height: 60px; }
+    nav .links { gap: 33px; }
+    nav .links a { font-size: 22.5px; }
+  }
 
   .hero { display: grid; grid-template-columns: auto 1fr; gap: 48px; align-items: center; padding: 72px 0 88px; }
   .photo { position: relative; width: 220px; height: 220px; }
