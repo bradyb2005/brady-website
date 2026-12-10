@@ -2531,6 +2531,7 @@ function render() {
     return renderScreen();
   }
   const signedIn = !!user;
+  const preview = isOwner() && formPreview;
   $('who').hidden = !signedIn;
   $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : isSinger() ? 'Singer' : 'Audience') : '';
   // Who's signed in: Google photo, name and email (same as the Family Feud page)
@@ -2551,7 +2552,6 @@ function render() {
   const formOpen = singerRole && myDetails !== undefined && (!myDetails || editingDetails);
   $('join').hidden = !(audienceRole && myJoin === null);
   $('audience').hidden = !((audienceRole && myJoin) || (singerRole && myDetails && !editingDetails));
-  const preview = isOwner() && formPreview;
   $('singerForm').hidden = !(formOpen || preview);
   $('singerCard').hidden = !(singerRole && myDetails && !editingDetails);
   if (preview) renderSingerForm();
