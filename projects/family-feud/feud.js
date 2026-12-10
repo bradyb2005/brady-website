@@ -48,10 +48,21 @@ let finalQs = new Set(JSON.parse(localStorage.getItem('feud-export-final') || '[
 const GROUPS = { student: 'Students', 'not-student': 'Not students', friend: "Brady's friends" };
 
 function notice(html) {
-  if (isQuotaError(html)) html = esc(quotaMessage());
+  if (isQuotaError(html)) { html = esc(quotaMessage()); watchQuota(); }
   $('notice').hidden = !html;
   $('notice').innerHTML = html || '';
   revealNotice($('notice'), html);
+}
+// After a limit error, check once a minute whether Firebase answers again, then offer a reload (the page's live connections stopped at the error)
+let quotaWatch = 0;
+function watchQuota() {
+  if (quotaWatch || !fs || !db) return;
+  quotaWatch = setInterval(async () => {
+    try { await fs.getDocFromServer(fs.doc(db, 'feud', 'config')); } catch (err) { return; }
+    clearInterval(quotaWatch); quotaWatch = 0;
+    notice('Firebase is working again. <button class="btn sm" id="quotaReload">Reload</button> to reconnect.');
+    $('quotaReload')?.addEventListener('click', () => location.reload());
+  }, 60000);
 }
 // A new message scrolls into view if it's off screen (it sits at the top of the page), with a quick pulse to catch the eye
 function revealNotice(n, html) {
