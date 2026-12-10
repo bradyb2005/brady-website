@@ -219,7 +219,7 @@ const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, 
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
 
-const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale', singers: 'Singers slide', prizes: 'Prize pool slide' };
+const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale', singers: 'Singers slide', prizes: 'Prize pool slide', judges: 'Introducing the judges' };
 const cleanBreakMins = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 90 ? n : null; };
 let breakMins = cleanBreakMins(localStorage.getItem('voice-break-mins')) || 5;
 const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -237,6 +237,13 @@ const resumeClock = () => { const ms = resumeLeftMs() ?? 0; const t = Math.ceil(
 const onBreak = () => !live.current && live.phase === 'intermission';
 const onSingers = () => !live.current && live.phase === 'singers'; // the "31 amazing singers" slide
 const onPrizes = () => !live.current && live.phase === 'prizes'; // the "Prize pool:" slide
+// "Introducing your judges": step 0 is the heading on its own, then one click per judge (in the Judges tab's order)
+const onJudges = () => !live.current && live.phase === 'judges';
+const judgeList = () => judges().filter((j) => (j.name || '').trim()).map((j) => ({ ...j, id: judgeId(j) }));
+function judgesMove(dir) {
+  const n = judgeList().length, i = Math.max(0, Math.min(n, (live.step || 0) + dir));
+  if (i !== (live.step || 0)) setLive({ step: i });
+}
 // The prizes set in Setup → Prize pool: one per place that has a name or a picture
 const prizeTitle = () => (config.prizeTitle ?? '').trim() || 'Prize pool:';
 const prizeList = () => [1, 2, 3].map((n) => ({ n, name: (config.prizes?.[n - 1]?.name || '').trim(), pic: photo(`prize${n}`) })).filter((p) => p.name || p.pic);
@@ -493,6 +500,12 @@ function renderLive() {
     controls = `<p class="muted">The big screen is showing all ${performers().length} singers.</p>`;
   } else if (onPrizes()) {
     controls = `<p class="muted">The big screen is showing the prize pool.</p>`;
+  } else if (onJudges()) {
+    const js = judgeList(), i = Math.min(live.step || 0, js.length), nx = js[i];
+    controls = `<p class="fin-now">On screen: <b>${i ? esc(js[i - 1].name) : '"Introducing your judges:" on its own'}</b> <span class="muted">(${i} of ${js.length} judges shown)</span></p>
+      ${nx ? `<div class="fin-up">${avatar(nx.id, nx.name, 'md')}<div><span class="k">Next reveal</span><b class="fin-up-name">${esc(nx.name)}</b>${nx.title ? `<span class="fin-up-song">${esc(nx.title)}</span>` : ''}</div></div>
+      <button class="btn primary big-btn" data-act="judges-next">Reveal ${esc(nx.name)} ▶</button>` : '<p class="muted">Every judge has been introduced.</p>'}
+      <button class="btn" data-act="judges-back"${i ? '' : ' disabled'}>◀ Back</button>`;
   } else if (!cur) {
     controls = performers().length
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
@@ -506,9 +519,10 @@ function renderLive() {
     controls = `<button class="btn" data-act="open">Reopen voting</button>${timerPick()}`;
   }
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
-  const onSlide = onSingers() || onPrizes();
+  const onSlide = onSingers() || onPrizes() || onJudges();
   const toPreshow = cur || onBreak() || inFinale() || onSlide ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : inFinale() ? 'End finale' : onSlide ? 'Back to welcome' : 'Clear stage'}</button>` : '';
   const singersBtn = !cur && !onBreak() && !inFinale() && !onSingers() && performers().length ? `<button class="btn" data-act="singers" title="Every singer's photo around &quot;${performers().length} amazing singers&quot;">Singers slide 🎤</button>` : '';
+  const judgesBtn = !cur && !onBreak() && !inFinale() && !onJudges() && judgeList().length ? '<button class="btn" data-act="judges" title="&quot;Introducing your judges&quot;, then one judge per click">Introduce judges 🎙️</button>' : '';
   const prizesBtn = !cur && !onBreak() && !inFinale() && !onPrizes() && prizeList().length ? '<button class="btn" data-act="prizes" title="The prizes for 1st, 2nd and 3rd (set them in Setup → Prize pool)">Prize pool slide 🎁</button>' : '';
   const finaleBtn = inFinale() || phase === 'voting' || !(live.opened || []).length ? '' : '<button class="btn" data-act="finale">Results finale 🏆</button>';
   const breakBtn = onBreak() || inFinale() || phase === 'voting' || !performers().length ? '' : `<span class="break-group"><button class="btn" data-act="intermission">Intermission ☕</button>
@@ -517,14 +531,14 @@ function renderLive() {
 
   setScene($('liveNow'), `<article class="card now">
       <div class="now-head">
-        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() || onSingers() || onPrizes() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
+        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() || onSingers() || onPrizes() || onJudges() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
       </div>
-      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : onPrizes() ? esc(prizeTitle().replace(/:$/, '')) : '—'}</h2></div>
+      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : onPrizes() ? esc(prizeTitle().replace(/:$/, '')) : onJudges() ? 'Introducing your judges' : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
-      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${singersBtn}${prizesBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
+      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${judgesBtn}${singersBtn}${prizesBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
       ${musicRow()}
-    </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : cur?.id || 'empty'}|${phase}`);
+    </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? 'judges' : cur?.id || 'empty'}|${phase}`);
 
   // Live numbers for whoever's on stage
   if (cur) {
@@ -574,6 +588,9 @@ $('tab-live').addEventListener('click', (e) => {
   } else if (act === 'open') openVoting();
   else if (act === 'close') closeVoting();
   else if (act === 'singers') setLive({ current: null, phase: 'singers', endsAt: null, resumeAt: null, step: null, shown: null });
+  else if (act === 'judges') setLive({ current: null, phase: 'judges', step: 0, endsAt: null, resumeAt: null, shown: null });
+  else if (act === 'judges-next') judgesMove(1);
+  else if (act === 'judges-back') judgesMove(-1);
   else if (act === 'prizes') setLive({ current: null, phase: 'prizes', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'finale') startFinale();
@@ -885,11 +902,13 @@ function renderSetup() {
   setHtml($('tab-judges'), `
     <article class="card">
       <h3>Judges and weights</h3>
-      <p class="hint">Judges sign in with Google using the email you put here. Weight is how much each one counts. The audience's average counts as one more judge.</p>
+      <p class="hint">Judges sign in with Google using the email you put here. Weight is how much each one counts. The audience's average counts as one more judge. Title and logo are for the "Introducing your judges" slides.</p>
       <ol class="edit-list judges">${draft.judges.map((j, i) => `<li>
         <span class="photo-slot"><button class="photo-btn" data-photo="${j.id}" title="${photo(j.id) ? 'Change photo' : 'Add a photo'}">${photo(j.id) ? `<img src="${photo(j.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(j.id) ? `<button class="photo-del" data-photo-del="${j.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="judges" data-i="${i}" data-f="name" value="${esc(j.name)}" placeholder="Name" maxlength="40">
         <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120">
+        <input data-k="judges" data-i="${i}" data-f="title" value="${esc(j.title || '')}" placeholder="Title, e.g. VP Events, SUO Music Club" maxlength="60" title="Shown under their name when they're introduced">
+        <span class="photo-slot"><button class="photo-btn logo jlogo" data-photo="${j.id}-logo" title="${photo(`${j.id}-logo`) ? 'Change logo' : 'Add a logo shown next to their name when they are introduced (optional)'}">${photo(`${j.id}-logo`) ? `<img src="${photo(`${j.id}-logo`)}" alt="">` : '<span>+ Logo</span>'}</button>${photo(`${j.id}-logo`) ? `<button class="photo-del" data-photo-del="${j.id}-logo" title="Remove logo" aria-label="Remove logo">✕</button>` : ''}</span>
         <label class="w">Weight <input data-k="judges" data-i="${i}" data-f="weight" value="${esc(j.weight)}" type="number" min="0" step="0.5"></label>
         <span class="pct">${pct(j.weight)}</span>
         <button class="btn sm ghost" data-del="judges" data-i="${i}" title="Remove">✕</button>
@@ -1063,6 +1082,7 @@ photoInput.addEventListener('change', async () => {
   try {
     const id = photoFor;
     const kind = id === 'logo' ? { aspect: 1400 / 397, alpha: true, shrink: true, title: 'Club logo' }
+      : /-logo$/.test(id) ? { aspect: 1, alpha: true, shrink: true, title: 'Judge logo' }
       : /^(trophy|prize)/.test(id) ? { aspect: 1, alpha: true, shrink: true, title: id.startsWith('trophy') ? 'Trophy picture' : 'Prize picture' }
       : { aspect: 1, round: true, title: 'Photo' };
     const data = await cropImage(file, kind);
@@ -1181,7 +1201,7 @@ async function saveSetup() {
   const ps = draft.performers.map((p) => ({
     id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(), flag: p.flag || '',
   })).filter((p) => p.name);
-  const js = draft.judges.map((j) => ({ id: judgeId(j), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
+  const js = draft.judges.map((j) => ({ id: judgeId(j), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0), title: (j.title || '').trim() }))
     .filter((j) => j.name || j.email);
   const bad = js.find((j) => !j.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email));
   if (bad) { setupStatus = `Each judge needs a name and a valid email (check "${bad.name || bad.email}").`; return renderSetup(); }
@@ -1679,6 +1699,35 @@ function layoutSingers() {
 }
 if (SCREEN) addEventListener('resize', layoutSingers);
 
+// "INTRODUCING YOUR JUDGES:" on its own, then one judge per slide: photo, name (with their logo) and title
+function judgesSlide() {
+  const js = judgeList(), i = Math.min(live.step || 0, js.length), j = i ? js[i - 1] : null;
+  if (!j) return `<div class="slide jin jin-intro"><h1 class="jin-head">Introducing your judges:</h1><div class="slide-foot">${followFoot()}</div></div>`;
+  const logo = photo(`${j.id}-logo`);
+  return `<div class="slide jin">
+    <h2 class="jin-head">Introducing your judges:</h2>
+    <div class="jin-card">
+      <span class="jin-pic-wrap">${avatar(j.id, j.name, 'jin-pic')}</span>
+      <div class="jin-text">
+        <div class="jin-name-row"><span class="jin-name">${esc(j.name)}</span>${logo ? `<img class="jin-logo" src="${logo}" alt="">` : ''}</div>
+        ${j.title ? `<div class="jin-title">${esc(j.title)}</div>` : ''}
+      </div>
+    </div>
+    <div class="slide-foot">${followFoot()}</div>
+  </div>`;
+}
+// A long name (with its logo) or a long title shrinks, each on its own, until it fits beside the photo
+function fitJudge() {
+  const t = document.querySelector('#screen .jin-text');
+  if (!t) return;
+  for (const [v, el] of [['--jf', t.querySelector('.jin-name-row')], ['--tf', t.querySelector('.jin-title')]]) {
+    let f = 1;
+    t.style.setProperty(v, f);
+    while (el && el.scrollWidth > t.clientWidth + 1 && f > 0.35) { f -= 0.04; t.style.setProperty(v, f.toFixed(2)); }
+  }
+}
+if (SCREEN) addEventListener('resize', fitJudge);
+
 // "PRIZE POOL:" then a line per place, "1ST: NINTENDO SWITCH 2" with its picture beside it
 function prizesSlide() {
   const list = prizeList();
@@ -1766,7 +1815,7 @@ function renderScreen() {
   const code = secret?.code || '';
   const finale = inFinale();
   // The check-in box tucks into the top corner (and steps aside for the results finale)
-  const join = config.joinOpen && code && !finale && !onSingers() && !onPrizes() ? `<aside class="join-box corner">
+  const join = config.joinOpen && code && !finale && !onSingers() && !onPrizes() && !onJudges() ? `<aside class="join-box corner">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Code</span><div class="code">${esc(code)}</div>
       ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
@@ -1785,6 +1834,8 @@ function renderScreen() {
     main = singersSlide();
   } else if (onPrizes()) {
     main = prizesSlide();
+  } else if (onJudges()) {
+    main = judgesSlide();
   } else if (!cur) {
     main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
       ${(() => { const t = config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : upNextText(); return t ? `<p class="lede">${t}</p>` : ''; })()}
@@ -1794,10 +1845,10 @@ function renderScreen() {
   }
   const slide = !!cur;
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
-  const preshow = !cur && !onBreak() && !finale && !onSingers() && !onPrizes();
-  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}${onSingers() ? ' singers-mode' : ''}${onPrizes() ? ' prizes-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
-    <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : cur?.id || 'pre'}|${phase}`,
-    () => { fitSlide(); layoutSingers(); fitPrizes(); tick(); startConfetti(); });
+  const preshow = !cur && !onBreak() && !finale && !onSingers() && !onPrizes() && !onJudges();
+  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}${onSingers() ? ' singers-mode' : ''}${onPrizes() ? ' prizes-mode' : ''}${onJudges() ? ' judges-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
+    <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? `judges-${live.step || 0}` : cur?.id || 'pre'}|${phase}`,
+    () => { fitSlide(); layoutSingers(); fitPrizes(); fitJudge(); tick(); startConfetti(); });
   if (np) showNowPlaying();
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
@@ -1843,7 +1894,7 @@ function showNowPlaying() {
   // Only on the title page, the intermission and the finale's thank-you slide: never over a singer, the singers slide or the results
   const steps = inFinale() ? finaleSteps() : null;
   const onThanks = !!steps && steps[Math.min(live.step || 0, steps.length - 1)] === 'thanks';
-  const on = !!np?.playing && isOwner() && !live.current && !onSingers() && !onPrizes() && (!inFinale() || onThanks);
+  const on = !!np?.playing && isOwner() && !live.current && !onSingers() && !onPrizes() && !onJudges() && (!inFinale() || onThanks);
   el.classList.toggle('on', on);
   const fadingIn = Date.now() < npFadeInUntil;
   el.classList.toggle('fading', on && !!np?.fading && !fadingIn);
