@@ -1813,9 +1813,9 @@ function judgesSlide() {
   return `<div class="slide jin">
     <h2 class="jin-head">Introducing your judges:</h2>
     <div class="jin-card">
-      <span class="jin-pic-wrap">${avatar(j.id, j.name, 'jin-pic')}</span>
+      <span class="jin-pic-wrap">${avatar(j.id, j.name, 'jin-pic')}${logo ? `<img class="jin-logo" src="${logo}" alt="">` : ''}</span>
       <div class="jin-text">
-        <div class="jin-name-row"><span class="jin-name">${esc(j.name)}</span>${logo ? `<img class="jin-logo" src="${logo}" alt="">` : ''}</div>
+        <div class="jin-name-row"><span class="jin-name">${esc(j.name)}</span></div>
         ${j.title ? `<div class="jin-title">${esc(j.title)}</div>` : ''}
       </div>
     </div>

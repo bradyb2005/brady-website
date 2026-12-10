@@ -741,8 +741,8 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .jin-intro { justify-content: center; }
 .jin-intro .jin-head { flex: 1; display: grid; place-items: center; font-size: 12vh; animation: jin-head-in 1s cubic-bezier(.2, .8, .3, 1) both; }
 .jin-intro .slide-foot { animation: sing-fade .6s ease both .8s; }
-.jin-card { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4vw; }
-.jin-pic-wrap { flex-shrink: 0; animation: jin-pic-in .8s cubic-bezier(.2, .9, .3, 1.2) both .1s; }
+.jin-card { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 6.5vw; }
+.jin-pic-wrap { flex-shrink: 0; display: block; animation: jin-pic-in .8s cubic-bezier(.2, .9, .3, 1.2) both .1s; }
 .jin-pic-wrap .avatar.jin-pic { width: 44vh; height: 44vh; border-radius: 50%; object-fit: cover; font-size: 14vh;
   box-shadow: 0 0 0 .5vh rgba(255, 255, 255, .12), 0 2vh 5vh rgba(0, 0, 0, .6), 0 0 6vh rgba(255, 31, 61, .35); }
 .jin-pic-wrap span.avatar.jin-pic { display: grid; place-items: center; }
@@ -751,8 +751,10 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .jin-name { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; text-transform: uppercase;
   font-size: calc(15vh * var(--jf)); line-height: 1; white-space: nowrap; color: #f4f7ff; -webkit-text-stroke: .01em currentColor;
   text-shadow: 0 0 .04em #fff, 0 0 .12em #3d7bff, 0 0 .3em #1f5bff, 0 0 .6em rgba(30, 80, 255, .55); }
-.jin-logo { height: calc(19vh * var(--jf)); width: auto; max-width: 19vh; object-fit: contain; flex-shrink: 0;
-  filter: drop-shadow(0 1vh 2vh rgba(0, 0, 0, .6)); animation: prz-pop .7s cubic-bezier(.3, 1.5, .5, 1) both .8s; }
+.jin-pic-wrap { position: relative; }
+/* The judge's logo sits on the photo's bottom-right edge, with a dark glow behind it so it stands out on any photo */
+.jin-logo { position: absolute; right: -11vh; bottom: -3vh; width: 33vh; height: 18vh; object-fit: contain;
+  filter: drop-shadow(0 0 1.2vh rgba(0, 0, 0, .9)) drop-shadow(0 1vh 2.5vh rgba(0, 0, 0, .8)); animation: prz-pop .7s cubic-bezier(.3, 1.5, .5, 1) both .8s; }
 .jin-title { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; text-transform: uppercase;
   font-size: calc(9.5vh * var(--tf)); line-height: 1.05; color: #fff; white-space: nowrap; letter-spacing: .01em;
   text-shadow: 0 0 .2em rgba(255, 255, 255, .25); animation: jin-title-in .6s ease both .85s; }
