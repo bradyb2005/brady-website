@@ -122,7 +122,12 @@ select { width: auto; font-size: 13px; padding: 5px 8px; border-radius: 8px; }
 .approved .n { text-align: right; }
 
 .filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
-.qedit li { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.qedit li { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }
+.qedit .qfields { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.qedit .qnote { font-size: 13px; padding: 6px 12px; color: var(--muted); }
+.qedit .qnote:not(:placeholder-shown) { color: var(--text); }
+/* small print under a question on the survey */
+.q-note { margin: -4px 0 10px 38px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 
 /* Results: a little Feud board */
 .qn { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px;

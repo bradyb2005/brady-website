@@ -181,8 +181,9 @@ function renderSurvey() {
   $('questions').innerHTML = questions().map((q) => `
     <li class="q">
       <label for="q-${esc(q.id)}">${esc(q.text)}</label>
+      ${q.note ? `<p class="q-note" id="note-${esc(q.id)}">${esc(q.note)}</p>` : ''}
       <div class="ac">
-        <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" placeholder="Type your answer" autocomplete="off"
+        <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" placeholder="Type your answer" autocomplete="off"${q.note ? ` aria-describedby="note-${esc(q.id)}"` : ''}
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-${esc(q.id)}"
           value="${esc((q.id in typed ? typed[q.id] : saved[q.id]) || '')}">
         <ul class="ac-list" id="ac-${esc(q.id)}" role="listbox" hidden></ul>
@@ -469,14 +470,15 @@ function renderSetup() {
       <h3>Questions</h3>
       ${questions().length ? '' : '<p class="sub">Here are some to start with. Edit them, then save.</p>'}
       <ol class="qedit">${draft.map((q, i) => `
-        <li><input data-i="${i}" value="${esc(q.text)}" maxlength="140" placeholder="Name something…">
+        <li><div class="qfields"><input data-i="${i}" value="${esc(q.text)}" maxlength="140" placeholder="Name something…" aria-label="Question ${i + 1}">
+          <input class="qnote" data-i="${i}" data-f="note" value="${esc(q.note || '')}" maxlength="200" placeholder="Note under the question (optional)" aria-label="Note for question ${i + 1}"></div>
           <button class="btn sm ghost" data-del="${i}" title="Delete">✕</button></li>`).join('')}</ol>
       <div class="actions">
         <button class="btn" id="addQ">+ Add question</button>
         <button class="btn primary" id="saveQ"${saveState === 'saving' ? ' disabled' : ''}>${saveState === 'saving' ? 'Saving…' : 'Save questions'}</button>
         <span id="saveStatus" role="status" aria-live="polite">${saveStatusHtml()}</span>
       </div>
-      <p class="hint">Editing a question's wording keeps its answers. Deleting one hides its answers.</p>
+      <p class="hint">Editing a question's wording keeps its answers. Deleting one hides its answers. A note shows in small print under its question on the survey.</p>
     </article>`;
 }
 
@@ -485,7 +487,7 @@ function newId() {
 }
 
 $('tab-setup').addEventListener('input', (e) => {
-  if (e.target.dataset.i !== undefined) { draft[e.target.dataset.i].text = e.target.value; draftEdited = true; }
+  if (e.target.dataset.i !== undefined) { draft[e.target.dataset.i][e.target.dataset.f || 'text'] = e.target.value; draftEdited = true; }
 });
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target;
@@ -499,7 +501,7 @@ $('tab-setup').addEventListener('click', async (e) => {
     renderSetup();
     document.querySelector('.qedit li:last-child input')?.focus();
   } else if (t.id === 'saveQ' || t.id === 'toggleOpen') {
-    const qs = draft.map((q) => ({ id: q.id, text: q.text.trim() })).filter((q) => q.text);
+    const qs = draft.map((q) => ({ id: q.id, text: q.text.trim(), ...((q.note || '').trim() ? { note: q.note.trim() } : {}) })).filter((q) => q.text);
     const open = t.id === 'toggleOpen' ? !(config && config.open) : !!(config && config.open);
     const isSave = t.id === 'saveQ';
     if (isSave) setSaveState('saving');
