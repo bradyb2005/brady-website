@@ -49,8 +49,19 @@
 
   <section id="sign-in" class="jump">
     <h2>Signing in with Google</h2>
-    <p>Some pages let you sign in with Google, through Google's Firebase Authentication. When you do, Firebase receives your name, email address, profile picture and a Google account ID. The site uses these only to check whether you're allowed to see or edit something. I don't use them for anything else, and I don't get your Google password.</p>
-    <p>Firebase keeps a record of accounts that have signed in. If you'd like yours removed, ask me (see <a href="#contact">Contact</a>).</p>
+    <p>Some pages let you sign in with Google, through Google's Firebase Authentication. The site only asks Google for your basic profile: your <b>name</b>, <b>email address</b>, <b>profile picture</b> and a <b>Google account ID</b>. It doesn't ask for access to your Gmail, Drive, contacts, calendar or anything else in your Google account, and I never get your Google password.</p>
+  </section>
+
+  <section id="google-data" class="jump">
+    <h2>How I use your Google account information</h2>
+    <ul>
+      <li><b>To check what you're allowed to do:</b> your email address and account ID decide whether you're the host, a judge, a singer, a trusted user or a regular visitor.</li>
+      <li><b>To show you who you're signed in as:</b> your name, email and picture appear at the top of the page, only to you.</li>
+      <li><b>To link what you save to you:</b> for example, your check-in and votes at The Voice UBCO, or a singer's sign-up form, are saved with your account ID so they can't be changed by anyone else.</li>
+    </ul>
+    <p>That's all. I don't use your Google information for advertising, I don't sell it, I don't share it with anyone, and I don't use it to train AI or machine-learning models. This site's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+    <p><b>Storage and security:</b> the information is stored in Google Firebase, which encrypts it and only lets it be read over secure (HTTPS) connections. Access rules make sure each person can only read what they're meant to: you can see your own details, and only I (and the co-hosts I add, for The Voice UBCO) can see everyone's.</p>
+    <p><b>How long it's kept:</b> Firebase keeps a record of accounts that have signed in until I delete it. Information for a one-off event (The Voice UBCO, the Family Feud survey) is deleted within 3 months after the event. You can ask me to delete your information at any time (see <a href="#contact">Contact</a>) and I'll do it within 30 days.</p>
   </section>
 
   <section id="trusted" class="jump">
@@ -69,6 +80,12 @@
     <p>Judges sign in with the Google account I add to the list. Their scores and private notes are only visible to them and me. When I reveal a singer's score, each judge's score for that singer is shown with their name. If you'd like your check-in or votes deleted after the show, just ask me.</p>
   </section>
 
+  <section id="singers" class="jump">
+    <h2>The Voice UBCO singer sign-up</h2>
+    <p>If you're competing, I add your Google email to the list of singers. When you sign in, you fill in a sign-up form: your name, email, pronouns, hometown (and the flag shown with it), UBC student number, whether you're in a duo and who your team captain is, your song and artist, how you want it played (KaraFun key and tempo, or your own backing track), a short bio, up to 3 photos, when you'd like to perform, your Instagram username if you choose to share it, and your answers to the consent questions.</p>
+    <p>Photos are stored in Firebase. A backing track you upload is stored in Firebase Storage. Only you and the event's hosts can see your form, photos and track. Your name, hometown, flag, song, photo and bio may be shown on the big screen and on voters' phones during the show, and your Instagram may be tagged in the event-order post, as the form explains. Your student number is only used to check you're a current UBCO student. Everything is deleted within 3 months after the show, or sooner if you ask.</p>
+  </section>
+
   <section id="browser-storage" class="jump">
     <h2>Stored in your browser</h2>
     <p>Some pages keep small notes in your browser's local storage, such as which agenda items are checked off or whether you've already sent the survey. These stay on your device and you can clear them in your browser's settings.</p>
@@ -83,7 +100,7 @@
     <h2>Services this site uses</h2>
     <ul>
       <li><b>GitHub Pages</b> hosts the site. Like any web host, GitHub may log visitors' IP addresses for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>.</li>
-      <li><b>Google Firebase</b> handles sign-in and stores the data described above. See <a href="https://firebase.google.com/support/privacy">Firebase's privacy page</a>.</li>
+      <li><b>Google Firebase</b> handles sign-in and stores the data described above (Firestore for answers and votes, Storage for backing tracks). See <a href="https://firebase.google.com/support/privacy">Firebase's privacy page</a>.</li>
       <li><b>Cloudflare Workers</b> sends my own notifications.</li>
       <li><b>Web3Forms</b> emails me when someone sends the survey (no answers included). See <a href="https://web3forms.com/privacy">Web3Forms' privacy policy</a>.</li>
     </ul>
