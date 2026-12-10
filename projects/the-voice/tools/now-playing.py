@@ -158,7 +158,13 @@ if (!(out && m.playerState() !== 'playing')) {{
     if (x >= 1) break;
     delay(0.01);
   }}
-  if (out) m.pause();
+  if (out) {{
+    // Music keeps sounding for a moment after pause(): wait until it has really stopped (plus a little),
+    // so putting the volume back doesn't give a loud blip at the end of the fade
+    m.pause();
+    for (let i = 0; i < 50 && m.playerState() === 'playing'; i++) delay(0.02);
+    delay(0.6);
+  }}
   m.soundVolume = full;
 }}""")
         finally:
