@@ -496,6 +496,18 @@ body.screen-mode { overflow: hidden; }
 .hero .presents-logo span { font-size: clamp(14px, 3.8vw, 20px); }
 .hero-logo { margin: 0 auto; line-height: 0; }
 .hero-logo img { width: min(460px, 88vw); height: auto; margin: -22px auto -10px; }
+/* Welcome page fits in the window without scrolling: the big logo takes whatever height the rest leaves
+   (the logo is about as tall as it is wide), and the rest tightens up on short windows */
+#welcome .hero { padding-top: 0; padding-bottom: 8px; margin-top: -18px; }
+#welcome .hero-logo img { width: clamp(190px, min(460px, 88vw, (100svh - 395px) * .96), 460px); margin: -2.2% auto -1%; }
+#welcome .lede { max-width: 62ch; margin-bottom: 18px; }
+#welcome .eyebrow { margin-bottom: 6px; }
+#welcome .hero .hint { margin-bottom: 0; }
+@media (max-height: 700px) {
+  #welcome .hero .presents-logo img { height: clamp(48px, 11svh, 88px); margin: calc(clamp(48px, 11svh, 88px) * -.19); }
+  #welcome .lede { font-size: 16px; margin-bottom: 14px; }
+  #welcome .big-btn { padding: 11px 22px; }
+}
 
 /* The footer always sits at the bottom of the window, even when the page is short */
 .wrap { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
