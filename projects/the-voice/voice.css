@@ -101,6 +101,14 @@ h3 { margin: 0 0 10px; font-size: 17px; }
 .btn.ghost { background: transparent; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { color: var(--text); }
 .big-btn { padding: 14px 24px; font-size: 17px; }
+.btn .inline-logo {
+  height: 1.15em;
+  width: 1.15em;
+  flex-shrink: 0;
+  background: #fff;
+  border-radius: 50%;
+  padding: 2px;
+}
 
 input, select, textarea { font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
   border-radius: 10px; padding: 10px 12px; width: 100%; }
