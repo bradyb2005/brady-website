@@ -1565,6 +1565,7 @@ function maybePlaySound() {
 const HELPER = params.get('helper') || 'http://127.0.0.1:47613';
 const FADE_SECONDS = 3;
 let np = null, npSent = '', npSentAt = 0, lastMusicAt, npBusy = false;
+let npFadeInUntil = 0; // while a fade-in runs, the helper still reports the song as paused: show the card anyway
 function showNowPlaying() {
   let el = $('nowPlaying');
   if (!el) {
@@ -1576,7 +1577,9 @@ function showNowPlaying() {
   const onThanks = !!steps && steps[Math.min(live.step || 0, steps.length - 1)] === 'thanks';
   const on = !!np?.playing && isOwner() && !live.current && (!inFinale() || onThanks);
   el.classList.toggle('on', on);
-  el.classList.toggle('fading', on && !!np?.fading);
+  const fadingIn = Date.now() < npFadeInUntil;
+  el.classList.toggle('fading', on && !!np?.fading && !fadingIn);
+  el.classList.toggle('fading-in', on && fadingIn);
   document.body.classList.toggle('np-on', on);
   const id = np?.id ? `${np.id}|${np.title}|${np.art}` : '';
   if (id && el.dataset.id !== id) {
@@ -1629,6 +1632,10 @@ async function pollNowPlaying() {
     if (r.ok) next = await r.json();
   } catch { /* helper not running */ }
   npBusy = false;
+  if (Date.now() < npFadeInUntil) {
+    if (next?.title && (next.fading || !next.playing)) next = { ...next, playing: true };
+    else if (next?.playing) npFadeInUntil = 0; // the fade is done
+  }
   np = next;
   showNowPlaying();
   // Let the host panel know, on changes plus a heartbeat (so it can tell when the screen is closed)
@@ -1647,6 +1654,10 @@ function maybeMusicCmd() {
   if (at === lastMusicAt) return;
   lastMusicAt = at;
   if (first || !c || Date.now() - at > 15000) return; // an old button press doesn't fire when the screen opens
+  if (c.cmd === 'fade-in') { // the card fades in with the music, from the moment the button is pressed
+    npFadeInUntil = Date.now() + (c.seconds || FADE_SECONDS) * 1000 + 4000;
+    if (np?.title) { np = { ...np, playing: true }; showNowPlaying(); }
+  }
   fetch(`${HELPER}/${c.cmd === 'fade-in' ? 'fade-in' : 'fade-out'}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ seconds: c.seconds || FADE_SECONDS }) })
     .then(() => setTimeout(pollNowPlaying, 250)).catch(() => {});
 }

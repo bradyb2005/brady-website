@@ -591,6 +591,7 @@ body.screen-mode { overflow: hidden; }
 .np.on { opacity: 1; transform: none; }
 /* Fading out with the music */
 .np.on.fading { opacity: 0; transform: translateY(1vh); transition-duration: 3s, 3s, .6s; }
+.np.on.fading-in { transition-duration: 3s, 3s, .6s; } /* fades in as slowly as the music does */
 .np .np-art { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: calc(1.4vh * var(--s)); background: #2a1016;
   display: grid; place-items: center; font-size: calc(8vh * var(--s)); color: rgba(255, 255, 255, .4); }
 .np-text { display: flex; flex-direction: column; min-width: 0; gap: calc(.3vh * var(--s)); }
