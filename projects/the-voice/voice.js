@@ -1108,6 +1108,9 @@ async function clearStage(opened = []) {
 async function resetAll() {
   const alsoAud = $('resetAudience').checked;
   if (!confirm(`Delete all ${votes.length} audience votes and ${jscores.length} judge scores${alsoAud ? `, and remove all ${audience.length} checked-in people` : ''}? This can't be undone.`)) return;
+  // Asked three times on purpose: this wipes the show's results
+  if (!confirm("Are you sure you want to delete all votes and scores? Again, this CAN'T be undone.")) return;
+  if (!confirm('Final warning! ONCE YOU DELETE THE VOTES, THEY CANNOT BE RECOVERED. Continue?')) return;
   try {
     await wipe(['voiceVotes', 'voiceJudgeScores', ...(alsoAud ? ['voiceAudience'] : [])]);
     await clearStage();
