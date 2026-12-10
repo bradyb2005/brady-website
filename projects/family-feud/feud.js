@@ -203,7 +203,8 @@ $('form').addEventListener('submit', async (e) => {
   const btn = $('submit');
   btn.disabled = true;
   try {
-    const groups = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
+    const ticked = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
+    const groups = ticked.length ? ticked : ['not-student']; // nothing ticked counts as "Not a student"
     await fs.addDoc(fs.collection(db, 'feudResponses'), { groups, answers, createdAt: fs.serverTimestamp() });
     localStorage.setItem('feud-submitted', '1');
     localStorage.removeItem(DRAFT_KEY);
