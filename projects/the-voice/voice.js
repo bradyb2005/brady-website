@@ -164,7 +164,7 @@ function flagFor(place) {
   return code ? codeToFlag(code) : '';
 }
 const codeToFlag = (code) => String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
-// A performer's flag: the country picked in Setup ('none' hides it), else guessed from the hometown
+// A performer's flag: the country picked in the Singers tab ('none' hides it), else guessed from the hometown
 const performerFlag = (p) => (p?.flag === 'none' ? '' : p?.flag ? codeToFlag(p.flag) : flagFor(p?.hometown));
 const placeWithFlag = (p) => { const f = performerFlag(p); return p?.hometown ? `${p.hometown}${f ? ` ${f}` : ''}` : ''; };
 // Every country for the Setup flag picker: [{ code, name, flag, terms }]
@@ -254,10 +254,11 @@ function openVoting() {
 }
 const closeVoting = () => setLive({ phase: 'closed', endsAt: null });
 // The welcome screen's line when check-in is closed: before anyone has sung it's the start of the show;
-// once the show is under way (the stage was just cleared), it names who's singing next
+// once the show is under way (the stage was just cleared), it names who's singing next, and says nothing once everyone has sung
 function upNextText() {
-  const nxt = (live.opened || []).length ? nextPerformer() : null;
-  return nxt ? `Up next: ${esc(nxt.name)}` : 'The show is about to begin.';
+  if (!(live.opened || []).length) return 'The show is about to begin.';
+  const nxt = nextPerformer();
+  return nxt ? `Up next: ${esc(nxt.name)}` : '';
 }
 function nextPerformer() {
   const list = performers();
@@ -475,7 +476,7 @@ function renderLive() {
   } else if (!cur) {
     controls = performers().length
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
-      : `<p class="muted">Add your performers in <b>Setup</b> first.</p>`;
+      : `<p class="muted">Add your performers in <b>Singers</b> first.</p>`;
   } else if (phase === 'performing') {
     controls = `<button class="btn primary big-btn" data-act="open">Song's over: open audience voting</button>${timerPick()}`;
   } else if (phase === 'voting') {
@@ -608,7 +609,7 @@ function renderResults() {
       <div class="toggles">
         <label class="switch"><input type="checkbox" id="lockToggle"${config.judgingLocked ? ' checked' : ''}> Lock judges' scores</label>
       </div>
-      <p class="hint">Final = weighted average of each judge and the audience average (the audience counts as one judge, weight ${esc(config.audienceWeight ?? 1)}). Change weights in Setup.</p>
+      <p class="hint">Final = weighted average of each judge and the audience average (the audience counts as one judge, weight ${esc(config.audienceWeight ?? 1)}). Change weights in Judges.</p>
     </article>
     ${rows.length ? `<div class="table-wrap"><table class="results">
       <thead><tr><th>#</th><th>Singer</th><th>Final</th><th>Audience</th>${judges().map((j) => `<th>${esc(j.name)}</th>`).join('')}</tr></thead>
@@ -723,7 +724,7 @@ $('tab-audience').addEventListener('input', (e) => {
   renderAudience();
 });
 
-// ---------------------------------------------------------------- host: Setup tab
+// ---------------------------------------------------------------- host: Singers, Judges and Setup tabs
 let draft = null, draftDirty = false, setupStatus = '';
 function draftFromConfig() {
   return {
@@ -742,7 +743,12 @@ function renderSetup() {
   if (!draft || !draftDirty) draft = draftFromConfig();
   const totalW = draft.judges.reduce((s, j) => s + (Number(j.weight) || 0), 0) + (Number(draft.audienceWeight) || 0);
   const pct = (w) => (totalW ? `${Math.round(((Number(w) || 0) / totalW) * 100)}%` : '–');
-  setHtml($('tab-setup'), `
+  const saveBar = `<div class="actions sticky-save">
+      <button class="btn primary" data-setup="save">Save setup</button>
+      ${draftDirty ? '<button class="btn ghost" data-setup="discard">Discard changes</button>' : ''}
+      <span class="save-status" role="status">${esc(setupStatus)}</span>
+    </div>`;
+  setHtml($('tab-singers'), `
     <article class="card">
       <h3>Performers <span class="muted small">in running order</span></h3>
       <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.</p>
@@ -761,6 +767,8 @@ function renderSetup() {
       </li>`).join('')}</ol>
       <button class="btn" data-add="performers">+ Add performer</button>
     </article>
+    ${saveBar}`);
+  setHtml($('tab-judges'), `
     <article class="card">
       <h3>Judges and weights</h3>
       <p class="hint">Judges sign in with Google using the email you put here. Weight is how much each one counts. The audience's average counts as one more judge.</p>
@@ -778,6 +786,8 @@ function renderSetup() {
       </ol>
       <button class="btn" data-add="judges">+ Add judge</button>
     </article>
+    ${saveBar}`);
+  setHtml($('tab-setup'), `
     <article class="card">
       <h3>Big screen</h3>
       <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The SUO Karaoke Club logo is built in; upload a different one here only if you want to replace it.</p>
@@ -800,11 +810,7 @@ function renderSetup() {
       <p class="hint">Leave that window open during the show. The first time, macOS asks to let Terminal control Music (click OK), and the browser may ask to allow access to your local network or apps on this device (allow it). In Brave, if it never asks: click the lion icon in the address bar on the big screen and turn Shields off for this site, then reload.</p>
       <p class="music-status">${(() => { const m = musicStatus(); return !m ? 'Status: open the big screen on that Mac to check.' : m.helper ? `Status: ✓ connected${m.playing ? `, playing “${esc(m.title)}”` : ''}` : "Status: the big screen is open, but the helper isn't running."; })()}</p>
     </article>
-    <div class="actions sticky-save">
-      <button class="btn primary" id="saveSetup">Save setup</button>
-      ${draftDirty ? '<button class="btn ghost" id="discardSetup">Discard changes</button>' : ''}
-      <span class="save-status" role="status">${esc(setupStatus)}</span>
-    </div>
+    ${saveBar}
     <article class="card danger-zone">
       <h3>Reset</h3>
       ${config.testData ? '<p class="notice">Test data is loaded: test singers, judges, check-ins and scores.</p>' : ''}
@@ -817,7 +823,12 @@ function renderSetup() {
     </article>`);
 }
 
-$('tab-setup').addEventListener('input', (e) => {
+// Singers, Judges and Setup all edit the same draft, saved together by any of their Save setup buttons
+const SETUP_PANES = ['tab-singers', 'tab-judges', 'tab-setup'];
+const inSetup = (el) => SETUP_PANES.some((id) => $(id).contains(el));
+const redrawSetup = () => { for (const id of SETUP_PANES) $(id)._html = null; renderSetup(); };
+const onSetup = (type, fn) => { for (const id of SETUP_PANES) $(id).addEventListener(type, fn); };
+onSetup('input', (e) => {
   const t = e.target;
   if (!t.dataset.k) return;
   if (t.dataset.k === 'audienceWeight') draft.audienceWeight = t.value;
@@ -827,13 +838,13 @@ $('tab-setup').addEventListener('input', (e) => {
   setupStatus = '';
   if (t.dataset.f === 'weight' || t.dataset.k === 'audienceWeight') { // refresh the % column without losing focus
     const totalW = draft.judges.reduce((s, j) => s + (Number(j.weight) || 0), 0) + (Number(draft.audienceWeight) || 0);
-    const pcts = $('tab-setup').querySelectorAll('.judges .pct');
+    const pcts = $('tab-judges').querySelectorAll('.judges .pct');
     [...draft.judges.map((j) => j.weight), draft.audienceWeight].forEach((w, i) => {
       if (pcts[i]) pcts[i].textContent = totalW ? `${Math.round(((Number(w) || 0) / totalW) * 100)}%` : '–';
     });
   }
 });
-$('tab-setup').addEventListener('click', async (e) => {
+onSetup('click', async (e) => {
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.flagPick) { openFlagPicker(t, Number(t.dataset.flagPick)); return; }
@@ -842,7 +853,7 @@ $('tab-setup').addEventListener('click', async (e) => {
     if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', t.dataset.photoDel)).catch(fail("Couldn't remove the photo"));
     return;
   }
-  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '', artist: '', hometown: '' }); draftDirty = true; renderSetup(); $('tab-setup').querySelector('.edit-list li:last-child input')?.focus(); }
+  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '', artist: '', hometown: '' }); draftDirty = true; renderSetup(); $('tab-singers').querySelector('.edit-list li:last-child input')?.focus(); }
   else if (t.dataset.add === 'judges') { draft.judges.push({ id: newId(), name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
   else if (t.dataset.del) {
     const item = draft[t.dataset.del][t.dataset.i];
@@ -852,8 +863,8 @@ $('tab-setup').addEventListener('click', async (e) => {
     const i = Number(t.dataset.move), j = i + Number(t.dataset.d);
     [draft.performers[i], draft.performers[j]] = [draft.performers[j], draft.performers[i]];
     draftDirty = true; renderSetup();
-  } else if (t.id === 'discardSetup') { draftDirty = false; setupStatus = ''; renderSetup(); }
-  else if (t.id === 'saveSetup') saveSetup();
+  } else if (t.dataset.setup === 'discard') { draftDirty = false; setupStatus = ''; renderSetup(); }
+  else if (t.dataset.setup === 'save') saveSetup();
   else if (t.id === 'resetAll') resetAll();
   else if (t.id === 'loadTest') loadTestData();
   else if (t.id === 'restoreSetup') restoreSetup();
@@ -872,7 +883,7 @@ function openFlagPicker(btn, i) {
     p.flag = flag; draftDirty = true; setupStatus = '';
     close();
     btn.outerHTML = flagButton(p, i);
-    $('tab-setup').querySelector(`[data-flag-pick="${i}"]`)?.focus();
+    $('tab-singers').querySelector(`[data-flag-pick="${i}"]`)?.focus();
   };
   const draw = () => {
     const q = input.value;
@@ -916,20 +927,20 @@ function pickPhoto(id) {
 photoInput.addEventListener('change', async () => {
   const file = photoInput.files[0];
   if (!file || !photoFor) return;
-  setupStatus = 'Uploading photo…'; $('tab-setup')._html = null; renderSetup();
+  setupStatus = 'Uploading photo…'; redrawSetup();
   try {
     const id = photoFor;
     const kind = id === 'logo' ? { aspect: 1400 / 397, alpha: true, shrink: true, title: 'Club logo' }
       : /^(trophy|prize)/.test(id) ? { aspect: 1, alpha: true, shrink: true, title: id.startsWith('trophy') ? 'Trophy picture' : 'Prize picture' }
       : { aspect: 1, round: true, title: 'Photo' };
     const data = await cropImage(file, kind);
-    if (!data) { setupStatus = ''; $('tab-setup')._html = null; renderSetup(); return; }
+    if (!data) { setupStatus = ''; redrawSetup(); return; }
     await fs.setDoc(fs.doc(db, 'voicePhotos', id), { data, updatedAt: fs.serverTimestamp() });
     setupStatus = '✓ Photo saved';
   } catch (err) {
     setupStatus = err?.code ? `Couldn't save the photo: ${err.code}` : "Couldn't read that image. Try a JPG or PNG.";
   }
-  $('tab-setup')._html = null; renderSetup();
+  redrawSetup();
 });
 
 // "Move and scale": drag to move, zoom with the slider, scroll wheel or a pinch, then save the framed part.
@@ -1154,7 +1165,7 @@ async function restoreSetup() {
 }
 
 // Host tabs: the open tab is remembered, so a reload comes back to it
-const HOST_TABS = ['live', 'results', 'audience', 'setup'];
+const HOST_TABS = ['live', 'results', 'audience', 'singers', 'judges', 'setup'];
 function showTab(name) {
   tab = HOST_TABS.includes(name) ? name : 'live';
   localStorage.setItem('voice-host-tab', tab);
@@ -1174,7 +1185,7 @@ function renderHost() {
   renderResults();
   renderAudience();
   // Don't rebuild the setup form while someone is typing in it
-  if (!$('tab-setup').contains(document.activeElement)) renderSetup();
+  if (!inSetup(document.activeElement)) renderSetup();
 }
 
 // ---------------------------------------------------------------- judges
@@ -1607,7 +1618,7 @@ function renderScreen() {
     main = singersSlide();
   } else if (!cur) {
     main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
-      <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : upNextText()}</p>
+      ${(() => { const t = config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : upNextText(); return t ? `<p class="lede">${t}</p>` : ''; })()}
       <p class="muted">${audience.length} checked in</p></div>`;
   } else {
     main = singerSlide(cur, phase);
