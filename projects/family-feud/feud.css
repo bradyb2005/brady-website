@@ -35,6 +35,13 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .pill.building::before { content: "\25CF"; color: #e8892b; margin-right: 4px; }
 .pill.live::before { content: "\25CF"; color: #3a8566; margin-right: 4px; }
 .linkbtn { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px 0; }
+.linkbtn .inline-logo {
+  height: 1em;
+  width: 1em;
+  vertical-align: -0.14em;
+  margin-right: 6px;
+  display: inline-block;
+}
 .linkbtn:hover { color: var(--text); }
 .links { display: flex; align-items: center; gap: 14px; }
 .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
