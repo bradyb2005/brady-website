@@ -20,7 +20,11 @@ body {
 
 nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; }
-.brand img { width: 36px; height: 36px; }
+.brand { gap: 8px; min-width: 0; font-size: 20px; }
+.brand .home img { width: 30px; height: 30px; display: block; }
+.brand .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pill { font-size: 12px; color: var(--muted); font-weight: 400; white-space: nowrap; }
+.pill.building::before { content: "\25CF"; color: #e8892b; margin-right: 4px; }
 .linkbtn { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px 0; }
 .linkbtn:hover { color: var(--text); }
 
@@ -115,6 +119,15 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
   margin-top: 48px; padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
 
 @media (max-width: 600px) {
+  .brand { font-size: 16px; gap: 6px; letter-spacing: -.01em; }
+  .brand .home img { margin-right: 1px; }
+  .brand .home img { width: 24px; height: 24px; }
+  /* Just the orange dot on phones; the words stay for screen readers */
+  .pill.building::before { margin-right: 0; }
+  .pill-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .card { padding: 18px; }
   .board { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .brand { font-size: 14.5px; }
 }
