@@ -60,33 +60,33 @@ class Music:
         out = osa('''
 if application "Music" is not running then return "stopped"
 tell application "Music"
-  set st to player state as string
-  if st is not "playing" and st is not "paused" then return st
-  set nm to ""
-  set ar to ""
-  set al to ""
-  set tid to ""
+  set vpState to player state as string
+  if vpState is not "playing" and vpState is not "paused" then return vpState
+  set vpName to ""
+  set vpArtist to ""
+  set vpAlbum to ""
+  set vpId to ""
   try
-    set t to current track
+    set vpTrack to current track
     try
-      set nm to name of t
+      set vpName to name of vpTrack
     end try
     try
-      set ar to artist of t
+      set vpArtist to artist of vpTrack
     end try
     try
-      set al to album of t
+      set vpAlbum to album of vpTrack
     end try
     try
-      set tid to persistent ID of t
+      set vpId to persistent ID of vpTrack
     end try
   end try
-  if nm is "" then
+  if vpName is "" then
     try
-      set nm to current stream title
+      set vpName to current stream title
     end try
   end if
-  return st & tab & nm & tab & ar & tab & al & tab & tid
+  return vpState & tab & vpName & tab & vpArtist & tab & vpAlbum & tab & vpId
 end tell''')
         parts = (out.split('\t') + [''] * 5)[:5]
         state, title, artist, album, tid = parts
@@ -106,14 +106,14 @@ end tell''')
         try:
             ok = osa(f'''
 tell application "Music"
-  set t to current track
-  if (count of artworks of t) is 0 then return "none"
-  set d to raw data of artwork 1 of t
+  set vpTrack to current track
+  if (count of artworks of vpTrack) is 0 then return "none"
+  set vpData to raw data of artwork 1 of vpTrack
 end tell
-set f to open for access (POSIX file "{path}") with write permission
-set eof of f to 0
-write d to f
-close access f
+set vpFile to open for access (POSIX file "{path}") with write permission
+set eof of vpFile to 0
+write vpData to vpFile
+close access vpFile
 return "ok"''')
             if ok == 'ok':
                 with open(path, 'rb') as fh:
@@ -132,28 +132,28 @@ return "ok"''')
                 osa(f'''
 tell application "Music"
   if player state is not playing then return
-  set v to sound volume
-  repeat with i from 1 to {STEPS}
-    set x to ({STEPS} - i) / {STEPS}
-    set sound volume to round (v * x * x)
+  set vpVol to sound volume
+  repeat with vpStep from 1 to {STEPS}
+    set vpX to ({STEPS} - vpStep) / {STEPS}
+    set sound volume to round (vpVol * vpX * vpX)
     delay {d}
   end repeat
   pause
-  set sound volume to v
+  set sound volume to vpVol
 end tell''')
             else:
                 osa(f'''
 tell application "Music"
-  set v to sound volume
-  if v is 0 then set v to 70
+  set vpVol to sound volume
+  if vpVol is 0 then set vpVol to 70
   set sound volume to 0
   play
-  repeat with i from 1 to {STEPS}
-    set x to i / {STEPS}
-    set sound volume to round (v * (1 - (1 - x) * (1 - x)))
+  repeat with vpStep from 1 to {STEPS}
+    set vpX to vpStep / {STEPS}
+    set sound volume to round (vpVol * (1 - (1 - vpX) * (1 - vpX)))
     delay {d}
   end repeat
-  set sound volume to v
+  set sound volume to vpVol
 end tell''')
         finally:
             self.fading = False
