@@ -42,8 +42,9 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .who-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; font-size: 14px; text-align: right; }
 .who-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .who-text span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.links .linkbtn { padding-left: 14px; border-left: 1px solid var(--line); }
-@media (max-width: 600px) { .who-text { display: none; } .who img { width: 28px; height: 28px; } }
+.links .linkbtn { padding-left: 14px; border-left: 1px solid var(--line); white-space: nowrap; }
+@media (max-width: 600px) { .who-text { display: none; } .who img { width: 26px; height: 26px; }
+  .links { gap: 10px; } .links .linkbtn { padding-left: 10px; white-space: nowrap; } }
 .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
 .btn.danger:hover { background: #b8322b; border-color: #b8322b; }
 
