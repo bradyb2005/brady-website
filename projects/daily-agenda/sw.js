@@ -12,7 +12,7 @@ self.addEventListener('push', (e) => {
   e.waitUntil(self.registration.showNotification(msg.title || 'Daily Agenda', {
     body: msg.body || '',
     tag: msg.tag,
-    icon: '../assets/app-icon-192.png',
+    icon: '../../assets/app-icon-192.png',
     data: { url: msg.url || self.registration.scope },
   }));
 });

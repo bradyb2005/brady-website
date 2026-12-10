@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christmas Family Feud Survey | Brady Bracken</title>
+<meta name="description" content="Answer a few Christmas questions for our Family Feud game.">
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/app-icon-180.png">
+<meta property="og:image" content="feud-logo.png">
+<link rel="stylesheet" href="../../assets/layout.css">
+<link rel="stylesheet" href="feud.css?v=10">
+</head>
+<body>
+<div class="glow"></div>
+<div class="wrap">
+  <nav>
+    <div class="brand">
+      <a class="home" href="../../" title="Home"><img src="../../assets/logo.svg" alt="Home"></a>
+      <span class="title">Christmas Family Feud Survey</span>
+      <span class="pill building"><span class="pill-label">Under construction</span></span>
+    </div>
+    <div class="links">
+      <button id="signOut" class="linkbtn" hidden>Sign out</button>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <h1><img class="feud-logo" src="feud-logo.png" width="1100" height="639" alt="Family Feud Christmas"><span class="sr">Christmas Family Feud Survey</span></h1>
+    <p class="lede">Please help me out with these questions, your answers will be used for a Christmas Family Feud game I will have with my family. It takes 5 minutes or less!</p>
+  </header>
+
+  <div id="notice" class="notice" hidden></div>
+
+  <!-- Public survey -->
+  <section id="survey" hidden>
+    <p class="privacy-note">🔒 This survey is anonymous. I don't ask for your name or collect any personal information, only your answers. See the <a href="../../misc/privacy/#feud">privacy policy</a> for details.</p>
+    <form id="form" class="card form" autocomplete="off">
+      <fieldset class="field about">
+        <legend>Which of these describe you? <em>(check all that apply)</em></legend>
+        <label class="check"><input type="checkbox" name="group" value="student"> Student</label>
+        <label class="check"><input type="checkbox" name="group" value="not-student"> Not a student</label>
+        <label class="check"><input type="checkbox" name="group" value="friend"> A friend of Brady's</label>
+      </fieldset>
+      <ol id="questions" class="questions"></ol>
+      <div class="actions">
+        <button class="btn primary" id="submit">Submit answers 🎁</button>
+        <span class="hint">You can skip any question.</span>
+      </div>
+    </form>
+  </section>
+
+  <section id="thanks" class="card center" hidden>
+    <div class="big">🎅</div>
+    <h2>Thanks! Your answers are in.</h2>
+    <p class="muted">Thank you so much for taking the time to respond, I really appreciate it!</p>
+    <button class="btn" id="again">Submit another response</button>
+  </section>
+
+  <section id="closed" class="card center" hidden>
+    <div class="big">⛄</div>
+    <h2>The survey isn't open right now.</h2>
+    <p class="muted">Check back soon.</p>
+  </section>
+
+  <!-- Organizer tools (owner only; Firestore rules enforce it) -->
+  <section id="admin" hidden>
+    <div class="tabs" role="tablist">
+      <button data-tab="review" class="on">Review answers <span id="pendingCount" class="count"></span></button>
+      <button data-tab="results">Results</button>
+      <button data-tab="setup">Questions</button>
+    </div>
+    <div id="tab-review" class="tab"></div>
+    <div id="tab-results" class="tab" hidden></div>
+    <div id="tab-setup" class="tab" hidden></div>
+  </section>
+
+  <footer>
+    <span>© 2026 Brady Bracken</span>
+    <button id="signIn" class="linkbtn" hidden>Organizer sign in</button>
+  </footer>
+</div>
+<script type="module" src="feud.js?v=9"></script>
+</body>
+</html>

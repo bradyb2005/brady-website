@@ -71,7 +71,7 @@ function notifyNewResponse() {
       access_key: NOTIFY_KEY,
       subject: 'New Christmas Family Feud survey response',
       from_name: 'Brady Bracken website',
-      message: 'Someone just submitted the Christmas Family Feud survey. Open the survey page and sign in to review it: https://bradyb2005.github.io/brady-website/family-feud/',
+      message: 'Someone just submitted the Christmas Family Feud survey. Open the survey page and sign in to review it: https://bradyb2005.github.io/brady-website/projects/family-feud/',
     }),
   }).catch(() => {});
 }
