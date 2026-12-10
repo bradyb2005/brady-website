@@ -259,7 +259,10 @@ function renderReview() {
     const pend = groups(q.id).filter((g) => canonicalFor(q.id, g.key) === undefined);
     totalPending += pend.length;
     const { counts } = tally(q.id);
-    const options = approvedFor(q.id).map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    // Same as… lists the most popular answers first
+    const n = new Map(counts);
+    const options = [...approvedFor(q.id)].sort((x, y) => (n.get(y) || 0) - (n.get(x) || 0))
+      .map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
     return `<article class="card qcard">
       <h3>${esc(q.text)}</h3>
       ${pend.length ? `<p class="sub">New answers to check</p>
