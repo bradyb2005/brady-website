@@ -145,7 +145,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check(slideTxt.includes('Penticton, BC 🇨🇦'), 'BC hometown gets a Canadian flag');
   check(slideTxt.toLowerCase().includes('karaokeclub_suo'), 'footer shows the Instagram handle');
   await screen.screenshot({ path: `${OUT}/05b-screen-performing.png` });
-  await host.selectOption('#voteSeconds', '0');
+  await host.fill('#voteSeconds', '0'); await host.dispatchEvent('#voteSeconds', 'change');
   await host.click('button[data-act=open]'); await sleep(800);
   await screen.screenshot({ path: `${OUT}/06-screen-voting.png` });
   await fan1.click('button[data-vote="7"]'); await sleep(600);
@@ -213,8 +213,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const slide2 = await screen.textContent('#screen');
   check(slide2.includes('Performance #2:') && slide2.includes('Punjab, India 🇮🇳'), 'second slide numbered #2 with an Indian flag');
   await screen.screenshot({ path: `${OUT}/05c-screen-no-photo.png` });
-  await host.selectOption('#voteSeconds', '30');
-  await host.evaluate(() => { const s = document.querySelector('#voteSeconds'); s.innerHTML += '<option value="3">3</option>'; s.value = '3'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await host.fill('#voteSeconds', '3'); await host.dispatchEvent('#voteSeconds', 'change');
   await host.click('button[data-act=open]'); await sleep(500);
   await fan2.click('button[data-vote="8"]'); await sleep(4500);
   check((await host.textContent('.now .phase')).includes('closed'), 'timer auto-closed voting');

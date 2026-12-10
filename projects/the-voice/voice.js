@@ -31,7 +31,6 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const params = new URLSearchParams(location.search);
 const SCREEN = params.has('screen');
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
-const VOTE_TIMES = [0, 30, 45, 60, 90, 120]; // seconds; 0 = no timer, host closes it
 
 let fs, db, authApi, authObj;
 let user = null;
@@ -45,7 +44,7 @@ let myScores = {}; // pid -> {score, note}
 let stops = []; // listeners for the signed-in role
 
 let tab = 'live';
-let voteSeconds = Number(localStorage.getItem('voice-vote-seconds') ?? 60);
+let voteSeconds = Math.min(600, Math.max(0, Math.round(Number(localStorage.getItem('voice-vote-seconds') ?? 60)) || 0));
 
 // ---------------------------------------------------------------- helpers
 function notice(html, kind = '') {
@@ -390,6 +389,11 @@ function musicRow() {
 }
 
 // ---------------------------------------------------------------- host: Live tab
+// Voting timer in seconds, typed like the intermission length; 0 = no timer, the host closes it
+const cleanVoteSecs = (v) => { const n = Math.round(Number(v)); return String(v).trim() !== '' && n >= 0 && n <= 600 ? n : null; };
+const voteTimerText = () => { const n = cleanVoteSecs($('voteSeconds')?.value ?? voteSeconds); return n == null ? 'enter 0–600 seconds' : n ? 'then voting closes itself' : 'no timer: you close it'; };
+const timerPick = () => `<span class="break-group"><label class="break-len">Timer <input id="voteSeconds" type="number" inputmode="numeric" min="0" max="600" step="5" value="${voteSeconds}" aria-label="Voting timer in seconds"> sec</label>
+      <span class="break-ends" data-vote-timer>${voteTimerText()}</span></span>`;
 function renderLive() {
   const el = $('tab-live');
   if (!el.querySelector('#liveNow')) el.innerHTML = '<div id="liveNow"></div><div id="liveStats"></div><div id="liveOrder"></div>';
@@ -417,13 +421,12 @@ function renderLive() {
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
       : `<p class="muted">Add your performers in <b>Setup</b> first.</p>`;
   } else if (phase === 'performing') {
-    controls = `<button class="btn primary big-btn" data-act="open">Song's over: open audience voting</button>
-      <label class="inline">Timer <select id="voteSeconds">${VOTE_TIMES.map((s) => `<option value="${s}"${s === voteSeconds ? ' selected' : ''}>${s ? `${s} seconds` : 'None (I close it)'}</option>`).join('')}</select></label>`;
+    controls = `<button class="btn primary big-btn" data-act="open">Song's over: open audience voting</button>${timerPick()}`;
   } else if (phase === 'voting') {
     controls = `<button class="btn danger big-btn" data-act="close">Close voting</button>
       ${live.endsAt ? '<span class="countdown big-count" data-countdown></span>' : ''}`;
   } else if (phase === 'closed') {
-    controls = `<button class="btn" data-act="open">Reopen voting</button>`;
+    controls = `<button class="btn" data-act="open">Reopen voting</button>${timerPick()}`;
   }
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
   const toPreshow = cur || onBreak() || inFinale() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : inFinale() ? 'End finale' : 'Clear stage'}</button>` : '';
@@ -507,6 +510,12 @@ $('tab-live').addEventListener('click', (e) => {
   }
 });
 $('tab-live').addEventListener('input', (e) => {
+  if (e.target.id === 'voteSeconds') {
+    const n = cleanVoteSecs(e.target.value);
+    if (n != null) { voteSeconds = n; localStorage.setItem('voice-vote-seconds', n); }
+    for (const el of document.querySelectorAll('[data-vote-timer]')) el.textContent = voteTimerText();
+    return;
+  }
   if (e.target.id !== 'breakMins') return;
   const n = cleanBreakMins(e.target.value);
   if (n) { breakMins = n; localStorage.setItem('voice-break-mins', n); }
@@ -514,6 +523,7 @@ $('tab-live').addEventListener('input', (e) => {
 });
 $('tab-live').addEventListener('keydown', (e) => {
   if (e.target.id === 'breakMins' && e.key === 'Enter') document.querySelector('[data-act="intermission"]')?.click();
+  if (e.target.id === 'voteSeconds' && e.key === 'Enter') { e.target.dispatchEvent(new Event('change', { bubbles: true })); document.querySelector('[data-act="open"]')?.click(); }
 });
 $('tab-live').addEventListener('change', (e) => {
   if (e.target.id === 'breakMins') {
@@ -524,8 +534,10 @@ $('tab-live').addEventListener('change', (e) => {
     return;
   }
   if (e.target.id !== 'voteSeconds') return;
-  voteSeconds = Number(e.target.value);
-  localStorage.setItem('voice-vote-seconds', voteSeconds);
+  const n = cleanVoteSecs(e.target.value);
+  if (n != null) { voteSeconds = n; localStorage.setItem('voice-vote-seconds', n); }
+  e.target.value = voteSeconds;
+  for (const el of document.querySelectorAll('[data-vote-timer]')) el.textContent = voteTimerText();
 });
 
 // ---------------------------------------------------------------- host: Results tab
