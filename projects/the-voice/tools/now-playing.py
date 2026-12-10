@@ -25,8 +25,23 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 PORT = 47613
-# Only these pages may use the helper (so another website can't pause your music)
-ALLOWED = ('https://bradyb2005.github.io', 'http://127.0.0.1', 'http://localhost')
+# Only these pages may use the helper (so another website can't pause your music): (scheme, host), any port
+ALLOWED = {('https', 'bradyb2005.github.io'), ('http', '127.0.0.1'), ('http', 'localhost')}
+
+
+def allowed_origin(origin):
+    """The page's origin rebuilt from the allowlist if it's one of ours, else None.
+    The host must match exactly, so a look-alike such as https://bradyb2005.github.io.example.com is refused."""
+    try:
+        u = urlparse(origin)
+        port = u.port
+    except ValueError:
+        return None
+    key = (u.scheme, (u.hostname or '').lower())
+    if key not in ALLOWED or u.path or u.query or u.username or u.password:
+        return None
+    scheme, host = next(k for k in ALLOWED if k == key)
+    return f'{scheme}://{host}' + (f':{int(port)}' if port else '')
 FAKE = '--fake' in sys.argv
 
 
@@ -201,12 +216,13 @@ music = FakeMusic() if FAKE else Music()
 class Handler(BaseHTTPRequestHandler):
     def origin_ok(self):
         o = self.headers.get('Origin', '')
-        return not o or o.startswith(ALLOWED)
+        return not o or allowed_origin(o) is not None
 
     def cors(self):
         o = self.headers.get('Origin', '')
-        if o and o.startswith(ALLOWED):
-            self.send_header('Access-Control-Allow-Origin', o)
+        ok = allowed_origin(o) if o else None
+        if ok:
+            self.send_header('Access-Control-Allow-Origin', ok)
             self.send_header('Vary', 'Origin')
         self.send_header('Access-Control-Allow-Private-Network', 'true')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')

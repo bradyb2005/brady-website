@@ -211,7 +211,7 @@ let device = { id: '', done: false };
 async function loadDevice() {
   const vals = [localStorage.getItem(DEVICE_KEY), cookieGet(DEVICE_KEY), await idb('readonly', (st) => st.get(DEVICE_KEY))].filter(Boolean);
   const id = vals.map((v) => String(v).split('|')[0]).find((v) => /^[a-z0-9]{16}$/.test(v));
-  device = { id: id || [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''),
+  device = { id: id || [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijklmnopqrstuvwxyz234567'[b & 31]).join(''),
     done: vals.some((v) => String(v).endsWith('|1')) || localStorage.getItem('feud-submitted') === '1' };
   await saveDevice();
 }
