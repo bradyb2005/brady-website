@@ -55,13 +55,15 @@
     </form>
   </section>
 
+  <!-- Singers who've sent their form: Voting / My details -->
+  <div id="singerTabs" class="tabs" role="tablist" hidden>
+    <button type="button" role="tab" data-stab="vote">Voting</button>
+    <button type="button" role="tab" data-stab="details">My details</button>
+  </div>
+
   <!-- Audience: voting -->
   <section id="audience" hidden>
     <div id="stage" class="card stage"></div>
-    <div id="singerCard" class="card singer-card" hidden>
-      <span>✓ Your sign-up details are in.</span>
-      <button class="btn sm" id="sEdit">See or change my details</button>
-    </div>
   </section>
 
   <!-- Singers: the sign-up form, the first time they sign in -->
@@ -106,6 +108,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=92"></script>
+<script type="module" src="voice.js?v=93"></script>
 </body>
 </html>

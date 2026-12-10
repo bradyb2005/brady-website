@@ -64,7 +64,11 @@ let voteSeconds = 60; // starts at 60 on every load; changes last until the page
 localStorage.removeItem('voice-vote-seconds');
 
 // ---------------------------------------------------------------- helpers
-function notice(html, kind = '') {
+let noticeTimer = 0;
+// ttl: hide the message again after this many milliseconds (for "saved" confirmations)
+function notice(html, kind = '', ttl = 0) {
+  clearTimeout(noticeTimer);
+  if (ttl && html) noticeTimer = setTimeout(() => notice(''), ttl);
   if (isQuotaError(html)) { html = esc(quotaMessage()); watchQuota(); }
   $('notice').hidden = !html;
   $('notice').className = 'notice ' + kind;
@@ -1949,7 +1953,7 @@ function renderSingerForm() {
       { req: true, hint: 'By submitting this form, you acknowledge that you have read the Competitor Information and Rules and agree to follow them. You also acknowledge that if we have further questions for you, you will respond promptly via email.' })}
     <div class="actions">
       <button class="btn primary big-btn" type="submit" id="sSubmit">${details ? 'Save changes' : 'Submit'}</button>
-      ${details || pv ? `<button class="btn ghost" type="button" id="sCancel">${pv ? 'Close preview' : 'Cancel'}</button>` : ''}
+      ${details || pv ? `<button class="btn ghost" type="button" id="sCancel">${pv ? 'Close preview' : 'Discard changes'}</button>` : ''}
     </div>`;
   syncSingerForm();
   drawMyPhotos();
@@ -2233,16 +2237,20 @@ $('sform').addEventListener('submit', async (e) => {
     });
     localStorage.removeItem(formKey());
     editingDetails = false; f._for = null;
-    notice(myDetails ? '✓ Your details are saved.' : "✓ Thanks! You're all signed up. Keep this page for the show: you'll vote on the other singers here.");
+    notice(myDetails ? '✓ Your details are saved.' : "✓ Thanks! You're all signed up. Keep this page for the show: you'll vote on the other singers here.", '', myDetails ? 4000 : 10000);
     scrollTo(0, 0);
   } catch (err) {
     notice(`Couldn't save your details: ${esc(err.code || err.message)}. Try again.`, 'err');
   }
   if ($('sSubmit')) $('sSubmit').disabled = false;
 });
-$('singerCard').addEventListener('click', (e) => {
-  if (!e.target.closest('#sEdit')) return;
-  editingDetails = true; $('sform')._for = null; render(); scrollTo(0, 0);
+// Singers' two tabs: Voting (the stage, like the audience) and My details (their sign-up form)
+$('singerTabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-stab]');
+  if (!b) return;
+  const want = b.dataset.stab === 'details';
+  if (want === editingDetails) return;
+  editingDetails = want; $('sform')._for = null; render(); scrollTo(0, 0);
 });
 
 
@@ -2797,7 +2805,11 @@ function render() {
   $('join').hidden = !(audienceRole && myJoin === null);
   $('audience').hidden = !((audienceRole && myJoin) || (singerRole && myDetails && !editingDetails));
   $('singerForm').hidden = !(formOpen || preview);
-  $('singerCard').hidden = !(singerRole && myDetails && !editingDetails);
+  $('singerTabs').hidden = !(singerRole && myDetails && !preview);
+  for (const b of $('singerTabs').querySelectorAll('button[data-stab]')) {
+    const on = (b.dataset.stab === 'details') === editingDetails;
+    b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
+  }
   if (preview) renderSingerForm();
   else if (isOwner()) renderHost();
   else if (isJudge()) renderJudge();
