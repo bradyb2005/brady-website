@@ -8,7 +8,7 @@
 //                                                                                          public read, host write
 //   voice/results         { revealed: {pid: {final, audienceAvg, audienceVotes, judges: [{name, score}]}} }
 //                         Scores the host has revealed. Written by the host's page.        public read, host write
-//   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid] }  venue code   host only
+//   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid], bannedInfo: {uid: {name, email}} }  venue code   host only
 //                         The code changes every minute while check-in is open (unless rotate is false); the previous
 //                         one keeps working for 30 more seconds so nobody gets caught mid-typing.
 //   voiceAudience/{uid}   { name, email, code, joinedAt }  checked-in audience members    self + host read
@@ -434,8 +434,12 @@ function renderAudience() {
   const body = `${list.length ? `<ul class="people">${list.map((a) => `<li>
         <span class="who-name"><b>${esc(a.name)}</b> <span class="muted small">${esc(a.email)}</span></span>
         <span class="muted small">${voteCount(a.id)} vote${voteCount(a.id) === 1 ? '' : 's'}</span>
-        <button class="btn sm ghost" data-remove="${a.id}" title="Their votes stop counting and they can't check in again">Remove</button>
-      </li>`).join('')}</ul>` : `<p class="hint">${audience.length ? 'Nobody matches.' : 'Nobody has checked in yet.'}</p>`}`;
+        <span class="row-actions">
+          <button class="btn sm ghost" data-remove="${a.id}" title="Checks them out. They can check in again with the venue code.">Remove</button>
+          <button class="btn sm ghost danger" data-block="${a.id}" title="Checks them out and stops them checking in again">Block</button>
+        </span>
+      </li>`).join('')}</ul>` : `<p class="hint">${audience.length ? 'Nobody matches.' : 'Nobody has checked in yet.'}</p>`}
+    ${blockedList()}`;
   if (!$('audTop')) {
     $('tab-audience').innerHTML = `<div id="audTop"></div><article class="card">
       <div class="filter"><input id="audSearch" placeholder="Search by name or email"></div><div id="audBody"></div></article>`;
@@ -444,16 +448,34 @@ function renderAudience() {
   setHtml($('audBody'), body);
 }
 
+// Blocked people, with a way to let them back in
+function blockedList() {
+  const ids = secret?.banned || [];
+  if (!ids.length) return '';
+  const info = secret?.bannedInfo || {};
+  return `<div class="blocked"><h4>Blocked (${ids.length})</h4><ul class="people">${ids.map((uid) => `<li>
+      <span class="who-name"><b>${esc(info[uid]?.name || 'Unknown')}</b> <span class="muted small">${esc(info[uid]?.email || '')}</span></span>
+      <button class="btn sm ghost" data-unblock="${esc(uid)}">Unblock</button></li>`).join('')}</ul></div>`;
+}
 $('tab-audience').addEventListener('click', async (e) => {
   if (e.target.id === 'newCode') rotateCode(true);
-  const uid = e.target.dataset?.remove;
-  if (uid) {
-    const a = audience.find((x) => x.id === uid);
-    if (!confirm(`Remove ${a?.name || 'this person'}? Their votes stop counting and they can't check in again.`)) return;
+  const { remove, block, unblock } = e.target.dataset || {};
+  const uid = remove || block;
+  const a = uid && audience.find((x) => x.id === uid);
+  if (remove) {
+    if (!confirm(`Remove ${a?.name || 'this person'}? They're checked out and their votes stop counting. They can check in again with the venue code, and their votes count again if they do.`)) return;
+    try { await fs.deleteDoc(fs.doc(db, 'voiceAudience', uid)); } catch (err) { fail("Couldn't remove them")(err); }
+  } else if (block) {
+    if (!confirm(`Block ${a?.name || 'this person'}? They're checked out, their votes stop counting, and they can't check in again (you can unblock them below).`)) return;
     try {
-      await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: fs.arrayUnion(uid) }, { merge: true });
+      await fs.setDoc(fs.doc(db, 'voice', 'secret'),
+        { banned: fs.arrayUnion(uid), bannedInfo: { [uid]: { name: a?.name || '', email: a?.email || '' } } }, { merge: true });
       await fs.deleteDoc(fs.doc(db, 'voiceAudience', uid));
-    } catch (err) { fail("Couldn't remove them")(err); }
+    } catch (err) { fail("Couldn't block them")(err); }
+  } else if (unblock) {
+    try {
+      await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { banned: fs.arrayRemove(unblock), [`bannedInfo.${unblock}`]: fs.deleteField() });
+    } catch (err) { fail("Couldn't unblock them")(err); }
   }
 });
 $('tab-audience').addEventListener('change', (e) => {
@@ -638,7 +660,7 @@ async function resetAll() {
     }
     await fs.setDoc(fs.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', opened: [], endsAt: null });
     await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: {} });
-    if (alsoAud) await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: [] }, { merge: true });
+    if (alsoAud) await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: [], bannedInfo: {} }, { merge: true });
     setupStatus = '✓ Reset done';
   } catch (err) { setupStatus = `Reset failed partway: ${err.code || err.message}`; }
   renderSetup();
@@ -996,7 +1018,7 @@ function renderScreen() {
       ${upNext ? `<div class="break-next"><span class="k">Up next</span>${avatar(upNext.id, upNext.name, 'next-pic')}<b>${esc(upNext.name)}</b></div>` : ''}
     </div>`;
   } else if (!cur) {
-    main = `<div class="screen-center"><p class="presents">SUO Karaoke Club presents</p><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
+    main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
   } else if (phase === 'closed' && rev) {
@@ -1009,7 +1031,7 @@ function renderScreen() {
   }
   const slide = cur && !(phase === 'closed' && rev);
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
-  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}">${slide ? '' : '<header class="screen-top"><span class="brandmark caps">The Voice <b>UBCO</b> 2027</span></header>'}
+  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}">${slide ? '' : '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>'}
     <main>${main}</main>${join}</div>`);
   tick();
 }

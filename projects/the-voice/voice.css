@@ -244,6 +244,13 @@ body.screen-mode { overflow: hidden; }
 .screen-inner { height: 100%; display: flex; flex-direction: column; padding: 3vh 4vw; position: relative; }
 .screen-top { font-size: 2.4vh; color: var(--muted); }
 .brandmark b { color: var(--red); }
+.brandmark-logo { height: 8vh; width: auto; display: block; margin: -1vh 0 0 -1vh; }
+.screen-center h1.screen-logo { margin: 0 auto; line-height: 0; }
+.screen-logo img { height: 31vh; width: auto; }
+/* The logo PNG carries its own glow, so pull it in to line up its lettering */
+.presents.presents-logo { display: flex; align-items: center; justify-content: center; gap: 1.6vh; margin: 0; }
+.presents-logo img { height: 7.5vh; width: auto; margin: -1.4vh; }
+.presents-logo span { font-size: 2vh; }
 .screen main { flex: 1; display: grid; place-items: center; min-height: 0; }
 .screen-center { text-align: center; }
 .screen-center h1 { font-size: 12vh; margin: 1vh 0; }
@@ -410,3 +417,8 @@ body.screen-mode { overflow: hidden; }
 .sound-note { position: absolute; left: 2vw; bottom: 2.5vh; z-index: 5; font: inherit; font-size: 14px; color: var(--muted);
   background: rgba(0, 0, 0, .5); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .stage .up-next .avatar { display: inline-grid; margin: 0; }
+
+/* ---------- audience: remove / block */
+.row-actions { display: inline-flex; gap: 6px; }
+.blocked { margin-top: 18px; }
+.blocked h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
