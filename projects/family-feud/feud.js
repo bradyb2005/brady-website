@@ -378,12 +378,11 @@ function renderResults() {
 }
 
 // ---- export a game file for famf.app (Load Game → upload game)
-// Points are each answer's share of the people whose answer to that question was counted, out of 100, like the TV show.
+// Points are how many people gave each answer, the same numbers as the Results board.
 function feudGame(list) {
   const top = (q) => {
     const { counts } = tally(q.id, list);
-    const total = counts.reduce((s, [, n]) => s + n, 0);
-    return counts.filter(([, n]) => n > 0).slice(0, topFor(q.id)).map(([a, n]) => [a, Math.max(1, Math.round((n / total) * 100))]);
+    return counts.filter(([, n]) => n > 0).slice(0, topFor(q.id));
   };
   const qs = questions().map((q) => ({ q, answers: top(q) })).filter((x) => x.answers.length);
   return {
@@ -398,7 +397,7 @@ function exportCard(list) {
   const game = feudGame(list);
   return `<article class="card export">
     <h3>Download for famf.app</h3>
-    <p class="hint">Makes a game file from ${resultsFilter ? `the answers from ${esc(GROUPS[resultsFilter].toLowerCase())}` : 'everyone\'s answers'}. In famf.app, use <b>upload game</b> next to Load Game. Points are each answer's share of the people who gave a counted answer, out of 100.</p>
+    <p class="hint">Makes a game file from ${resultsFilter ? `the answers from ${esc(GROUPS[resultsFilter].toLowerCase())}` : 'everyone\'s answers'}. In famf.app, use <b>upload game</b> next to Load Game. Points are how many people gave each answer, the same numbers as above.</p>
     <table class="export-table">
       <thead><tr><th colspan="2">Question</th>
         <th>Top answers <select id="exportAll" aria-label="Set every question's number of answers"><option value="">Set all…</option>${[4, 5, 6, 7, 8].map((n) => `<option>${n}</option>`).join('')}</select></th>
