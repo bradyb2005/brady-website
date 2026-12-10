@@ -377,7 +377,10 @@ function startConfetti() {
 // The Music app on the big screen's Mac: what's playing, and smooth fades
 function musicRow() {
   const m = musicStatus();
-  if (!m?.helper || !m.title) return '';
+  const note = (t) => `<div class="music-row"><span class="np-mini muted">♪ ${t}</span></div>`;
+  if (!m) return note('Music: open the big screen on the Mac to connect.');
+  if (!m.helper) return note("Music: the helper isn't running on the big-screen Mac. See Setup → Music on the big screen.");
+  if (!m.title) return note('Music: connected. Nothing playing in the Music app.');
   return m.playing
     ? `<div class="music-row"><span class="np-mini">♪ <b>${esc(m.title)}</b>${m.artist ? ` · ${esc(m.artist)}` : ''}</span>
       <button class="btn" data-act="music-out"${m.fading ? ' disabled' : ''}>${m.fading ? 'Fading out…' : 'Fade out music'}</button></div>`
@@ -717,7 +720,7 @@ function renderSetup() {
       <h3>Music on the big screen</h3>
       <p class="hint">Plays from the Music app on the Mac that runs the big screen. While a song is playing, the screen shows a "Now playing" card, and the Live tab gets a <b>Fade out music</b> button. Before the show, open Terminal on that Mac and paste:</p>
       <pre class="cmd"><code>cd ~/Downloads && curl -fsSLO ${esc(`${location.origin}${location.pathname}`)}tools/now-playing.py && python3 now-playing.py</code></pre>
-      <p class="hint">Leave that window open during the show. The first time, macOS asks to let Terminal control Music (click OK), and the browser may ask to allow access to your local network (allow it).</p>
+      <p class="hint">Leave that window open during the show. The first time, macOS asks to let Terminal control Music (click OK), and the browser may ask to allow access to your local network or apps on this device (allow it). In Brave, if it never asks: click the lion icon in the address bar on the big screen and turn Shields off for this site, then reload.</p>
       <p class="music-status">${(() => { const m = musicStatus(); return !m ? 'Status: open the big screen on that Mac to check.' : m.helper ? `Status: ✓ connected${m.playing ? `, playing “${esc(m.title)}”` : ''}` : "Status: the big screen is open, but the helper isn't running."; })()}</p>
     </article>
     <div class="actions sticky-save">
