@@ -6,7 +6,7 @@
 //   voice/live            { current: pid|null, phase: preshow|performing|voting|closed|intermission, opened: [pid], endsAt,
 //                           resumeAt (when an intermission should end), soundAt (bumped to play the intermission sound) }
 //                                                                                          public read, host write
-//   voice/results         { revealed: {pid: {final, audienceAvg, audienceVotes, judges: [{name, score}]}} }
+//   voice/results         { revealed: {pid: {audienceAvg, audienceVotes, judges: [{name, score}]}} }
 //                         Scores the host has revealed. Written by the host's page.        public read, host write
 //   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid], bannedInfo: {uid: {name, email}} }  venue code   host only
 //                         The code changes every minute while check-in is open (unless rotate is false); the previous
@@ -209,9 +209,10 @@ function scoreFor(pid) {
   return { pid, audienceAvg, audienceVotes: vs.length, judges: js, final, complete };
 }
 
+// Totals are never shown during the show, so they are never published either (anyone can read voice/results)
 function publicResult(s) {
   return {
-    final: r2(s.final), audienceAvg: r2(s.audienceAvg), audienceVotes: s.audienceVotes, complete: s.complete,
+    audienceAvg: r2(s.audienceAvg), audienceVotes: s.audienceVotes, complete: s.complete,
     judges: s.judges.map((j) => ({ id: j.id || '', name: j.name, score: j.score })),
   };
 }
@@ -225,7 +226,7 @@ function syncRevealed() {
   for (const pid of Object.keys(revealed)) if (perfById(pid)) next[pid] = publicResult(scoreFor(pid));
   if (JSON.stringify(next) === JSON.stringify(revealed)) return;
   clearTimeout(publishTimer);
-  publishTimer = setTimeout(() => fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: next }, { merge: true })
+  publishTimer = setTimeout(() => fs.updateDoc(fs.doc(db, 'voice', 'results'), { revealed: next }) // replaces the map, so nothing old (like a total) lingers
     .catch(fail("Couldn't update revealed scores")), 800);
 }
 
@@ -905,9 +906,9 @@ function renderAudienceStage() {
 
 }
 
+// What the room sees: each judge's score and the audience's average. Never the total: that stays with the host until after the show.
 function resultCard(r) {
   return `<div class="reveal-card">
-    <div class="final"><span class="k">Final score</span><span class="v">${fmt(r.final)}</span></div>
     <div class="chips">${(r.judges || []).map((j) => `<span class="chip">${avatar(j.id, j.name, 'chip-pic')}<em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
       <span class="chip aud"><span class="avatar chip-pic initials aud-pic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.4"/><circle cx="16.5" cy="8.5" r="2.9"/><path d="M1.5 20c0-4 3-6.3 6.5-6.3s6.5 2.3 6.5 6.3z"/><path d="M15.6 20c0-2.6-.8-4.6-2.3-5.8.9-.5 2-.8 3.2-.8 3 0 5.5 2 5.5 5.6v1z"/></svg></span><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
   </div>`;

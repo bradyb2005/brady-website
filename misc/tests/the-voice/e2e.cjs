@@ -188,14 +188,20 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check(finalTxt === '7.70', `final score = ${finalTxt} (expected 7.70)`);
   check((await host.textContent('#liveStats')).includes('7.50'), 'audience average 7.50 (removed person excluded)');
   await host.click('button[data-act=reveal]'); await sleep(1800);
-  check((await fan1.textContent('#stage')).includes('7.70'), 'audience sees revealed score');
+  const revTxt = await fan1.textContent('#stage');
+  check(revTxt.includes('7.50') && /Maya\s*8/.test(revTxt), 'audience sees the judges\' scores and the audience average');
+  check(!revTxt.includes('7.70') && !/final/i.test(revTxt), 'audience never sees the total');
+  const scrTxt = await screen.textContent('#screen');
+  check(!scrTxt.includes('7.70') && !/final/i.test(scrTxt), 'big screen never shows the total');
+  const pub = await (await fetch('http://127.0.0.1:8080/v1/projects/demo-voice/databases/(default)/documents/voice/results', { headers: { Authorization: 'Bearer owner' } })).text();
+  check(!pub.includes('final'), 'total is not published to the public results');
   await fan1.screenshot({ path: `${OUT}/10-fan-revealed.png` });
   await screen.screenshot({ path: `${OUT}/11-screen-revealed.png` });
   check(!!(await screen.$('.chip img.avatar')), 'revealed score shows the judge photo');
   // Judge changes later -> revealed score updates
   await j1.click('.pick[data-v="10"]', { force: true }); await sleep(3000);
   const fanTxt = await fan1.textContent('#stage');
-  check(fanTxt.includes('8.10'), 'judge changed score later, revealed score updated to 8.10');
+  check(/Maya\s*10/.test(fanTxt) && !fanTxt.includes('8.10'), 'judge changed score later, revealed judge score updated to 10');
 
   // Second singer with a timer
   await host.click('button[data-act=start]'); await sleep(1000);
