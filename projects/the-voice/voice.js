@@ -60,6 +60,23 @@ function setHtml(el, html) {
   el.innerHTML = html;
   if (keep) document.getElementById(keep)?.focus();
 }
+// Smooth changes between phases. When the scene key changes (a new singer, voting opening, the score going up,
+// the intermission...), the browser fades from the old view to the new one. If the same singer stays on stage
+// their photo and name glide into place. Small updates (vote counts, timers) never animate.
+// Browsers without view transitions just swap, and so does anyone who asked their device for reduced motion.
+const canAnimate = typeof document.startViewTransition === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let sceneTurn = 0;
+function setScene(el, html, scene, after) {
+  const prev = el._scene;
+  el._scene = scene;
+  const run = () => { setHtml(el, html); after?.(); };
+  if (!canAnimate || prev === undefined || prev === scene || document.hidden) return run();
+  const kind = prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
+  const root = document.documentElement, turn = ++sceneTurn;
+  root.classList.remove('vt-phase', 'vt-swap');
+  root.classList.add(kind);
+  document.startViewTransition(run).finished.finally(() => { if (turn === sceneTurn) root.classList.remove(kind); });
+}
 const performers = () => config.performers || [];
 const judges = () => config.judges || [];
 // Judges saved before photos existed have no id. Give them one that never changes (from their email),
@@ -270,7 +287,7 @@ function renderLive() {
       <label class="break-len"><input id="breakMins" type="number" inputmode="numeric" min="1" max="90" step="1" value="${breakMins}" aria-label="Intermission length in minutes"> min</label>
       <span class="break-ends" data-break-ends>${breakEndsText()}</span></span>`;
 
-  setHtml($('liveNow'), `<article class="card now">
+  setScene($('liveNow'), `<article class="card now">
       <div class="now-head">
         <span class="phase phase-${phase}">${cur || onBreak() ? PHASE_LABEL[phase] : 'Stage empty'}</span>
       </div>
@@ -278,7 +295,7 @@ function renderLive() {
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
       <div class="actions sub-actions">${nextBtn}${breakBtn}${toPreshow}</div>
-    </article>`);
+    </article>`, `${onBreak() ? 'break' : cur?.id || 'empty'}|${phase}`);
 
   // Live numbers for whoever's on stage
   if (cur) {
@@ -884,8 +901,7 @@ function renderAudienceStage() {
       <p class="muted">${mine ? `You gave <b>${mine}</b>.` : "You didn't vote for this one."} ${rev ? '' : 'Watch the big screen for the score.'}</p>
       ${rev ? resultCard(rev) : ''}`;
   }
-  setHtml($('stage'), html);
-  tick();
+  setScene($('stage'), html, `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}|${rev ? 'rev' : ''}`, tick);
 
 }
 
@@ -1008,10 +1024,10 @@ function singerSlide(cur, phase) {
 function renderScreen() {
   const el = $('screen');
   if (!isOwner()) {
-    setHtml(el, `<div class="screen-inner preshow-mode"><main><div class="screen-center signin">
+    setScene(el, `<div class="screen-inner preshow-mode"><main><div class="screen-center signin">
       <h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
       <p class="lede">The big screen needs the host account.</p>
-      ${user ? `<p class="muted">Signed in as ${esc(user.email)}.</p>` : '<button class="btn primary big-btn" id="screenSignIn">Host sign in</button>'}</div></main></div>`);
+      ${user ? `<p class="muted">Signed in as ${esc(user.email)}.</p>` : '<button class="btn primary big-btn" id="screenSignIn">Host sign in</button>'}</div></main></div>`, 'signin|');
     return;
   }
   const cur = perfById(live.current);
@@ -1047,10 +1063,8 @@ function renderScreen() {
   const slide = cur && !(phase === 'closed' && rev);
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
   const preshow = !cur && !onBreak();
-  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
-    <main>${main}</main>${join}</div>`);
-  fitSlide();
-  tick();
+  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
+    <main>${main}</main>${join}</div>`, `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}|${rev ? 'rev' : ''}`, () => { fitSlide(); tick(); });
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
 

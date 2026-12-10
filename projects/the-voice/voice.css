@@ -456,3 +456,28 @@ body.screen-mode { overflow: hidden; }
 .wrap { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
 .wrap > footer { margin-top: auto; }
+
+/* ---------- smooth changes between phases (see setScene in voice.js) */
+/* The parts that change get their own layer; everything else (background, corner QR) stays still */
+#screen main { view-transition-name: screen-main; }
+#stage { view-transition-name: stage; }
+#liveNow { view-transition-name: host-now; }
+/* Same singer, new phase: their photo, name and number glide to where they go next (slide <-> score) */
+.vt-phase #screen .slide-photo, .vt-phase #screen .avatar.reveal-pic { view-transition-name: singer-pic; }
+.vt-phase #screen .slide-name { view-transition-name: singer-name; }
+.vt-phase #screen .slide-num { view-transition-name: singer-num; }
+.vt-phase #screen .slide-foot { view-transition-name: slide-foot; }
+::view-transition-group(*) { animation-duration: .7s; animation-timing-function: cubic-bezier(.22, .8, .24, 1); }
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: .5s; }
+/* Something new on stage: the old view drifts back and fades, the new one comes forward */
+.vt-swap::view-transition-old(screen-main) { animation: vt-out .5s cubic-bezier(.4, 0, 1, 1) both; }
+.vt-swap::view-transition-new(screen-main) { animation: vt-in .8s .25s cubic-bezier(.22, .8, .24, 1) both; }
+.vt-swap::view-transition-old(stage), .vt-phase::view-transition-old(stage) { animation: vt-out .25s ease-in both; }
+.vt-swap::view-transition-new(stage), .vt-phase::view-transition-new(stage) { animation: vt-in .45s .1s cubic-bezier(.22, .8, .24, 1) both; }
+::view-transition-old(host-now) { animation-duration: .2s; }
+::view-transition-new(host-now) { animation-duration: .3s; }
+::view-transition-group(host-now), ::view-transition-group(stage) { animation-duration: .4s; }
+@keyframes vt-out { to { opacity: 0; transform: scale(.96); filter: blur(8px); } }
+@keyframes vt-in { from { opacity: 0; transform: scale(1.04); filter: blur(8px); } }
+/* Stretching old and new views to the same box keeps them from distorting when the layer changes size */
+::view-transition-old(screen-main), ::view-transition-new(screen-main) { height: 100%; object-fit: cover; }
