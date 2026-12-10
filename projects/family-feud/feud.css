@@ -120,6 +120,9 @@ select { width: auto; font-size: 13px; padding: 5px 8px; border-radius: 8px; }
 .approved .rename:hover { border-color: var(--line); }
 .approved .rename:focus { border-color: var(--line); background: rgba(255, 255, 255, .05); outline: none; }
 .approved .n { text-align: right; }
+/* Review counts: bold, and bigger the larger the answer's share of the votes */
+#tab-review .approved .n { --share: 0; color: var(--text); font-weight: 800; line-height: 1; min-width: 36px;
+  font-size: clamp(14px, calc(12px + 48px * sqrt(var(--share))), 36px); }
 
 .filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 14px; }
 .qedit li { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 12px; }

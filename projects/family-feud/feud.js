@@ -319,6 +319,7 @@ function renderReview() {
     const pend = groups(q.id).filter((g) => canonicalFor(q.id, g.key) === undefined);
     totalPending += pend.length;
     const { counts } = tally(q.id);
+    const total = counts.reduce((t, [, n]) => t + n, 0); // counted answers to this question, for each count's size
     // Same as… lists the most popular answers first
     const n = new Map(counts);
     const options = [...approvedFor(q.id)].sort((x, y) => (n.get(y) || 0) - (n.get(x) || 0))
@@ -335,9 +336,9 @@ function renderReview() {
           <button class="btn sm ghost" data-act="reject" title="Don't count it or suggest it">Reject</button>
         </li>`).join('')}</ul>` : '<p class="sub ok">✓ Nothing new to check</p>'}
       ${counts.length ? `<p class="sub">Approved (shown as suggestions)</p>
-      <ul class="approved">${counts.map(([a, n]) => `
-        <li data-q="${esc(q.id)}" data-a="${esc(a)}"><input class="rename" value="${esc(a)}" maxlength="80" aria-label="Name shown for this answer (edit to rename it)" title="Click to rename"><span class="n">${n}</span>
-          <button class="btn sm ghost" data-act="unapprove" title="Remove from suggestions; its answers go back to review">Remove</button></li>`).join('')}</ul>` : ''}
+      <ul class="approved">${counts.map(([a, n]) => { const share = total ? n / total : 0; return `
+        <li data-q="${esc(q.id)}" data-a="${esc(a)}"><input class="rename" value="${esc(a)}" maxlength="80" aria-label="Name shown for this answer (edit to rename it)" title="Click to rename"><span class="n" style="--share:${share.toFixed(3)}" title="${Math.round(share * 100)}% of answers">${n}</span>
+          <button class="btn sm ghost" data-act="unapprove" title="Remove from suggestions; its answers go back to review">Remove</button></li>`; }).join('')}</ul>` : ''}
     </article>`;
   }).join('');
   $('pendingCount').textContent = totalPending || '';
