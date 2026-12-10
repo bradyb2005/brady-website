@@ -94,6 +94,29 @@ await t('owner cannot write a real judge score', assertFails(setDoc(doc(owner, '
 await t('owner cannot check in a real person', assertFails(setDoc(doc(owner, 'voiceAudience/aud9'), { name: 'X', email: 'x@example.com', code: 'TEST', joinedAt: serverTimestamp() })));
 await t('audience cannot write a test vote', assertFails(setDoc(doc(aud, 'voiceVotes/p1_test-f01'), { pid: 'p1', uid: 'test-f01', score: 7, at: serverTimestamp() })));
 await t('audience cannot add a test check-in', assertFails(setDoc(doc(aud, 'voiceAudience/test-f02'), { name: 'X', email: 'aud1@example.com', code: 'TEST', joinedAt: serverTimestamp() })));
+
+// Extra hosts: the owner lists them in voice/hosts; they can run the show but not change who the hosts are
+const host = as('h1', 'Host1@Example.com'), notHost = as('h2', 'h2@example.com');
+await t('nobody but hosts reads hosts (none yet)', assertFails(getDoc(doc(aud, 'voice/hosts'))));
+await t('a non-host cannot add themselves', assertFails(setDoc(doc(notHost, 'voice/hosts'), { emails: ['h2@example.com'] })));
+await t('before being added, h1 cannot read the code', assertFails(getDoc(doc(host, 'voice/secret'))));
+await t('owner adds a host', assertSucceeds(setDoc(doc(owner, 'voice/hosts'), { emails: ['host1@example.com'] })));
+await t('host reads the host list', assertSucceeds(getDoc(doc(host, 'voice/hosts'))));
+await t('audience cannot read the host list', assertFails(getDoc(doc(aud, 'voice/hosts'))));
+await t('anon cannot read the host list', assertFails(getDoc(doc(anon, 'voice/hosts'))));
+await t('host reads the code', assertSucceeds(getDoc(doc(host, 'voice/secret'))));
+await t('host writes live', assertSucceeds(setDoc(doc(host, 'voice/live'), { current: null, phase: 'prizes' }, { merge: true })));
+await t('host writes config', assertSucceeds(setDoc(doc(host, 'voice/config'), { prizeTitle: 'Prize pool:' }, { merge: true })));
+await t('host lists all votes', assertSucceeds(getDocs(collection(host, 'voiceVotes'))));
+await t('host adds a test vote', assertSucceeds(setDoc(doc(host, 'voiceVotes/p1_test-f09'), { pid: 'p1', uid: 'test-f09', score: 5, at: serverTimestamp() })));
+await t('host uploads a photo', assertSucceeds(setDoc(doc(host, 'voicePhotos/prize1'), { data: 'data:image/jpeg;base64,AA', updatedAt: serverTimestamp() })));
+await t('host cannot change the host list', assertFails(setDoc(doc(host, 'voice/hosts'), { emails: ['host1@example.com', 'h2@example.com'] })));
+await t('non-host still cannot read the code', assertFails(getDoc(doc(notHost, 'voice/secret'))));
+await t('host cannot check in as audience', assertFails(setDoc(doc(host, 'voiceAudience/h1'), { name: 'H', email: 'host1@example.com', code: 'K7Q2', joinedAt: serverTimestamp() })));
+const unverHost = env.authenticatedContext('h3', { email: 'host1@example.com', email_verified: false }).firestore();
+await t('unverified email is not a host', assertFails(getDoc(doc(unverHost, 'voice/secret'))));
+await t('owner removes the host', assertSucceeds(setDoc(doc(owner, 'voice/hosts'), { emails: [] })));
+await t('removed host loses access', assertFails(getDoc(doc(host, 'voice/secret'))));
 console.log(`${pass} passed, ${failN} failed`);
 await env.cleanup();
 process.exit(failN ? 1 : 0);
