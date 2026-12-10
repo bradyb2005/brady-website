@@ -815,24 +815,28 @@ $('tab-setup').addEventListener('click', (e) => {
   if (confirm(`Remove ${em} as a host?`)) setHosts((hostEmails || []).filter((x) => x !== em), `✓ ${em} is no longer a host`);
 });
 
-// ---- performers: drag the grip to change the running order (mouse or touch), or focus it and use the arrow keys
+// ---- performers and judges: drag the grip to change the order (mouse or touch), or focus it and use the arrow keys
 const GRIP = '<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true">' + [3, 9].flatMap((x) => [3, 9, 15].map((y) => `<circle cx="${x}" cy="${y}" r="1.6"/>`)).join('') + '</svg>';
 const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
 let dragRow = null; // set while a row is being dragged, so redraws wait
-function movePerformer(from, to) {
-  if (from === to || to < 0 || to >= draft.performers.length) return;
-  const [p] = draft.performers.splice(from, 1);
-  draft.performers.splice(to, 0, p);
+const DRAG_TAB = { performers: 'tab-singers', judges: 'tab-judges' };
+function moveRow(kind, from, to) {
+  const arr = draft[kind];
+  if (from === to || to < 0 || to >= arr.length) return;
+  const [p] = arr.splice(from, 1);
+  arr.splice(to, 0, p);
   draftDirty = true; setupStatus = '';
   redrawSetup();
-  $('tab-singers').querySelector(`[data-drag="${to}"]`)?.focus();
+  $(DRAG_TAB[kind]).querySelector(`[data-drag="${to}"]`)?.focus();
 }
-function renumberRows(list) { [...list.children].forEach((li, k) => { const n = li.querySelector('.order-num'); if (n) n.textContent = k + 1; }); }
+// Only the draggable rows (the judges list ends with the fixed Audience row)
+const dragRows = (list) => [...list.children].filter((r) => r.hasAttribute('data-row'));
+function renumberRows(list) { dragRows(list).forEach((li, k) => { const n = li.querySelector('.order-num'); if (n) n.textContent = k + 1; }); }
 function startRowDrag(e, handle) {
-  const li = handle.closest('li'), list = li.parentElement;
-  const from = [...list.children].indexOf(li);
+  const li = handle.closest('li'), list = li.parentElement, kind = handle.dataset.kind || 'performers';
+  const rows = dragRows(list);
+  const from = rows.indexOf(li);
   const startY = e.clientY;
-  const rows = [...list.children];
   const rects = rows.map((r) => r.getBoundingClientRect());
   let to = from;
   dragRow = li;
@@ -860,25 +864,27 @@ function startRowDrag(e, handle) {
     rows.forEach((r) => { r.style.transform = ''; });
     li.classList.remove('dragging');
     dragRow = null;
-    if (to !== from) movePerformer(from, to); else renumberRows(list);
+    if (to !== from) moveRow(kind, from, to); else renumberRows(list);
   };
   handle.addEventListener('pointermove', move);
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
 }
-$('tab-singers').addEventListener('pointerdown', (e) => {
-  const h = e.target.closest('[data-drag]');
-  if (!h || e.button !== 0) return;
-  e.preventDefault();
-  startRowDrag(e, h);
-});
-$('tab-singers').addEventListener('keydown', (e) => {
-  const h = e.target.closest('[data-drag]');
-  if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-  e.preventDefault();
-  const i = Number(h.dataset.drag);
-  movePerformer(i, i + (e.key === 'ArrowUp' ? -1 : 1));
-});
+for (const tab of Object.values(DRAG_TAB)) {
+  $(tab).addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('[data-drag]');
+    if (!h || e.button !== 0) return;
+    e.preventDefault();
+    startRowDrag(e, h);
+  });
+  $(tab).addEventListener('keydown', (e) => {
+    const h = e.target.closest('[data-drag]');
+    if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const i = Number(h.dataset.drag);
+    moveRow(h.dataset.kind || 'performers', i, i + (e.key === 'ArrowUp' ? -1 : 1));
+  });
+}
 
 function flagButton(p, i) {
   const f = performerFlag(p);
@@ -899,7 +905,7 @@ function renderSetup() {
       <h3>Performers <span class="muted small">in running order</span></h3>
       <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.</p>
       <ol class="edit-list perf-list">${draft.performers.map((p, i) => `<li data-row="${i}">
-        <button class="drag-handle" data-drag="${i}" title="Drag to reorder (or use the arrow keys)" aria-label="Move ${esc(p.name || 'performer')}: drag, or press the up and down arrow keys">${GRIP}</button>
+        <button class="drag-handle" data-drag="${i}" data-kind="performers" title="Drag to reorder (or use the arrow keys)" aria-label="Move ${esc(p.name || 'performer')}: drag, or press the up and down arrow keys">${GRIP}</button>
         <span class="order-num" aria-hidden="true">${i + 1}</span>
         <span class="photo-slot"><button class="photo-btn" data-photo="${p.id}" title="${photo(p.id) ? 'Change photo' : 'Add a photo'}">${photo(p.id) ? `<img src="${photo(p.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(p.id) ? `<button class="photo-del" data-photo-del="${p.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="performers" data-i="${i}" data-f="name" value="${esc(p.name)}" placeholder="Singer's name" maxlength="60">
@@ -916,7 +922,9 @@ function renderSetup() {
     <article class="card">
       <h3>Judges and weights</h3>
       <p class="hint">Judges sign in with Google using the email you put here. Weight is how much each one counts. The audience's average counts as one more judge. Title and logo are for the "Introducing your judges" slides.</p>
-      <ol class="edit-list judges">${draft.judges.map((j, i) => `<li>
+      <ol class="edit-list judges perf-list">${draft.judges.map((j, i) => `<li data-row="${i}">
+        <button class="drag-handle" data-drag="${i}" data-kind="judges" title="Drag to reorder (or use the arrow keys). This is the order they're introduced in." aria-label="Move ${esc(j.name || 'judge')}: drag, or press the up and down arrow keys">${GRIP}</button>
+        <span class="order-num" aria-hidden="true">${i + 1}</span>
         <span class="photo-slot"><button class="photo-btn" data-photo="${j.id}" title="${photo(j.id) ? 'Change photo' : 'Add a photo'}">${photo(j.id) ? `<img src="${photo(j.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(j.id) ? `<button class="photo-del" data-photo-del="${j.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="judges" data-i="${i}" data-f="name" value="${esc(j.name)}" placeholder="Name" maxlength="40">
         <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120">
@@ -924,7 +932,7 @@ function renderSetup() {
         <span class="photo-slot"><button class="photo-btn logo jlogo" data-photo="${j.id}-logo" title="${photo(`${j.id}-logo`) ? 'Change logo' : 'Add a logo shown next to their name when they are introduced (optional)'}">${photo(`${j.id}-logo`) ? `<img src="${photo(`${j.id}-logo`)}" alt="">` : '<span>+ Logo</span>'}</button>${photo(`${j.id}-logo`) ? `<button class="photo-del" data-photo-del="${j.id}-logo" title="Remove logo" aria-label="Remove logo">✕</button>` : ''}</span>
         <label class="w">Weight <input data-k="judges" data-i="${i}" data-f="weight" value="${esc(j.weight)}" type="number" min="0" step="0.5"></label>
         <span class="pct">${pct(j.weight)}</span>
-        <button class="btn sm ghost" data-del="judges" data-i="${i}" title="Remove">✕</button>
+        <button class="btn sm ghost trash" data-del="judges" data-i="${i}" title="Delete" aria-label="Delete ${esc(j.name || 'judge')}">${TRASH}</button>
       </li>`).join('')}
       <li class="aud-row"><span class="who-name"><b>Audience</b> <span class="muted small">average of every vote</span></span>
         <label class="w">Weight <input data-k="audienceWeight" value="${esc(draft.audienceWeight)}" type="number" min="0" step="0.5"></label>
