@@ -405,6 +405,17 @@ function startConfetti() {
   requestAnimationFrame(frame);
 }
 
+// The Music app on the big screen's Mac: what's playing, and smooth fades
+function musicRow() {
+  const m = musicStatus();
+  if (!m?.helper || !m.title) return '';
+  return m.playing
+    ? `<div class="music-row"><span class="np-mini">♪ <b>${esc(m.title)}</b>${m.artist ? ` · ${esc(m.artist)}` : ''}</span>
+      <button class="btn" data-act="music-out"${m.fading ? ' disabled' : ''}>${m.fading ? 'Fading out…' : 'Fade out music'}</button></div>`
+    : `<div class="music-row"><span class="np-mini muted">♪ Paused: ${esc(m.title)}</span>
+      <button class="btn" data-act="music-in">Fade music in</button></div>`;
+}
+
 // ---------------------------------------------------------------- host: Live tab
 function renderLive() {
   const el = $('tab-live');
@@ -450,12 +461,13 @@ function renderLive() {
 
   setScene($('liveNow'), `<article class="card now">
       <div class="now-head">
-        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() ? PHASE_LABEL[phase] : 'Stage empty'}</span>
+        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
       </div>
       <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
       <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
+      ${musicRow()}
     </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : cur?.id || 'empty'}|${phase}`);
 
   // Live numbers for whoever's on stage
@@ -507,6 +519,7 @@ $('tab-live').addEventListener('click', (e) => {
   else if (act === 'close') closeVoting();
   else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'finale') startFinale();
+  else if (act === 'music-out' || act === 'music-in') setLive({ musicCmd: { cmd: act === 'music-out' ? 'fade-out' : 'fade-in', seconds: FADE_SECONDS, at: fs.Timestamp.now() } });
   else if (act === 'fin-next') finaleMove(1);
   else if (act === 'fin-back') finaleMove(-1);
   else if (act === 'intermission') {
@@ -731,6 +744,13 @@ function renderSetup() {
         ${[['trophy', 'Trophy'], ['prize', 'Prize']].map(([kind, label]) => { const id = `${kind}${n}`; return `<span class="photo-slot"><button class="photo-btn logo" data-photo="${id}" title="${photo(id) ? `Change ${label.toLowerCase()} picture` : `Add a ${label.toLowerCase()} picture`}">${photo(id) ? `<img src="${photo(id)}" alt="">` : `<span>+ ${label}</span>`}</button>${photo(id) ? `<button class="photo-del" data-photo-del="${id}" title="Remove" aria-label="Remove">✕</button>` : ''}</span>`; }).join('')}
       </li>`).join('')}</div>
     </article>
+    <article class="card">
+      <h3>Music on the big screen</h3>
+      <p class="hint">Plays from the Music app on the Mac that runs the big screen. While a song is playing, the screen shows a "Now playing" card, and the Live tab gets a <b>Fade out music</b> button. Before the show, open Terminal on that Mac and paste:</p>
+      <pre class="cmd"><code>cd ~/Downloads && curl -fsSLO ${esc(`${location.origin}${location.pathname}`)}tools/now-playing.py && python3 now-playing.py</code></pre>
+      <p class="hint">Leave that window open during the show. The first time, macOS asks to let Terminal control Music (click OK), and the browser may ask to allow access to your local network (allow it).</p>
+      <p class="music-status">${(() => { const m = musicStatus(); return !m ? 'Status: open the big screen on that Mac to check.' : m.helper ? `Status: ✓ connected${m.playing ? `, playing “${esc(m.title)}”` : ''}` : "Status: the big screen is open, but the helper isn't running."; })()}</p>
+    </article>
     <div class="actions sticky-save">
       <button class="btn primary" id="saveSetup">Save setup</button>
       ${draftDirty ? '<button class="btn ghost" id="discardSetup">Discard changes</button>' : ''}
@@ -738,9 +758,13 @@ function renderSetup() {
     </div>
     <article class="card danger-zone">
       <h3>Reset</h3>
+      ${config.testData ? '<p class="notice">Test data is loaded: test singers, judges, check-ins and scores.</p>' : ''}
       <p class="hint">Use this after a rehearsal. It deletes every audience vote and judge score, and clears the stage and the results finale. Performers and judges stay.</p>
       <label class="switch"><input type="checkbox" id="resetAudience"> Also remove everyone who checked in</label>
       <div class="actions"><button class="btn danger" id="resetAll">Reset votes and scores</button></div>
+      <p class="hint">To practise the show: <b>Load test data</b> swaps in ${TEST_SINGERS.length} test singers (${TEST_OPENED} already sung and scored, the rest still to go), 4 test judges and ${TEST_FANS} checked-in test fans with votes. Your own singers and judges are saved first, and <b>Put my setup back</b> restores them.</p>
+      <div class="actions"><button class="btn" id="loadTest">${config.testData ? 'Reload test data' : 'Load test data'}</button>
+        ${secret?.setupBackup ? '<button class="btn" id="restoreSetup">Put my setup back</button>' : ''}</div>
     </article>`);
 }
 
@@ -781,6 +805,8 @@ $('tab-setup').addEventListener('click', async (e) => {
   } else if (t.id === 'discardSetup') { draftDirty = false; setupStatus = ''; renderSetup(); }
   else if (t.id === 'saveSetup') saveSetup();
   else if (t.id === 'resetAll') resetAll();
+  else if (t.id === 'loadTest') loadTestData();
+  else if (t.id === 'restoreSetup') restoreSetup();
 });
 
 // Photo upload: one hidden file picker, reused for every row
@@ -829,25 +855,99 @@ async function saveSetup() {
   renderSetup();
 }
 
+// Delete every document in these collections
+async function wipe(cols) {
+  for (const c of cols) {
+    const snap = await fs.getDocs(fs.collection(db, c));
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const b = fs.writeBatch(db);
+      snap.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+      await b.commit();
+    }
+  }
+}
+// Back to an empty stage: no singer up, nobody sung yet, no finale
+async function clearStage(opened = []) {
+  await fs.setDoc(fs.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', opened, endsAt: null });
+  await fs.setDoc(fs.doc(db, 'voice', 'results'), {}); // left over from when scores were revealed; keep it empty
+  await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { finale: fs.deleteField() }).catch(() => {});
+}
 async function resetAll() {
   const alsoAud = $('resetAudience').checked;
   if (!confirm(`Delete all ${votes.length} audience votes and ${jscores.length} judge scores${alsoAud ? `, and remove all ${audience.length} checked-in people` : ''}? This can't be undone.`)) return;
   try {
-    const cols = ['voiceVotes', 'voiceJudgeScores', ...(alsoAud ? ['voiceAudience'] : [])];
-    for (const c of cols) {
-      const snap = await fs.getDocs(fs.collection(db, c));
-      for (let i = 0; i < snap.docs.length; i += 400) {
-        const b = fs.writeBatch(db);
-        snap.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
-        await b.commit();
-      }
-    }
-    await fs.setDoc(fs.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', opened: [], endsAt: null });
-    await fs.setDoc(fs.doc(db, 'voice', 'results'), {}); // left over from when scores were revealed; keep it empty
-    await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { finale: fs.deleteField() }).catch(() => {});
+    await wipe(['voiceVotes', 'voiceJudgeScores', ...(alsoAud ? ['voiceAudience'] : [])]);
+    await clearStage();
     if (alsoAud) await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: [], bannedInfo: {} }, { merge: true });
     setupStatus = '✓ Reset done';
   } catch (err) { setupStatus = `Reset failed partway: ${err.code || err.message}`; }
+  renderSetup();
+}
+
+// ---- test data, for practising the show. Test check-ins, votes and judge scores have ids with "test-" in them:
+// the rules let the host write those (and only those) without being a judge or audience member.
+const TEST_SINGERS = [
+  ['Ava Sinclair', 'Rolling in the Deep', 'Adele', 'Kelowna, BC'], ['Marcus Chen', 'Uptown Funk', 'Bruno Mars', 'Vancouver, BC'],
+  ['Priya Sharma', 'Valerie', 'Amy Winehouse', 'Punjab, India'], ['Jordan Blake', 'Mr. Brightside', 'The Killers', 'Calgary, AB'],
+  ['Sofia Moreno', 'Dreams', 'Fleetwood Mac', 'Mexico City, Mexico'], ['Liam O’Connor', 'Valerie', 'Mark Ronson', 'Dublin, Ireland'],
+  ['Hannah Kim', 'Someone Like You', 'Adele', 'Seoul, South Korea'], ['Noah Tremblay', 'Shallow', 'Lady Gaga & Bradley Cooper', 'Montreal, QC'],
+  ['Zara Ahmed', 'Halo', 'Beyoncé', 'Toronto, ON'], ['Ethan Wright', 'Take On Me', 'a-ha', 'Penticton, BC'],
+  ['Maya Lopez', 'Bohemian Rhapsody', 'Queen', 'Edmonton, AB'], ['Kalani & Rhys', 'Lucky', 'Jason Mraz & Colbie Caillat', 'Honolulu, USA'],
+];
+const TEST_JUDGES = [['Judge Maya', 'maya.test@example.com'], ['Judge Theo', 'theo.test@example.com'], ['Judge Sam', 'sam.test@example.com'], ['Judge Riley', 'riley.test@example.com']];
+const TEST_OPENED = 10, TEST_FANS = 24;
+async function loadTestData() {
+  if (!confirm(`Load test data? This deletes every vote, judge score and check-in, and swaps in ${TEST_SINGERS.length} test singers and 4 test judges.${config.testData ? '' : ' Your own singers and judges are saved first; "Put my setup back" restores them.'}`)) return;
+  setupStatus = 'Loading test data…'; renderSetup();
+  try {
+    await wipe(['voiceVotes', 'voiceJudgeScores', 'voiceAudience']);
+    if (!config.testData) {
+      await fs.setDoc(fs.doc(db, 'voice', 'secret'), { setupBackup: { performers: performers(), judges: judges(), audienceWeight: config.audienceWeight ?? 1 } }, { merge: true });
+    }
+    const ps = TEST_SINGERS.map(([name, song, artist, hometown], i) => ({ id: `t${String(i + 1).padStart(2, '0')}`, name, song, artist, hometown }));
+    const js = TEST_JUDGES.map(([name, email], i) => ({ id: `tj${i + 1}`, name, email, weight: 1 }));
+    await fs.setDoc(fs.doc(db, 'voice', 'config'), { performers: ps, judges: js, judgeEmails: js.map((j) => j.email), audienceWeight: 1, testData: true, judgingLocked: false }, { merge: true });
+    const opened = ps.slice(0, TEST_OPENED).map((p) => p.id);
+    await clearStage(opened);
+    // Each singer gets a "true" level; judges and fans score around it
+    const docs = [];
+    const fans = Array.from({ length: TEST_FANS }, (_, i) => `test-f${String(i + 1).padStart(2, '0')}`);
+    fans.forEach((uid, i) => docs.push([fs.doc(db, 'voiceAudience', uid), { name: `Test fan ${i + 1}`, email: `fan${i + 1}.test@example.com`, code: 'TEST', joinedAt: fs.serverTimestamp() }]));
+    const jitter = (n) => (Math.random() + Math.random() + Math.random() - 1.5) * n;
+    for (const pid of opened) {
+      const level = 5.5 + Math.random() * 3.5;
+      js.forEach((j, i) => docs.push([fs.doc(db, 'voiceJudgeScores', `${pid}_test-j${i + 1}`),
+        { pid, uid: `test-j${i + 1}`, email: j.email, score: Math.min(10, Math.max(0, Math.round((level + jitter(1.6)) * 2) / 2)), note: '', at: fs.serverTimestamp() }]));
+      fans.forEach((uid) => { if (Math.random() < 0.85) docs.push([fs.doc(db, 'voiceVotes', `${pid}_${uid}`),
+        { pid, uid, score: Math.min(10, Math.max(1, Math.round(level + 0.4 + jitter(2.4)))), at: fs.serverTimestamp() }]); });
+    }
+    for (let i = 0; i < docs.length; i += 400) {
+      const b = fs.writeBatch(db);
+      docs.slice(i, i + 400).forEach(([ref, data]) => b.set(ref, data));
+      await b.commit();
+    }
+    draftDirty = false;
+    setupStatus = `✓ Test data loaded: ${ps.length} singers (${TEST_OPENED} scored), ${TEST_FANS} fans`;
+  } catch (err) {
+    setupStatus = err.code === 'permission-denied'
+      ? "Couldn't load test data: publish the latest misc/firestore.rules in the Firebase console first."
+      : `Couldn't load test data: ${err.code || err.message}`;
+  }
+  renderSetup();
+}
+async function restoreSetup() {
+  const b = secret?.setupBackup;
+  if (!b || !confirm(`Put your own setup back (${(b.performers || []).length} singers, ${(b.judges || []).length} judges)? This deletes the test data: every vote, judge score and check-in.`)) return;
+  setupStatus = 'Restoring…'; renderSetup();
+  try {
+    await wipe(['voiceVotes', 'voiceJudgeScores', 'voiceAudience']);
+    await clearStage();
+    const js = b.judges || [];
+    await fs.setDoc(fs.doc(db, 'voice', 'config'), { performers: b.performers || [], judges: js, judgeEmails: js.map((j) => j.email), audienceWeight: b.audienceWeight ?? 1, testData: false }, { merge: true });
+    await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { setupBackup: fs.deleteField() });
+    draftDirty = false;
+    setupStatus = '✓ Your setup is back';
+  } catch (err) { setupStatus = `Couldn't restore: ${err.code || err.message}`; }
   renderSetup();
 }
 
@@ -1228,6 +1328,7 @@ function renderScreen() {
   setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
     <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}`,
     () => { fitSlide(); tick(); startConfetti(); });
+  if (np) showNowPlaying();
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
 
@@ -1252,6 +1353,73 @@ function maybePlaySound() {
   if (first || at == null || Date.now() - at > 15000) return; // don't replay an old one when the screen opens
   sound.currentTime = 0;
   sound.play().catch(() => {});
+}
+
+// ---------------------------------------------------------------- now playing (big screen + tools/now-playing.py)
+// The helper runs on the Mac that shows the big screen and plays the music. The screen asks it what the Music app is
+// playing every second or so, shows a "Now playing" card only while a song is actually playing, and tells the host
+// panel (which may be on a phone) through voice/live.music. The host's fade buttons go the other way through
+// voice/live.musicCmd: the screen passes them on to the helper, which fades the Music app's volume.
+const HELPER = params.get('helper') || 'http://127.0.0.1:47613';
+const FADE_SECONDS = 5;
+let np = null, npSent = '', npSentAt = 0, lastMusicAt, npBusy = false;
+function showNowPlaying() {
+  let el = $('nowPlaying');
+  if (!el) {
+    el = Object.assign(document.createElement('aside'), { id: 'nowPlaying', className: 'np' });
+    document.body.append(el);
+  }
+  // Hidden while a singer is performing; back for voting, the title page, the intermission and the finale
+  const singing = !!live.current && live.phase === 'performing';
+  const on = !!np?.playing && isOwner() && !singing;
+  el.classList.toggle('on', on);
+  el.classList.toggle('beside-slide', !!live.current);
+  el.classList.toggle('fading', on && !!np?.fading);
+  document.body.classList.toggle('np-on', on);
+  // Beside a singer's slide, the slide makes room for the card
+  if (document.body.classList.toggle('np-beside', on && !!live.current) !== el._beside) { el._beside = !el._beside; fitSlide(); }
+  const id = np?.id ? `${np.id}|${np.title}|${np.art}` : '';
+  if (id && el.dataset.id !== id) {
+    el.dataset.id = id;
+    el.innerHTML = `${np.art ? `<img class="np-art" src="${HELPER}/art?id=${encodeURIComponent(np.id)}" alt="">` : `<span class="np-art">♪</span>`}
+      <div class="np-text"><span class="np-k"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Now playing</span>
+      <b>${esc(np.title)}</b>${np.artist ? `<span>${esc(np.artist)}</span>` : ''}</div>`;
+  }
+}
+async function pollNowPlaying() {
+  if (npBusy) return;
+  npBusy = true;
+  let next = null;
+  try {
+    const r = await fetch(`${HELPER}/now`, { cache: 'no-store' });
+    if (r.ok) next = await r.json();
+  } catch { /* helper not running */ }
+  npBusy = false;
+  np = next;
+  showNowPlaying();
+  // Let the host panel know, on changes plus a heartbeat (so it can tell when the screen is closed)
+  const m = { helper: !!next, playing: !!next?.playing, fading: !!next?.fading, title: next?.title || '', artist: next?.artist || '' };
+  const key = JSON.stringify(m);
+  if (key !== npSent || Date.now() - npSentAt > 30000) {
+    npSent = key; npSentAt = Date.now();
+    setLive({ music: { ...m, seen: fs.Timestamp.now() } });
+  }
+}
+if (SCREEN) setInterval(() => { if (fs && isOwner()) pollNowPlaying(); }, 1200);
+function maybeMusicCmd() {
+  if (!SCREEN || !isOwner()) return;
+  const c = live.musicCmd, at = c?.at?.toMillis?.() ?? null;
+  const first = lastMusicAt === undefined;
+  if (at === lastMusicAt) return;
+  lastMusicAt = at;
+  if (first || !c || Date.now() - at > 15000) return; // an old button press doesn't fire when the screen opens
+  fetch(`${HELPER}/${c.cmd === 'fade-in' ? 'fade-in' : 'fade-out'}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ seconds: c.seconds || FADE_SECONDS }) })
+    .then(() => setTimeout(pollNowPlaying, 250)).catch(() => {});
+}
+// What the host panel knows about the music (null when the big screen isn't open or hasn't checked in lately)
+function musicStatus() {
+  const m = live.music, seen = m?.seen?.toMillis?.() ?? 0;
+  return m && Date.now() - seen < 75000 ? m : null;
 }
 
 // ---------------------------------------------------------------- render + timer
@@ -1401,7 +1569,7 @@ function listenForRole() {
   }
 
   fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); scheduleRender(); }, fail("Couldn't load the show"));
-  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); scheduleRender(); }, fail("Couldn't load the stage"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); maybeMusicCmd(); scheduleRender(); }, fail("Couldn't load the stage"));
 
   auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));
   $('signIn').onclick = signIn;

@@ -85,6 +85,15 @@ await setDoc(doc(owner, 'voice/config'), { joinOpen: false }, { merge: true });
 await t('join closed fails', assertFails(join(aud2, 'aud2', 'aud2@example.com', 'K7Q2')));
 await t('owner removes audience', assertSucceeds(deleteDoc(doc(owner, 'voiceAudience/aud1'))));
 await t('family feud untouched: anon reads feud', assertSucceeds(getDoc(doc(anon, 'feud/config'))));
+// Test data: the host can write "test-" check-ins, votes and judge scores, and nothing else
+await t('owner adds a test check-in', assertSucceeds(setDoc(doc(owner, 'voiceAudience/test-f01'), { name: 'Test fan 1', email: 'f@example.com', code: 'TEST', joinedAt: serverTimestamp() })));
+await t('owner adds a test vote', assertSucceeds(setDoc(doc(owner, 'voiceVotes/p1_test-f01'), { pid: 'p1', uid: 'test-f01', score: 7, at: serverTimestamp() })));
+await t('owner adds a test judge score', assertSucceeds(setDoc(doc(owner, 'voiceJudgeScores/p1_test-j1'), { pid: 'p1', uid: 'test-j1', email: 'j@example.com', score: 8, note: '', at: serverTimestamp() })));
+await t('owner cannot write a real vote', assertFails(setDoc(doc(owner, 'voiceVotes/p1_aud1'), { pid: 'p1', uid: 'aud1', score: 7, at: serverTimestamp() })));
+await t('owner cannot write a real judge score', assertFails(setDoc(doc(owner, 'voiceJudgeScores/p1_j1'), { pid: 'p1', uid: 'j1', email: 'judge1@example.com', score: 8, note: '', at: serverTimestamp() })));
+await t('owner cannot check in a real person', assertFails(setDoc(doc(owner, 'voiceAudience/aud9'), { name: 'X', email: 'x@example.com', code: 'TEST', joinedAt: serverTimestamp() })));
+await t('audience cannot write a test vote', assertFails(setDoc(doc(aud, 'voiceVotes/p1_test-f01'), { pid: 'p1', uid: 'test-f01', score: 7, at: serverTimestamp() })));
+await t('audience cannot add a test check-in', assertFails(setDoc(doc(aud, 'voiceAudience/test-f02'), { name: 'X', email: 'aud1@example.com', code: 'TEST', joinedAt: serverTimestamp() })));
 console.log(`${pass} passed, ${failN} failed`);
 await env.cleanup();
 process.exit(failN ? 1 : 0);

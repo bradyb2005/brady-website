@@ -1,0 +1,221 @@
+#!/usr/bin/env python3
+"""The Voice UBCO: "Now playing" helper for the big screen.
+
+Run this on the Mac that shows the big screen and plays the music, before the show:
+
+    python3 now-playing.py
+
+It reads what the Music app is playing (title, artist, cover art) and lets the host's
+"Fade out music" / "Fade music in" buttons change the Music app's volume smoothly.
+The big screen page in your browser talks to it at http://127.0.0.1:47613; nothing
+leaves your Mac. Stop it with Ctrl+C.
+
+The first time, macOS asks whether Terminal may control "Music": click OK.
+Your browser may also ask whether the site may reach devices on your local network: allow it.
+
+No installs needed beyond Python 3 (if macOS says it needs the Command Line Tools, let it install them).
+Testing without a Mac: python3 now-playing.py --fake
+"""
+import json
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+PORT = 47613
+# Only these pages may use the helper (so another website can't pause your music)
+ALLOWED = ('https://bradyb2005.github.io', 'http://127.0.0.1', 'http://localhost')
+FAKE = '--fake' in sys.argv
+STEPS = 40  # volume steps in a fade
+
+
+def osa(script):
+    r = subprocess.run(['osascript', '-e', script], capture_output=True, text=True, timeout=15)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip())
+    return r.stdout.strip()
+
+
+class Music:
+    """The Mac's Music app."""
+
+    def __init__(self):
+        self.art_id, self.art, self.art_type = None, b'', 'image/jpeg'
+        self.fading = False
+
+    def now(self):
+        out = osa('''
+if application "Music" is not running then return "stopped"
+tell application "Music"
+  set st to player state as string
+  if st is not "playing" and st is not "paused" then return st
+  try
+    set t to current track
+    return st & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (persistent ID of t)
+  on error
+    return st
+  end try
+end tell''')
+        parts = out.split('\t')
+        if len(parts) < 5:
+            return {'state': parts[0] or 'stopped', 'playing': False}
+        state, title, artist, album, tid = parts[:5]
+        if tid != self.art_id:
+            self.load_art(tid)
+        return {'state': state, 'playing': state == 'playing', 'fading': self.fading,
+                'title': title, 'artist': artist, 'album': album, 'id': tid, 'art': bool(self.art)}
+
+    def load_art(self, tid):
+        self.art_id, self.art = tid, b''
+        path = '/tmp/voice-now-playing-art'
+        try:
+            ok = osa(f'''
+tell application "Music"
+  set t to current track
+  if (count of artworks of t) is 0 then return "none"
+  set d to raw data of artwork 1 of t
+end tell
+set f to open for access (POSIX file "{path}") with write permission
+set eof of f to 0
+write d to f
+close access f
+return "ok"''')
+            if ok == 'ok':
+                with open(path, 'rb') as fh:
+                    self.art = fh.read()
+                self.art_type = 'image/png' if self.art[:4] == b'\x89PNG' else 'image/jpeg'
+        except Exception:
+            self.art = b''
+
+    def fade(self, out, seconds):
+        if self.fading:
+            return
+        self.fading = True
+        try:
+            d = max(0.02, seconds / STEPS)
+            if out:
+                osa(f'''
+tell application "Music"
+  if player state is not playing then return
+  set v to sound volume
+  repeat with i from 1 to {STEPS}
+    set x to ({STEPS} - i) / {STEPS}
+    set sound volume to round (v * x * x)
+    delay {d}
+  end repeat
+  pause
+  set sound volume to v
+end tell''')
+            else:
+                osa(f'''
+tell application "Music"
+  set v to sound volume
+  if v is 0 then set v to 70
+  set sound volume to 0
+  play
+  repeat with i from 1 to {STEPS}
+    set x to i / {STEPS}
+    set sound volume to round (v * (1 - (1 - x) * (1 - x)))
+    delay {d}
+  end repeat
+  set sound volume to v
+end tell''')
+        finally:
+            self.fading = False
+
+
+class FakeMusic(Music):
+    """Pretend music, for testing the page without a Mac."""
+
+    def __init__(self):
+        super().__init__()
+        self.state = 'playing'
+        self.art = bytes.fromhex('89504e470d0a1a0a0000000d4948445200000001000000010806000000'
+                                 '1f15c4890000000d49444154789c63f8cf50ff1f0005fe02fea7d6a8'
+                                 'cf0000000049454e44ae426082')
+        self.art_type = 'image/png'
+        self.log = []
+
+    def now(self):
+        return {'state': self.state, 'playing': self.state == 'playing', 'fading': self.fading,
+                'title': 'Mr. Brightside', 'artist': 'The Killers', 'album': 'Hot Fuss', 'id': 'FAKE1', 'art': True}
+
+    def fade(self, out, seconds):
+        self.log.append(('out' if out else 'in', seconds))
+        self.fading = True
+        time.sleep(seconds)
+        self.state = 'paused' if out else 'playing'
+        self.fading = False
+
+
+music = FakeMusic() if FAKE else Music()
+
+
+class Handler(BaseHTTPRequestHandler):
+    def origin_ok(self):
+        o = self.headers.get('Origin', '')
+        return not o or o.startswith(ALLOWED)
+
+    def cors(self):
+        o = self.headers.get('Origin', '')
+        if o and o.startswith(ALLOWED):
+            self.send_header('Access-Control-Allow-Origin', o)
+            self.send_header('Vary', 'Origin')
+        self.send_header('Access-Control-Allow-Private-Network', 'true')
+        self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Cache-Control', 'no-store')
+
+    def reply(self, code, body=b'', ctype='application/json'):
+        self.send_response(code)
+        self.cors()
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.reply(204 if self.origin_ok() else 403)
+
+    def do_GET(self):
+        if not self.origin_ok():
+            return self.reply(403)
+        path = urlparse(self.path).path
+        if path == '/now':
+            try:
+                return self.reply(200, json.dumps(music.now()).encode())
+            except Exception as e:
+                return self.reply(200, json.dumps({'state': 'error', 'playing': False, 'error': str(e)}).encode())
+        if path == '/art':
+            return self.reply(200, music.art, music.art_type) if music.art else self.reply(404)
+        if path == '/log' and FAKE:
+            return self.reply(200, json.dumps(music.log).encode())
+        self.reply(404)
+
+    def do_POST(self):
+        if not self.origin_ok():
+            return self.reply(403)
+        path = urlparse(self.path).path
+        if path not in ('/fade-out', '/fade-in'):
+            return self.reply(404)
+        try:
+            body = json.loads(self.rfile.read(int(self.headers.get('Content-Length') or 0)) or b'{}')
+        except ValueError:
+            body = {}
+        seconds = min(20.0, max(0.5, float(body.get('seconds') or 4)))
+        threading.Thread(target=music.fade, args=(path == '/fade-out', seconds), daemon=True).start()
+        self.reply(202, b'{"ok":true}')
+
+    def log_message(self, *args):
+        pass
+
+
+if __name__ == '__main__':
+    server = ThreadingHTTPServer(('127.0.0.1', PORT), Handler)
+    print(f'Now playing helper is running{" (fake music)" if FAKE else ""}. Leave this window open during the show; Ctrl+C stops it.')
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print('\nStopped.')

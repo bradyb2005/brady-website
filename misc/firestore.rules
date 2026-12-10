@@ -93,6 +93,8 @@ service cloud.firestore {
                 && request.time < voiceDoc('secret').prevUntil))
         && !(uid in voiceDoc('secret').get('banned', []))
         && request.resource.data.joinedAt == request.time;
+      // Test data (Setup > Load test data): the host may add pretend check-ins whose id starts with "test-"
+      allow create, update: if isOwner() && uid.matches('^test-[a-z0-9-]+$');
       allow delete: if isOwner();
     }
 
@@ -111,6 +113,8 @@ service cloud.firestore {
         && voiceDoc('live').current == request.resource.data.pid
         && voiceDoc('live').phase == 'voting'
         && (voiceDoc('live').get('endsAt', null) == null || request.time < voiceDoc('live').endsAt + duration.value(3, 's'));
+      // Test data: the host may add pretend votes from "test-" check-ins
+      allow create, update: if isOwner() && voteId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
       allow delete: if isOwner();
     }
 
@@ -130,6 +134,8 @@ service cloud.firestore {
         && request.resource.data.at == request.time
         && request.resource.data.pid in voiceDoc('live').get('opened', [])
         && voiceDoc('config').get('judgingLocked', false) != true;
+      // Test data: the host may add pretend scores from "test-" judges
+      allow create, update: if isOwner() && scoreId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
       allow delete: if isOwner()
         || (isVoiceJudge() && resource.data.uid == request.auth.uid && voiceDoc('config').get('judgingLocked', false) != true);
     }

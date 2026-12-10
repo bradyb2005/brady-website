@@ -557,3 +557,34 @@ body.screen-mode { overflow: hidden; }
   .preshow-mode:has(.join-box) .screen-center { padding-top: 16vh; }
   .preshow-mode:has(.join-box) .screen-logo img { height: 58vh; }
 }
+
+/* ---------- now playing (big screen): bottom-left on the title page and intermission, above the voting line beside a singer's slide */
+.np { position: fixed; left: 1.8vw; bottom: 2.5vh; z-index: 6; width: 22vw; display: flex; flex-direction: column; gap: 1.2vh;
+  padding: 1.8vh; border-radius: 2.4vh; background: rgba(12, 6, 10, .62); border: 1px solid rgba(255, 255, 255, .1);
+  -webkit-backdrop-filter: blur(1.5vh); backdrop-filter: blur(1.5vh); box-shadow: 0 1vh 4vh rgba(0, 0, 0, .45);
+  opacity: 0; transform: translateY(2vh); pointer-events: none; transition: opacity .9s ease, transform .9s ease, bottom .6s ease; }
+.np.beside-slide { bottom: 12vh; width: 18vw; }
+.np-beside .slide-body { padding-left: 19vw; }
+.np.on { opacity: 1; transform: none; }
+/* Fading out with the music */
+.np.on.fading { opacity: 0; transform: translateY(1vh); transition-duration: 5s, 5s, .6s; }
+.np .np-art { width: 100%; max-height: 20vh; aspect-ratio: 1; object-fit: contain; border-radius: 1.4vh; background: #2a1016;
+  display: grid; place-items: center; font-size: 8vh; color: rgba(255, 255, 255, .4); }
+.np.beside-slide .np-art { max-height: 26vh; }
+span.np-art { height: 20vh; }
+.np-text { display: flex; flex-direction: column; min-width: 0; gap: .3vh; }
+.np-text b, .np-text > span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-text b { font-family: 'Montserrat', sans-serif; font-size: 3vh; color: #fff; }
+.np-text > span:last-child { font-size: 2.3vh; color: rgba(255, 255, 255, .72); }
+.np-k { display: flex; align-items: center; gap: .9vh; font-size: 1.6vh; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.np .eq { display: inline-flex; align-items: flex-end; gap: .3vh; height: 1.8vh; }
+.np .eq i { width: .4vh; height: 100%; background: var(--gold); border-radius: 1px; animation: eq 1s ease-in-out infinite; transform-origin: bottom; }
+.np .eq i:nth-child(2) { animation-delay: -.3s; } .np .eq i:nth-child(3) { animation-delay: -.6s; } .np .eq i:nth-child(4) { animation-delay: -.15s; }
+@keyframes eq { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+/* host */
+.music-row { width: 100%; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 12px; margin-top: 4px; border-top: 1px solid var(--line); }
+.np-mini { flex: 1; min-width: 0; }
+pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; overflow-x: auto; font-size: 13px; user-select: all; }
+.music-status { font-weight: 600; }
+.phase.test-pill { margin-left: 8px; background: color-mix(in srgb, #4aa8ff 20%, transparent); color: #8cc8ff; }
+.prize-row .place-k { min-width: 2.4em; }
