@@ -502,9 +502,9 @@ function renderSetup() {
     </article>
     <article class="card">
       <h3>Big screen</h3>
-      <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The logo is optional; without it the club's name is written out.</p>
+      <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The SUO Karaoke Club logo is built in; upload a different one here only if you want to replace it.</p>
       <div class="edit-list"><li class="screen-row">
-        <span class="photo-slot"><button class="photo-btn logo" data-photo="logo" title="${photo('logo') ? 'Change logo' : 'Add the club logo'}">${photo('logo') ? `<img src="${photo('logo')}" alt="">` : '<span>+ Logo</span>'}</button>${photo('logo') ? '<button class="photo-del" data-photo-del="logo" title="Remove logo" aria-label="Remove logo">✕</button>' : ''}</span>
+        <span class="photo-slot"><button class="photo-btn logo" data-photo="logo" title="${photo('logo') ? 'Change logo' : 'Replace the club logo'}">${photo('logo') ? `<img src="${photo('logo')}" alt="">` : '<img src="img/karaoke-club-logo.png" alt="">'}</button>${photo('logo') ? '<button class="photo-del" data-photo-del="logo" title="Remove logo" aria-label="Remove logo">✕</button>' : ''}</span>
         <label class="w grow">Instagram @<input data-k="instagram" value="${esc(draft.instagram)}" placeholder="karaokeclub_suo" maxlength="40"></label>
       </li></div>
     </article>
@@ -935,7 +935,7 @@ function singerSlide(cur, phase) {
     foot = '<div class="slide-vote quiet">Voting closed · scores coming up</div>';
   } else {
     const handle = config.instagram ?? 'karaokeclub_suo';
-    foot = `<div class="slide-follow">Follow ${photo('logo') ? `<img class="logo" src="${photo('logo')}" alt="SUO Karaoke Club">` : '<b>SUO Karaoke Club</b>'}
+    foot = `<div class="slide-follow">Follow ${photo('logo') ? `<img class="logo" src="${photo('logo')}" alt="SUO Karaoke Club">` : '<img class="logo glow" src="img/karaoke-club-logo.png" alt="SUO Karaoke Club">'}
       ${handle ? `: <span class="ig">${ICON.camera}${esc(handle)}</span>` : ''}</div>`;
   }
   return `<div class="slide">

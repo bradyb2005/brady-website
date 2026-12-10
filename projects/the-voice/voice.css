@@ -354,6 +354,7 @@ body.screen-mode { overflow: hidden; }
   letter-spacing: .25em; color: #fff; }
 .slide-follow b { font-weight: 900; font-style: italic; letter-spacing: .04em; text-transform: none; font-size: 4.4vh; }
 .slide-follow .logo { height: 7vh; width: auto; display: block; }
+.slide-follow .logo.glow { height: 7.5vh; filter: drop-shadow(0 0 .5vh rgba(255, 31, 61, .9)) drop-shadow(0 0 1.6vh rgba(255, 31, 61, .55)); }
 .slide-follow .ig { display: inline-flex; align-items: center; gap: 1vh; text-transform: none; letter-spacing: .02em; font-size: 4vh; }
 .slide-follow .ig svg { width: 4.4vh; height: 4.4vh; fill: #fff; color: #fff; }
 .slide-vote { display: flex; align-items: center; gap: 3vh; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic;
@@ -377,7 +378,7 @@ body.screen-mode { overflow: hidden; }
 .w.grow { flex: 1; }
 .w.grow input { width: auto; flex: 1; }
 .photo-btn.logo { border-radius: 12px; width: 72px; }
-.photo-btn.logo img { object-fit: contain; }
+.photo-btn.logo img { object-fit: contain; padding: 4px; }
 
 /* leave room for the check-in box in the corner (also on squarer projectors and for #10 and up) */
 .slide-mode:has(.join-box.corner) .slide-num { font-size: min(9.5vh, 4.4vw); margin-right: 12vh; }
