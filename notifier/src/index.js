@@ -6,6 +6,9 @@
 //     POST /subscribe    { idToken, subscription }  (owner only; sends a confirmation push)
 //     POST /unsubscribe  { idToken, endpoint }
 //     POST /test         { idToken }                 (owner only; sends a test push to every device)
+//     POST /timer/start  { idToken, title, url, w, b, n }  (owner only; runs a w/b ×n pomodoro, pushing at every switch)
+//     POST /timer/stop   { idToken }
+//     POST /timer/state  { idToken }                 -> { timer } (the running pomodoro, or null)
 import { sendPush } from './webpush.js';
 
 const TZ = 'America/Vancouver';
@@ -64,12 +67,12 @@ async function subscriptions(env) {
   return subs;
 }
 
-async function pushAll(env, message) {
+async function pushAll(env, message, opts) {
   const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
   const results = [];
   for (const { key, sub } of await subscriptions(env)) {
     // No Topic header: Apple's push service rejects it (BadWebPushTopic).
-    const res = await sendPush(sub, message, vapid);
+    const res = await sendPush(sub, message, vapid, opts);
     if (res.status === 404 || res.status === 410) await env.SUBS.delete(key); // device unsubscribed
     results.push(res.status);
   }
@@ -104,6 +107,55 @@ async function unseal(env, sealed) {
   return out;
 }
 
+// ---------------------------------------------------------------- pomodoro timer
+// One timer at a time, stored in KV as { id, title, url, w, b, n, start, phases: [{ at, kind, round, sent }] }.
+// Every switch is pushed to all devices: the cron wakes each minute and waits for any switch due before the next one.
+const MIN = 60000;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+function buildTimer({ title, url, w, b, n }, start) {
+  const phases = [];
+  for (let r = 1; r <= n; r++) {
+    const t = start + (r - 1) * (w + b) * MIN;
+    if (r > 1) phases.push({ at: t, kind: 'focus', round: r });
+    phases.push({ at: t + w * MIN, kind: r === n ? 'last-break' : 'break', round: r });
+  }
+  phases.push({ at: start + n * (w + b) * MIN, kind: 'done', round: n });
+  return { id: crypto.randomUUID(), title, url, w, b, n, start, phases };
+}
+
+function timerMessage(env, t, ph) {
+  const of = t.n > 1 ? ` (${ph.round} of ${t.n})` : '';
+  const base = { tag: `pomo-${t.id}-${ph.kind}-${ph.round}`, url: t.url || env.SITE_URL };
+  if (ph.kind === 'start') return { ...base, title: `🍅 Focus${of} · ${t.w} min`, body: `${t.title}\nPlan: ${t.w}/${t.b} ×${t.n}` };
+  if (ph.kind === 'focus') return { ...base, title: `🍅 Break's over. Focus${of} · ${t.w} min`, body: t.title };
+  if (ph.kind === 'break') return { ...base, title: `☕ Focus done${of}. Break · ${t.b} min`, body: `Next: focus ${ph.round + 1} of ${t.n}` };
+  if (ph.kind === 'last-break') return { ...base, title: `☕ Last focus done. Break · ${t.b} min`, body: `${t.title}\nThat's ${plural(t.n * t.w, 'minute')} of focus 🎉` };
+  return { ...base, title: '✅ Pomodoro block finished', body: t.title };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function timerTick(env, now) {
+  const until = now + MIN; // the next cron run handles anything later
+  for (;;) {
+    const t = await env.SUBS.get('timer', 'json');
+    if (!t) return;
+    const ph = t.phases.find((p) => !p.sent);
+    if (!ph) { await env.SUBS.delete('timer'); return; }
+    if (ph.at >= until) return;
+    if (ph.at > Date.now()) await sleep(ph.at - Date.now());
+    // Stopped or replaced while we waited?
+    const again = await env.SUBS.get('timer', 'json');
+    if (!again || again.id !== t.id) return;
+    const p = again.phases.find((x) => x.at === ph.at && x.kind === ph.kind);
+    if (p.sent) continue;
+    p.sent = true;
+    await env.SUBS.put('timer', JSON.stringify(again));
+    await pushAll(env, timerMessage(env, again, ph), { ttl: 300 });
+  }
+}
+
 // ---------------------------------------------------------------- cron
 async function tick(env, when) {
   const { date, time } = localNow(when);
@@ -135,7 +187,7 @@ const json = (body, status, headers) =>
 
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(tick(env, new Date(event.scheduledTime)));
+    ctx.waitUntil(Promise.all([tick(env, new Date(event.scheduledTime)), timerTick(env, event.scheduledTime)]));
   },
 
   async fetch(req, env) {
@@ -145,7 +197,7 @@ export default {
 
     if (req.method === 'GET' && pathname === '/vapid') return json({ publicKey: env.VAPID_PUBLIC_KEY }, 200, h);
 
-    if (req.method === 'POST' && ['/subscribe', '/unsubscribe', '/test'].includes(pathname)) {
+    if (req.method === 'POST' && ['/subscribe', '/unsubscribe', '/test', '/timer/start', '/timer/stop', '/timer/state'].includes(pathname)) {
       let body;
       try { body = await req.json(); } catch { return json({ error: 'bad json' }, 400, h); }
       if (!(await ownerFromToken(env, body.idToken))) return json({ error: 'not allowed' }, 403, h);
@@ -159,6 +211,26 @@ export default {
           tag: 'welcome', url: env.SITE_URL,
         });
         return json({ ok: status.every((c) => c < 300), status }, 200, h);
+      }
+      if (pathname === '/timer/start') {
+        const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+        const { w, b, n } = body;
+        if (!int(w, 1, 180) || !int(b, 1, 60) || !int(n, 1, 12)) return json({ error: 'bad timer' }, 400, h);
+        const title = String(body.title || 'Focus').slice(0, 200);
+        const url = typeof body.url === 'string' && body.url.startsWith(env.SITE_URL) ? body.url : env.SITE_URL;
+        const timer = buildTimer({ title, url, w, b, n }, Date.now());
+        await env.SUBS.put('timer', JSON.stringify(timer));
+        const status = await pushAll(env, timerMessage(env, timer, { kind: 'start', round: 1 }), { ttl: 300 });
+        return json({ ok: true, timer, status }, 200, h);
+      }
+      if (pathname === '/timer/stop') {
+        await env.SUBS.delete('timer');
+        return json({ ok: true }, 200, h);
+      }
+      if (pathname === '/timer/state') {
+        const timer = await env.SUBS.get('timer', 'json');
+        const live = timer && timer.phases.some((p) => !p.sent) ? timer : null;
+        return json({ timer: live, now: Date.now() }, 200, h);
       }
       if (pathname === '/unsubscribe') {
         if (body.endpoint) await env.SUBS.delete(`sub:${await sha(body.endpoint)}`);
