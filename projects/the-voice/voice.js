@@ -993,9 +993,10 @@ function singerSlide(cur, phase) {
 function renderScreen() {
   const el = $('screen');
   if (!isOwner()) {
-    setHtml(el, `<div class="screen-center"><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
-      <p class="muted">The big screen needs the host account.</p>
-      ${user ? `<p class="muted">Signed in as ${esc(user.email)}.</p>` : '<button class="btn primary big-btn" id="screenSignIn">Host sign in</button>'}</div>`);
+    setHtml(el, `<div class="screen-inner preshow-mode"><main><div class="screen-center signin">
+      <h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
+      <p class="lede">The big screen needs the host account.</p>
+      ${user ? `<p class="muted">Signed in as ${esc(user.email)}.</p>` : '<button class="btn primary big-btn" id="screenSignIn">Host sign in</button>'}</div></main></div>`);
     return;
   }
   const cur = perfById(live.current);
@@ -1018,7 +1019,7 @@ function renderScreen() {
       ${upNext ? `<div class="break-next"><span class="k">Up next</span>${avatar(upNext.id, upNext.name, 'next-pic')}<b>${esc(upNext.name)}</b></div>` : ''}
     </div>`;
   } else if (!cur) {
-    main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
+    main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
   } else if (phase === 'closed' && rev) {
@@ -1031,7 +1032,8 @@ function renderScreen() {
   }
   const slide = cur && !(phase === 'closed' && rev);
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
-  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}">${slide ? '' : '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>'}
+  const preshow = !cur && !onBreak();
+  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${slide ? '' : '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>'}
     <main>${main}</main>${join}</div>`);
   tick();
 }

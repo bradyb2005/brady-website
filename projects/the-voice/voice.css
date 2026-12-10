@@ -244,11 +244,28 @@ body.screen-mode { overflow: hidden; }
 .screen-inner { height: 100%; display: flex; flex-direction: column; padding: 3vh 4vw; position: relative; }
 .screen-top { font-size: 2.4vh; color: var(--muted); }
 .brandmark b { color: var(--red); }
-.brandmark-logo { height: 8vh; width: auto; display: block; margin: -1vh 0 0 -1vh; }
+.brandmark-logo { height: 11vh; width: auto; display: block; margin: -1.5vh 0 0 -1.5vh; }
 .screen-center h1.screen-logo { margin: 0 auto; line-height: 0; }
 .screen-logo img { height: 31vh; width: auto; }
+/* Before the show: the logo is the star. The corner logo floats so the middle gets the whole height. */
+.preshow-mode .screen-top { position: absolute; top: 3vh; left: 4vw; z-index: 1; }
+.preshow-mode .brandmark-logo { height: 16vh; margin: -2vh; }
+.screen-mode .screen .preshow-mode main:has(+ .join-box.big) { padding-top: 0; }
+.preshow-mode .presents-logo img { height: 9.5vh; margin: -1.8vh; }
+.preshow-mode .presents-logo span { font-size: 2.6vh; }
+.preshow-mode .screen-logo img { height: 38vh; }
+.preshow-mode .lede { margin-top: .5vh; }
+/* Check-in turned off: no QR box, so everything grows to fill the screen */
+.preshow-mode:not(:has(.join-box)) main { place-items: center; }
+.preshow-mode:not(:has(.join-box)) .presents-logo img { height: 13vh; margin: -2.4vh; }
+.preshow-mode:not(:has(.join-box)) .presents-logo span { font-size: 3.4vh; }
+.preshow-mode:not(:has(.join-box)) .screen-logo img { height: 60vh; }
+.preshow-mode:not(:has(.join-box)) .lede { font-size: 4.4vh; margin-top: 1.5vh; }
+.preshow-mode:not(:has(.join-box)) .muted { font-size: 3vh; }
 /* The logo PNG carries its own glow, so pull it in to line up its lettering */
-.presents.presents-logo { display: flex; align-items: center; justify-content: center; gap: 1.6vh; margin: 0; }
+/* Text sits on the same line as the bottom of the logo's lettering: the logo's negative margin cancels the glow
+   below the letters, so its margin box ends right at the letters, and baseline alignment lines the text up there. */
+.presents.presents-logo { display: flex; align-items: baseline; justify-content: center; gap: 1.6vh; margin: 0; }
 .presents-logo img { height: 7.5vh; width: auto; margin: -1.4vh; }
 .presents-logo span { font-size: 2vh; }
 .screen main { flex: 1; display: grid; place-items: center; min-height: 0; }
@@ -350,21 +367,26 @@ body.screen-mode { overflow: hidden; }
 .slide-photo span { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: 16vh; color: rgba(255, 255, 255, .25); }
 .slide-info { min-width: 0; }
 .slide-name { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .1em;
-  line-height: 1.1; color: #ff2440; white-space: nowrap; margin-bottom: 2.5vh;
-  text-shadow: 0 0 .4vh #ff8a9a, 0 0 2vh rgba(255, 36, 64, .9), 0 0 5vh rgba(255, 36, 64, .55); }
+  line-height: 1.1; white-space: nowrap; margin-bottom: 2.5vh; padding: 0 .15em .12em 0;
+  /* Chrome letters like the logo: a polished silver-pink face, a dark 3D edge below, then a red glow */
+  color: #f2dadd;
+  background: linear-gradient(180deg, #ffffff 0%, #f6e4e6 30%, #c99aa1 52%, #8e5a62 58%, #e8c6cb 78%, #fff3f4 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .25vh 0 #6b1220) drop-shadow(0 .25vh 0 #4a0a15) drop-shadow(0 .2vh 0 #2a050b)
+    drop-shadow(0 0 1.2vh rgba(255, 36, 64, .75)) drop-shadow(0 0 3vh rgba(255, 36, 64, .35)); }
 .slide-info ul { list-style: none; margin: 0; padding: 0; }
 .slide-info li { display: flex; align-items: center; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-weight: 400; font-size: 7vh;
   line-height: 1.25; color: #fff; white-space: nowrap; text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
 .slide-info li svg { width: 7vh; height: 7vh; flex-shrink: 0; fill: #fff; filter: drop-shadow(0 0 1vh rgba(255, 255, 255, .35)); }
 .slide-foot { min-height: 8vh; display: flex; align-items: center; justify-content: center; }
-.slide-follow { display: flex; align-items: center; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-size: 3.6vh; text-transform: uppercase;
+.slide-follow { display: flex; align-items: baseline; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-size: 3.6vh; text-transform: uppercase;
   letter-spacing: .25em; color: #fff; }
 .slide-follow b { font-weight: 900; font-style: italic; letter-spacing: .04em; text-transform: none; font-size: 4.4vh; }
 .slide-follow .logo { height: 7vh; width: auto; display: block; }
 /* The built-in logo carries its own glow, so it's drawn larger and pulled in so only the lettering takes up space */
 .slide-follow .logo.glow { height: 11.9vh; margin: -2.2vh; }
-.slide-follow .ig { display: inline-flex; align-items: center; gap: 1vh; text-transform: none; letter-spacing: .02em; font-size: 4vh; }
-.slide-follow .ig svg { width: 4.4vh; height: 4.4vh; fill: #fff; color: #fff; }
+.slide-follow .ig { display: inline-flex; align-items: baseline; gap: 1vh; text-transform: none; letter-spacing: .02em; font-size: 4vh; }
+.slide-follow .ig svg { align-self: center; width: 4.4vh; height: 4.4vh; fill: #fff; color: #fff; }
 .slide-vote { display: flex; align-items: center; gap: 3vh; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic;
   text-transform: uppercase; letter-spacing: .14em; font-size: 4.6vh; color: #fff; }
 .slide-vote .pulse { color: #ff2440; text-shadow: 0 0 2vh rgba(255, 36, 64, .9); }
@@ -422,3 +444,8 @@ body.screen-mode { overflow: hidden; }
 .row-actions { display: inline-flex; gap: 6px; }
 .blocked { margin-top: 18px; }
 .blocked h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.screen-center.signin .screen-logo img { height: 52vh; }
+.screen-center.signin .big-btn { margin-top: 2vh; }
+/* The browser lines text up with the bottom of the image, not the margin, so drop each logo by the glow under its letters
+   (18.5% of the image's height) to put the letters themselves on the text line. */
+.presents-logo img, .slide-follow .logo.glow { transform: translateY(18.5%); }
