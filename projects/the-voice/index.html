@@ -9,7 +9,7 @@
 <link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../assets/app-icon-180.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=1">
+<link rel="stylesheet" href="voice.css?v=3">
 </head>
 <body>
 <div class="spot"></div>
@@ -62,8 +62,8 @@
   <!-- Judges -->
   <section id="judge" hidden>
     <div class="section-head">
-      <h2>Judge scoring</h2>
-      <p class="hint">Score each singer from 0 to 10. It saves as you go, and you can change any score until the host locks scoring. Only the host sees your scores and notes.</p>
+      <h2 id="judgeHello">Hello</h2>
+      <p class="hint">Score each singer from 0 to 10: swipe the numbers (or on a computer, type a score in the box). It saves as you go, and you can change any score until the host locks scoring. Only the host sees your scores and notes.</p>
     </div>
     <div id="judgeList"></div>
   </section>
@@ -92,6 +92,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=1"></script>
+<script type="module" src="voice.js?v=2"></script>
 </body>
 </html>

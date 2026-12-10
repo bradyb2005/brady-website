@@ -481,9 +481,16 @@ function renderHost() {
 }
 
 // ---------------------------------------------------------------- judges
+// Scores are picked on a sideways wheel (swipe or scroll it, like the iPhone time picker turned on its side),
+// or typed into the box next to it.
+const SCORES = Array.from({ length: 21 }, (_, i) => i / 2); // 0, 0.5, … 10
+const ITEM_W = 56; // px, keep in step with .pick in voice.css
 const saveTimers = {};
 const dirtyScores = new Set();
+const judgeName = () => judges().find((j) => j.email === myEmail())?.name || user?.displayName || '';
+
 function renderJudge() {
+  $('judgeHello').textContent = `Hello ${judgeName()}`.trim();
   const opened = performers().filter((p) => (live.opened || []).includes(p.id));
   // Newest first, with whoever's on stage at the top
   const order = [...opened].reverse().sort((a, b) => (b.id === live.current) - (a.id === live.current));
@@ -495,47 +502,100 @@ function renderJudge() {
     list._sig = sig;
     list.innerHTML = `${locked ? '<p class="notice">The host has locked scoring. Your scores are final.</p>' : ''}
       ${order.length ? '' : '<article class="card center"><h3>Nobody has performed yet.</h3><p class="muted">Each singer appears here as they take the stage.</p></article>'}
-      ${order.map((p) => `<article class="card jcard${p.id === live.current ? ' live' : ''}" data-pid="${p.id}">
+      ${order.map((p) => `<article class="card jcard${p.id === live.current ? ' live' : ''}${locked ? ' locked' : ''}" data-pid="${p.id}">
         <div class="jhead"><div><h3>${esc(p.name)}</h3>${p.song ? `<p class="muted">“${esc(p.song)}”</p>` : ''}</div>
           ${p.id === live.current ? '<span class="phase phase-performing">On stage</span>' : ''}</div>
-        <div class="slider-row">
-          <button class="btn sm step" data-step="-0.5"${locked ? ' disabled' : ''} aria-label="Lower">−</button>
-          <input type="range" min="0" max="10" step="0.5" aria-label="Score for ${esc(p.name)}"${locked ? ' disabled' : ''}>
-          <button class="btn sm step" data-step="0.5"${locked ? ' disabled' : ''} aria-label="Higher">+</button>
-          <output class="jscore">–</output>
+        <div class="picker-row">
+          <div class="picker-wrap">
+            <div class="picker" tabindex="${locked ? -1 : 0}" role="slider" aria-valuemin="0" aria-valuemax="10" aria-label="Score for ${esc(p.name)}">
+              ${SCORES.map((v) => `<button type="button" class="pick" data-v="${v}" tabindex="-1">${fmtScore(v)}</button>`).join('')}
+            </div>
+          </div>
+          <input class="jscore-input" type="number" min="0" max="10" step="0.5" inputmode="decimal" placeholder="–"
+            aria-label="Type a score for ${esc(p.name)}"${locked ? ' disabled' : ''}>
         </div>
         <textarea maxlength="500" rows="2" placeholder="Private notes (optional)"${locked ? ' disabled' : ''}></textarea>
         <span class="save-status" role="status"></span>
       </article>`).join('')}
       ${upcoming ? `<p class="hint center-text">${upcoming} more singer${upcoming === 1 ? '' : 's'} to come.</p>` : ''}`;
+    for (const card of list.querySelectorAll('.jcard')) setupPicker(card);
   }
   // Fill in saved values, except in cards with an unsaved edit
   for (const card of list.querySelectorAll('.jcard')) {
     const pid = card.dataset.pid;
     if (dirtyScores.has(pid)) continue;
     const s = myScores[pid];
-    const range = card.querySelector('input[type=range]');
-    range.value = s ? s.score : 5;
-    card.classList.toggle('unscored', !s);
-    card.querySelector('.jscore').textContent = s ? fmtScore(s.score) : '–';
+    showScore(card, s ? s.score : null, false);
     const ta = card.querySelector('textarea');
     if (document.activeElement !== ta) ta.value = s?.note || '';
   }
 }
 
-function queueScore(card) {
+// Put the wheel and the box on a score (null = not scored yet: wheel rests on 5, dimmed).
+function showScore(card, score, smooth) {
+  card._score = score;
+  card.classList.toggle('unscored', score == null);
+  const input = card.querySelector('.jscore-input');
+  if (document.activeElement !== input) input.value = score == null ? '' : String(score);
+  const picker = card.querySelector('.picker');
+  picker.setAttribute('aria-valuenow', score ?? '');
+  picker.setAttribute('aria-valuetext', score == null ? 'Not scored' : `${fmtScore(score)} out of 10`);
+  const left = SCORES.indexOf(score ?? 5) * ITEM_W;
+  if (Math.abs(picker.scrollLeft - left) > 1) {
+    card._settingWheel = true; // scrolling we did ourselves, not the judge
+    picker.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
+  }
+  paintWheel(picker);
+}
+
+// Numbers fade and shrink away from the middle, like a picker wheel.
+function paintWheel(picker) {
+  const mid = picker.scrollLeft / ITEM_W;
+  picker.querySelectorAll('.pick').forEach((el, i) => {
+    const d = Math.min(Math.abs(i - mid), 4);
+    el.style.opacity = String(1 - d * 0.22);
+    el.style.transform = `scale(${1.25 - d * 0.12})`;
+    el.classList.toggle('mid', d < 0.5);
+  });
+}
+
+function setupPicker(card) {
+  const picker = card.querySelector('.picker');
+  let settle = 0, frame = 0;
+  const userMoving = () => { card._settingWheel = false; dirtyScores.add(card.dataset.pid); };
+  for (const ev of ['pointerdown', 'touchstart', 'wheel']) picker.addEventListener(ev, userMoving, { passive: true });
+  picker.addEventListener('scroll', () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => paintWheel(picker));
+    clearTimeout(settle);
+    // Once it stops moving (momentum included), the number in the middle is the score
+    settle = setTimeout(() => {
+      if (card._settingWheel) { card._settingWheel = false; return; }
+      const v = SCORES[Math.max(0, Math.min(SCORES.length - 1, Math.round(picker.scrollLeft / ITEM_W)))];
+      if (v !== card._score || card.classList.contains('unscored')) queueScore(card, v);
+      else dirtyScores.delete(card.dataset.pid);
+    }, 140);
+  }, { passive: true });
+}
+
+function queueScore(card, score) {
   const pid = card.dataset.pid;
+  if (card.classList.contains('locked')) return;
   dirtyScores.add(pid);
-  const score = Number(card.querySelector('input[type=range]').value);
-  card.querySelector('.jscore').textContent = fmtScore(score);
-  card.classList.remove('unscored');
+  if (score !== undefined) showScore(card, score, true);
+  if (card._score == null) { // a note before any score: wait for the score
+    card.querySelector('.save-status').textContent = 'Pick a score to save your note.';
+    dirtyScores.delete(pid);
+    return;
+  }
   card.querySelector('.save-status').textContent = 'Saving…';
   clearTimeout(saveTimers[pid]);
   saveTimers[pid] = setTimeout(async () => {
     const note = card.querySelector('textarea').value.slice(0, 500);
+    const value = card._score;
     try {
       await fs.setDoc(fs.doc(db, 'voiceJudgeScores', `${pid}_${user.uid}`),
-        { pid, uid: user.uid, email: myEmail(), score, note, at: fs.serverTimestamp() });
+        { pid, uid: user.uid, email: myEmail(), score: value, note, at: fs.serverTimestamp() });
       card.querySelector('.save-status').textContent = '✓ Saved';
     } catch (err) {
       card.querySelector('.save-status').textContent = `Not saved: ${err.code === 'permission-denied' ? 'scoring is locked or you are not a judge' : err.code || err.message}`;
@@ -543,19 +603,42 @@ function queueScore(card) {
     dirtyScores.delete(pid);
   }, 500);
 }
+
+// Typed scores: 0 to 10, rounded to the nearest half
+function typedScore(input) {
+  const n = parseFloat(String(input.value).replace(',', '.'));
+  return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n * 2) / 2)) : null;
+}
 $('judgeList').addEventListener('input', (e) => {
   const card = e.target.closest('.jcard');
-  if (card && (e.target.type === 'range' || e.target.tagName === 'TEXTAREA')) queueScore(card);
+  if (!card) return;
+  if (e.target.tagName === 'TEXTAREA') queueScore(card);
+  else if (e.target.matches('.jscore-input')) {
+    const v = typedScore(e.target);
+    if (v != null) queueScore(card, v);
+  }
+});
+$('judgeList').addEventListener('change', (e) => {
+  if (!e.target.matches('.jscore-input')) return;
+  const card = e.target.closest('.jcard');
+  const v = typedScore(e.target);
+  e.target.value = v == null ? (card._score ?? '') : String(v); // tidy what's in the box
+});
+$('judgeList').addEventListener('keydown', (e) => {
+  const card = e.target.closest('.jcard');
+  if (!card) return;
+  if (e.target.matches('.jscore-input') && e.key === 'Enter') e.target.blur();
+  if (!e.target.matches('.picker')) return;
+  const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+  if (step == null && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const cur = card._score ?? 5;
+  const v = e.key === 'Home' ? 0 : e.key === 'End' ? 10 : card._score == null ? 5 : Math.min(10, Math.max(0, cur + step));
+  queueScore(card, v);
 });
 $('judgeList').addEventListener('click', (e) => {
-  const b = e.target.closest('button[data-step]');
-  if (!b) return;
-  const card = b.closest('.jcard');
-  const range = card.querySelector('input[type=range]');
-  // First tap on an unscored card starts from the middle
-  if (card.classList.contains('unscored')) range.value = 5;
-  else range.value = Math.min(10, Math.max(0, Number(range.value) + Number(b.dataset.step)));
-  queueScore(card);
+  const b = e.target.closest('.pick');
+  if (b) queueScore(b.closest('.jcard'), Number(b.dataset.v));
 });
 
 // ---------------------------------------------------------------- audience
