@@ -215,10 +215,10 @@ function idb(mode, fn) {
       req.onerror = () => resolve(null);
       req.onsuccess = () => {
         try {
-          const tx = req.result.transaction('kv', mode), st = tx.objectStore('kv'), out = fn(st);
-          tx.oncomplete = () => resolve(out?.result ?? null);
-          tx.onerror = () => resolve(null);
-        } catch { resolve(null); }
+          const db = req.result, tx = db.transaction('kv', mode), st = tx.objectStore('kv'), out = fn(st);
+          tx.oncomplete = () => { db.close(); resolve(out?.result ?? null); };
+          tx.onerror = () => { db.close(); resolve(null); };
+        } catch { req.result?.close(); resolve(null); }
       };
     } catch { resolve(null); }
   });
@@ -331,9 +331,11 @@ const timeOf = (r) => r.createdAt?.toMillis?.() ?? Infinity; // still saving: ne
 function capResponses(list) {
   const lim = limitOf();
   if (!lim) return list;
+  const sorted = [...list].sort((a, b) => timeOf(a) - timeOf(b));
+  if (lim.per === 'total') return sorted.slice(0, lim.n).reverse();
   const used = {};
   const out = [];
-  for (const r of [...list].sort((a, b) => timeOf(a) - timeOf(b))) {
+  for (const r of sorted) {
     const answers = {};
     for (const [qid, v] of Object.entries(r.answers || {})) {
       if (!String(v || '').trim() || (used[qid] || 0) >= lim.n) continue;
@@ -570,7 +572,7 @@ function renderResults() {
   // With a response limit (and everyone shown), counts read "61/80"
   const lim = !resultsFilter && limitOf();
   const of = (per) => (lim && lim.per === per ? `<span class="of">/${lim.n}</span>` : '');
-  const total = lim && lim.per === 'total' ? allResponses.length : list.length;
+  const total = list.length;
   $('tab-results').innerHTML = filter + `<p class="r-total"><b>${total}${of('total')}</b> response${total === 1 ? '' : 's'}${resultsFilter ? ` from ${esc(GROUPS[resultsFilter].toLowerCase())}` : ' so far'}</p>
     <p class="hint r-note">Only approved answers are counted.</p>` +
     questions().map((q, i) => {
@@ -799,11 +801,11 @@ $('tab-setup').addEventListener('click', async (e) => {
     const qs = draft.map((q) => ({ id: q.id, text: q.text.trim(), ...((q.note || '').trim() ? { note: q.note.trim() } : {}) })).filter((q) => q.text);
     const open = t.id === 'toggleOpen' ? !(config && config.open) : !!(config && config.open);
     const isSave = t.id === 'saveQ';
+    const saveQs = isSave || !questions().length;
     if (isSave) setSaveState('saving');
     try {
-      await fs.setDoc(fs.doc(db, 'feud', 'config'), { ...config, open, questions: t.id === 'saveQ' || !questions().length ? qs : questions() });
-      draft = null;
-      draftEdited = false;
+      await fs.setDoc(fs.doc(db, 'feud', 'config'), { ...config, open, questions: saveQs ? qs : questions() });
+      if (saveQs) { draft = null; draftEdited = false; }
       notice('');
       if (isSave) { setSaveState('saved'); renderSetup(); }
     } catch (err) {
