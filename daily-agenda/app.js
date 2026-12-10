@@ -100,28 +100,20 @@ function renderHeader() {
     `<button data-f="${k}" class="${filter === k ? 'on' : ''}" style="${filter === k ? `background:${col}` : ''}"><span class="full">${esc(name)}</span><span class="short">${esc(short)}</span></button>`).join('');
 }
 
-// Pomodoro chip: "35/10" -> 🍅 35 min | ☕ 10 min | ×sessions, with a bar split in proportion.
-// Tapping it starts the focus session in the Session app (session:///start, a Session Pro feature).
-function sessionLink(it, minutes) {
-  const intent = (it.course ? `${short(it.course)} · ` : '') + it.title.replace(/\*\*?|`/g, '');
-  const q = new URLSearchParams({ intent, duration: String(minutes) });
-  if (it.detail) q.set('notes', it.detail.replace(/\*\*?|`/g, ''));
-  return `session:///start?${q.toString().replace(/\+/g, '%20')}`;
-}
-
+// Pomodoro chip: "35/10" -> 🍅 35 min | ☕ 10 min | ×sessions, with a bar split in proportion. Display only.
 function pomoChip(it, col) {
   if (!it.timer) return '';
   const wall = mins(it);
   const plan = pomoPlan(it);
   if (!plan) {
-    return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, wall))}" title="Start ${wall} min in Session (no breaks)">
-      <span class="pomo-txt">🍅 straight through <span class="pomo-go">▶</span></span></a>`;
+    return `<span class="pomo" style="--c:${col}" title="${wall} min straight through, no breaks">
+      <span class="pomo-txt">🍅 straight through</span></span>`;
   }
   const { w, b, n } = plan;
-  return `<a class="pomo" style="--c:${col}" href="${esc(sessionLink(it, w))}" title="Start ${w} min focus in Session (${b} min breaks, ${n} session${n > 1 ? 's' : ''})">
+  return `<span class="pomo" style="--c:${col}" title="${w} min focus, ${b} min breaks, ${n} session${n > 1 ? 's' : ''}">
     <span class="pomo-txt">🍅 ${w}<small>min</small> <span class="pomo-sep"></span> ☕ ${b}<small>min</small>
-      <span class="pomo-sep"></span> ×${n} <span class="pomo-go">▶</span></span>
-    <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></a>`;
+      <span class="pomo-sep"></span> ×${n}</span>
+    <span class="pomo-bar"><span style="flex:${w}"></span><span style="flex:${b}"></span></span></span>`;
 }
 
 // The day worth sharing: today, or the next planned day once today's last item is over.
