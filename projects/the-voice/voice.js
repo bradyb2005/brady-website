@@ -805,7 +805,7 @@ function draftFromConfig() {
     instagram: config.instagram ?? 'karaokeclub_suo',
     prizeTitle: config.prizeTitle ?? '',
     prizes: [0, 1, 2].map((k) => ({ name: config.prizes?.[k]?.name || '' })),
-    singerInfo: config.singerInfo ?? DEFAULT_SINGER_INFO,
+    singerInfo: singerInfoText(),
   };
 }
 // ---- hosts (main host only): saved straight away, not with Save setup
@@ -1001,7 +1001,7 @@ function renderSetup() {
     </article>
     <article class="card">
       <h3>Singer sign-up form</h3>
-      <p class="hint">The info at the top of the form singers fill in the first time they sign in. A line that's just <code>[judges]</code> becomes the list of judges and their titles; <code>## </code> starts a heading, <code>- </code> a bullet and <code>**bold**</code> is bold.</p>
+      <p class="hint">The info at the top of the form singers fill in the first time they sign in. A line that's just <code>[judges]</code> becomes the list of judges and their titles; <code>## </code> starts a heading, <code>- </code> a bullet, <code>**bold**</code> is bold and <code>__underline__</code> is underlined.</p>
       <textarea data-k="singerInfo" rows="14" aria-label="Sign-up form info">${esc(draft.singerInfo)}</textarea>
       <div class="actions"><button class="btn sm" data-setup="form-preview">Preview the sign-up form</button><button class="btn sm ghost" data-setup="info-reset">Put back the original text</button></div>
     </article>
@@ -1085,16 +1085,18 @@ onSetup('click', async (e) => {
 });
 
 // Flag picker: click the flag next to a hometown, type a country, pick it
-function openFlagPicker(btn, i) {
+function openFlagPicker(btn, i, opts) {
   document.querySelector('.flag-pop')?.remove();
-  const p = draft.performers[i];
+  const p = opts ? opts.target : draft.performers[i];
   const pop = document.createElement('div');
   pop.className = 'flag-pop';
   pop.innerHTML = `<input type="text" placeholder="Type a country…" aria-label="Country" autocomplete="off" spellcheck="false"><ul role="listbox"></ul>`;
   const input = pop.querySelector('input'), list = pop.querySelector('ul');
   let items = [], sel = 0;
   const pick = (flag) => {
-    p.flag = flag; draftDirty = true; setupStatus = '';
+    p.flag = flag;
+    if (opts) { close(); opts.onPick(); return; }
+    draftDirty = true; setupStatus = '';
     close();
     btn.outerHTML = flagButton(p, i);
     $('tab-singers').querySelector(`[data-flag-pick="${i}"]`)?.focus();
@@ -1390,7 +1392,7 @@ async function saveSetup() {
   setupStatus = 'Saving…'; renderSetup();
   try {
     await fs.setDoc(fs.doc(db, 'voice', 'config'), {
-      performers: ps.map(({ email, ...p }) => p), judges: js, judgeEmails: emails, singerInfo: String(draft.singerInfo ?? ''), instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
+      performers: ps.map(({ email, ...p }) => p), judges: js, judgeEmails: emails, singerInfo: draft.singerInfo === DEFAULT_SINGER_INFO ? null : String(draft.singerInfo ?? ''), instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
       prizeTitle: String(draft.prizeTitle || '').trim(), prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
     }, { merge: true });
     if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
@@ -1793,45 +1795,49 @@ $('joinForm').addEventListener('submit', async (e) => {
 
 
 // ---------------------------------------------------------------- singers: sign-up form (first sign-in) + host's view
-const DEFAULT_SINGER_INFO = `Fill out this form if you are competing in THE VOICE UBCO!
-Note that this survey is **not anonymous** (obviously) and if this survey is not filled out before Friday, March 27th at 11:59PM PDT, you will be disqualified from the competition!
+const DEFAULT_SINGER_INFO = `Fill out this form if you are competing in **THE VOICE UBCO**!
+Note that this survey is **not anonymous** (obviously) and if this survey is **not filled out before Friday, March 27th at 11:59PM PDT, you will be disqualified** from the competition!
 
-This survey will take approximately 5-10 minutes to fill out (or quicker, if you read fast!)
+This survey will take approximately **5-10 minutes** to fill out (or quicker, if you read fast!)
 
 ## ‼️‼️ Competition Information (Please read!)
 
 Here's all the info you will need as a competitor for THE VOICE UBCO: 🎤
 
 **Event Timing:** ⏱️
-- Wednesday April 1st, 2026
-- 6:30PM doors open, 7:00PM showtime
-- Singing will run until 10:45, we reveal winners and wrap up by 11:00
+- **Wednesday April 1st, 2026**
+- **6:30PM** doors open, **7:00PM** showtime
+- Singing will run until **10:45**, we reveal winners and wrap up by **11:00**
 
 **Disclaimers:** 🚨
-- You cannot enter this competition if you are not a current UBCO student.
-- You can enter as a group, however, you must decide on one person, and one person only to be your "team captain". Only one person on the team needs to pay for entry (which, if you're seeing this, you've already done), and only the team captain will be eligible to win the prize. Team members will have to fill this out individually, and they will have to register for the free audience ticket on Rubric. Please share this survey with them if they don't have it already.
-- In the event where we decide we are missing important information from you, we will email you and request this info. If we do not receive a response within 24 hours of sending our message, or before the the event starts (whichever comes first), you will be disqualified from the competition.
+- You **must be a current UBCO student**, registered in UBC's **2026/27 Winter Session** (September 2026 to April 2027). You cannot enter this competition otherwise.
+- You can enter as a **duo**, however, you must decide on **one person, and one person only** to be your "**team captain**". Only one person on the team needs to pay for entry (which, if you're seeing this, you've already done), and **only the team captain will be eligible to win the prize**. Your partner will have to **fill this out individually**, and they will have to register for the **free audience ticket on Rubric**. Please share this survey with them if they don't have it already.
+- In the event where we decide we are missing important information from you, we will email you and request this info. If we do **not receive a response within 24 hours** of sending our message, or before the event starts (whichever comes first), **you will be disqualified** from the competition.
 
 **How the competition works:** ❓
-- This is a good-old-fashioned singing competition! We will introduce you, you'll sing your song, and our judges will give your performance a score (which won't be revealed until the end), and the top 3 singers with the highest total will win one of our prizes!
-- In the event of a tie-breaker: We will call up the tied competitors to the stage and have an "audience showdown". In this, the audience will cheer for each person, prompted by the host. The person to get the loudest peak cheer (as measured by a decibel meter) will win the showdown.
-- Before the event starts, we will be providing you an event order, letting you know approximately when you perform.
-- We can play any song, and we will also have a monitor that can show the lyrics of your song!
+- This is a good-old-fashioned singing competition! We will introduce you, you'll sing your song, and our judges will give your performance a score (which **won't be revealed until the end**), and the **top 3 singers** with the highest total will win one of our prizes!
+- **The audience votes too.** After each song, everyone checked in at the show rates it from **1 to 10** on their phone. The audience's **average score counts toward your total**, alongside the judges'.
+- **You can vote too!** Sign in on this page at the show and you can vote on **every other singer**, just **not on your own song**.
+- Before the event starts, we will be providing you an **event order**, letting you know approximately when you perform.
+- We can play any song, and we will also have a monitor that can show the **lyrics** of your song!
 
 **Our judges:** ⭐️
-[judges]
+- **TBA**
 
 **Competition rules:** 📖
-- You cannot choose a song that is hateful or controversial in any way. Swears are fine. If your song chosen will not work for the event, we will let you know beforehand.
-- Your song can be played using KaraFun, and we can show the lyrics for your song on our on-stage monitor, or you can provide us with an audio file if you would like to use that instead.
-- Your song can not be more than 5 minutes long. We are doing this for time's sake! If you want to sing a song that is over this limit, you can try and find or make a shortened version for it!
-- If you are not present for the end of our event, you will be ineligible to receive a prize.
-- Any form of misconduct will immediately disqualify you from the competition. Examples include: hateful speech, not following instructions of event coordinators, etc.
-- If this survey is not filled out by Friday, March 27th at 11:59PM PDT, you will be disqualified from the competition and refunded. Please try and complete this survey ASAP, so that we can send out our event order as soon as possible.`;
+- You **cannot choose a song that is hateful or controversial** in any way. Swears are fine. If your song chosen will not work for the event, we will let you know beforehand.
+- Your song can be played using **KaraFun**, and we can show the lyrics for your song on our on-stage monitor, or you can provide us with an **audio file** if you would like to use that instead.
+- Your song **can not be more than 4 minutes long**. We are doing this for time's sake! If you want to sing a song that is over this limit, you can try and find or make a shortened version for it!
+- If you are **not present for the end of our event**, you will be **ineligible to receive a prize**.
+- **Any form of misconduct will immediately disqualify you** from the competition. Examples include: hateful speech, not following instructions of event coordinators, etc.
+- If this survey is **not filled out by Friday, March 27th at 11:59PM PDT**, you will be **disqualified** from the competition and refunded. Please try and complete this survey **ASAP**, so that we can send out our event order as soon as possible.`;
+// The text saved before 10 Dec counts as "not changed" (it was the old default), so it picks up this new one
+const isOldDefault = (t) => /tie-breaker: We will call up the tied competitors/.test(t || '') && /not be more than 5 minutes long/.test(t || '');
+const singerInfoText = () => (config.singerInfo == null || isOldDefault(config.singerInfo) ? DEFAULT_SINGER_INFO : config.singerInfo);
 
 // The info text: blank lines split paragraphs, "## " headings, "- " bullets, **bold**, and [judges]
 function infoHtml(text) {
-  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>');
   const judgeLines = judgeList().map((j) => `- **${j.name}**${j.title ? `: ${j.title}` : ''}`);
   const lines = String(text || '').split('\n').flatMap((l) => (l.trim() === '[judges]' ? (judgeLines.length ? judgeLines : ['- To be announced']) : [l]));
   let out = '', list = false, para = [];
@@ -1848,19 +1854,19 @@ function infoHtml(text) {
 }
 
 const SQ = {
-  groupSize: ['1 Person (solo)', '2 People (duo)', '3 People (trio)'],
+  groupSize: ['1 Person (solo)', '2 People (duo)'],
   pronouns: ['He/Him', 'She/Her', 'They/Them'],
   captain: ["Yes, I'm the team captain who paid for the ticket", 'No'],
   karafun: ['Yes, I would like to play the KaraFun version.', 'No, I will provide an audio file for my backing track below.'],
   key: ['0 (Original Key)', '+1', '+2', '+3', '+4', '+5', '+6', '-1', '-2', '-3', '-4', '-5', '-6'],
   timing: ['Near the beginning of the event', 'In the middle of the event', 'Near the end of the event', "I don't care"],
 };
-const SFIELDS = ['email', 'groupSize', 'first', 'last', 'pronouns', 'hometown', 'studentNumber', 'captain', 'captainName', 'song', 'artist',
-  'karafun', 'key', 'tempo', 'trackLink', 'about', 'timing', 'instagram', 'consentShare', 'consentRules'];
+const SFIELDS = ['email', 'groupSize', 'first', 'last', 'pronouns', 'hometown', 'flag', 'studentNumber', 'captain', 'captainName', 'karafun', 'song', 'artist',
+  'kfFound', 'key', 'tempo', 'trackLink', 'about', 'timing', 'instagram', 'consentShare', 'consentRules'];
 // Labels for the host's view, in form order
 const SLABELS = { email: 'Email', groupSize: 'How many people are singing?', first: 'First name', last: 'Last name', pronouns: 'Pronouns', hometown: 'Where are you from?',
-  studentNumber: 'UBC student number', captain: 'Team captain?', captainName: 'Their team captain', song: 'Song', artist: 'Original artist',
-  karafun: 'KaraFun?', key: 'Key', tempo: 'Tempo change', trackLink: 'Backing track link', about: 'About them', timing: 'When they want to perform', instagram: 'Instagram',
+  flag: 'Flag', studentNumber: 'UBC student number', captain: 'Team captain?', captainName: 'Their team captain', song: 'Song', artist: 'Original artist',
+  karafun: 'KaraFun?', kfFound: 'Song found on KaraFun', key: 'Key', tempo: 'Tempo change', trackLink: 'Backing track link', about: 'About them', timing: 'When they want to perform', instagram: 'Instagram',
   consentShare: 'OK to share their info', consentRules: 'Read and agreed to the rules' };
 
 const formKey = () => `voice-signup-${myPid()}`;
@@ -1891,23 +1897,27 @@ function renderSingerForm() {
       <p class="eyebrow">${details ? 'Your details' : `Welcome${v.first ? `, ${esc(v.first)}` : ''}! 🎤`}</p>
       <h2>THE VOICE UBCO: Competitor Survey</h2>
     </header>
-    <div class="sform-info">${infoHtml(config.singerInfo ?? DEFAULT_SINGER_INFO)}</div>
+    <div class="sform-info">${infoHtml(singerInfoText())}</div>
     ${sq('email', 'Email', text('email', { max: 120, type: 'email' }), { req: true, hint: 'Please provide the same email you used to buy your ticket!' })}
     ${sq('groupSize', 'How many people are singing?', radios('groupSize', SQ.groupSize, v.groupSize), { req: true })}
     ${sq('name', 'Your full name', `<div class="two">${text('first', { max: 30, ph: 'First name' })}${text('last', { max: 30, ph: 'Last name' })}</div>`, { req: true })}
     ${sq('pronouns', 'What are your pronouns?', radios('pronouns', SQ.pronouns, v.pronouns, true), { req: true })}
-    ${sq('hometown', 'Where are you from?', text('hometown', { max: 60, ph: 'e.g. Penticton, BC' }), { req: true, hint: 'We will use this when we introduce you to the audience!' })}
+    ${sq('hometown', 'Where are you from?', `<div class="with-flag">${text('hometown', { max: 60, ph: 'e.g. Penticton, BC' })}<input type="hidden" name="flag" value="${esc(v.flag || '')}"><button type="button" class="flag-btn" id="sFlag"></button></div><p class="hint flag-note" id="sFlagNote"></p>`,
+      { req: true, hint: 'We will use this when we introduce you to the audience!' })}
     ${sq('studentNumber', 'What is your UBC Student Number?', text('studentNumber', { max: 12 }), { req: true })}
     <div class="group-only">
       ${sq('captain', "If you're in a group, are you the Team Captain?", radios('captain', SQ.captain, v.captain))}
-      <div class="captain-no">${sq('captainName', 'If you selected No to the question above, who is your Team Captain?', `<textarea name="captainName" rows="2" maxlength="200">${esc(v.captainName || '')}</textarea>`)}</div>
+      <div class="captain-no">${sq('captainName', 'If you selected No to the question above, who is your Team Captain?', `<input name="captainName" list="sCaptains" value="${esc(v.captainName || '')}" maxlength="60" placeholder="Start typing their name" autocomplete="off"><datalist id="sCaptains">${performers().filter((x) => x.id !== pid && x.name).map((x) => `<option value="${esc(x.name)}">`).join('')}</datalist>`)}</div>
     </div>
-    ${sq('song', 'What song will you be singing?', `<div class="two">${text('song', { max: 80, ph: 'Song' })}${text('artist', { max: 60, ph: 'Original artist' })}</div>`, { req: true, hint: 'Reminder: It must not contain hateful language and be less than 5 minutes.' })}
-    ${sq('karafun', 'Would you like to play this song through our service, KaraFun?', radios('karafun', SQ.karafun, v.karafun), { req: true })}
+    ${sq('karafun', 'Would you like to play your song through our service, KaraFun?', radios('karafun', SQ.karafun, v.karafun), { req: true })}
+    ${sq('song', 'What song will you be singing?', `<div class="two song-pair"><div class="song-box">${text('song', { max: 80, ph: 'Song' })}<ul class="kf-suggest" id="kfSuggest" role="listbox" hidden></ul></div>${text('artist', { max: 60, ph: 'Original artist' })}</div>
+      <input type="hidden" name="kfFound" value="${esc(v.kfFound ?? '')}"><div class="kf-status" id="kfStatus" role="status"></div>`,
+      { req: true, hint: 'Reminder: It must not contain hateful language and be <b>less than 4 minutes</b>.' })}
     <div class="kf-yes">
-      ${sq('key', 'What would you like the key of your song to be?', `<select name="key"><option value="">Choose…</option>${SQ.key.map((k) => `<option${v.key === k ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>`,
-        { hint: 'The options are in semitones, or half steps (+1 is 1 semitone higher than the original key). When you shift a song\'s key a lot, it ends up sounding either really high or really low, so keep this in mind.' })}
-      ${sq('tempo', 'Would you like to increase or decrease the tempo of the song?', text('tempo', { max: 20, ph: 'e.g. +10%' }), { hint: 'Anywhere from -50% to 50%, or leave this blank if you don\'t want to change the tempo.' })}
+      ${sq('key', 'What would you like the key of your song to be?', slider('key', -6, 6, 1, keyNum(v.key), ['−6', 'Original', '+6']),
+        { hint: 'In semitones, or half steps: +1 is 1 semitone higher than the original key. When you shift a song\'s key a lot, it ends up sounding either really high or really low, so keep this in mind.' })}
+      ${sq('tempo', 'Would you like to increase or decrease the tempo of the song?', slider('tempo', -50, 50, 5, tempoNum(v.tempo), ['−50%', 'Original', '+50%']),
+        { hint: 'Leave it in the middle if you don\'t want to change the tempo.' })}
     </div>
     <div class="kf-no">
       ${sq('trackLink', 'Your backing track', text('trackLink', { max: 300, type: 'url', ph: 'https://drive.google.com/…' }), { req: true, hint: 'Upload the audio file of your song to Google Drive, Dropbox or similar, set it so anyone with the link can open it, and paste the link here.' })}
@@ -1917,7 +1927,8 @@ function renderSingerForm() {
     ${sq('photos', 'Please upload photo(s) of yourself that we can use for your introduction.', '<div id="sPhotos" class="s-photos"></div>',
       { req: true, hint: 'Your face should be in frame, have your body from your head to your chest in frame, and have decent lighting. Please do not crop the image you submit. Also, the higher resolution the image is, the better. If we deem the photo not appropriate, we will email and ask for a different one. Up to 3 photos; they save as soon as you pick them.' })}
     ${sq('timing', "What's your preference on when you perform?", radios('timing', SQ.timing, v.timing, true), { req: true })}
-    ${sq('instagram', "What's your Instagram?", text('instagram', { max: 40, ph: '@yourname' }), { hint: 'We may use this to tag you in a post about the event order before the event starts. This is not required if you don\'t want to share.' })}
+    ${sq('instagram', "What's your Instagram?", `<div class="ig-box"><span class="ig-at">@</span>${text('instagram', { max: 31, ph: 'yourname' })}</div><p class="ig-status" id="igStatus" role="status"></p>`,
+      { hint: 'We will use this to <b>tag you in a post with our event order</b> before the event starts. This is not required if you don\'t want to share.' })}
     ${sq('consentShare', 'Sharing your info', `<label class="opt"><input type="checkbox" name="consentShare"${v.consentShare ? ' checked' : ''}> <span>I agree</span></label>`,
       { req: true, hint: 'Your response information will be shared with others through our Social Media and the event itself. By checking this box and submitting this survey, you allow the Karaoke Club to share this information.' })}
     ${sq('consentRules', 'The rules', `<label class="opt"><input type="checkbox" name="consentRules"${v.consentRules ? ' checked' : ''}> <span>I acknowledge and agree</span></label>`,
@@ -1928,6 +1939,105 @@ function renderSingerForm() {
     </div>`;
   syncSingerForm();
   drawMyPhotos();
+  drawFormFlag();
+  checkSong();
+  checkInstagram();
+  for (const sl of f.querySelectorAll('input[type=range]')) paintSlider(sl);
+}
+
+// ---- key and tempo sliders: 0 in the middle, slide left or right
+const keyNum = (k) => { const n = parseInt(String(k ?? '').replace('−', '-'), 10); return Number.isFinite(n) ? Math.max(-6, Math.min(6, n)) : 0; };
+const tempoNum = (t) => { const n = parseInt(String(t ?? '').replace('−', '-'), 10); return Number.isFinite(n) ? Math.max(-50, Math.min(50, Math.round(n / 5) * 5)) : 0; };
+const keyText = (n) => (n === 0 ? '0 (Original Key)' : n > 0 ? `+${n}` : String(n));
+const tempoText = (n) => (n === 0 ? '0% (Original tempo)' : `${n > 0 ? '+' : ''}${n}%`);
+const slider = (name, min, max, step, val, [lo, mid, hi]) => `<div class="slider-row"><output class="slider-val" data-for="${name}"></output>
+  <input type="range" name="${name}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${name === 'key' ? 'Key change in semitones' : 'Tempo change'}">
+  <div class="slider-ticks"><span>${lo}</span><span>${mid}</span><span>${hi}</span></div></div>`;
+function paintSlider(sl) {
+  const n = Number(sl.value), min = Number(sl.min), max = Number(sl.max);
+  const pos = ((n - min) / (max - min)) * 100, zero = ((0 - min) / (max - min)) * 100;
+  // Fill from the middle (0) to the thumb
+  sl.style.setProperty('--from', `${Math.min(pos, zero)}%`); sl.style.setProperty('--to', `${Math.max(pos, zero)}%`);
+  const out = sl.closest('.slider-row').querySelector('.slider-val');
+  out.textContent = sl.name === 'key' ? (n === 0 ? 'Original key' : `${n > 0 ? '+' : ''}${n} semitone${Math.abs(n) === 1 ? '' : 's'} ${n > 0 ? 'higher' : 'lower'}`)
+    : n === 0 ? 'Original tempo' : `${n > 0 ? '+' : ''}${n}% ${n > 0 ? 'faster' : 'slower'}`;
+  out.classList.toggle('changed', n !== 0);
+}
+
+// ---- flag next to "Where are you from?": guessed from the hometown, and they can pick another
+function drawFormFlag() {
+  const f = $('sform'), btn = $('sFlag');
+  if (!btn) return;
+  const code = f.elements.flag.value, home = f.elements.hometown.value;
+  const shown = code === 'none' ? '' : code ? codeToFlag(code) : flagFor(home);
+  btn.innerHTML = shown || '<span>Flag</span>';
+  btn.classList.toggle('auto', !code);
+  btn.title = code === 'none' ? 'No flag' : code ? 'Your pick. Tap to change' : shown ? 'Guessed from where you\'re from. Tap to change' : 'Pick a flag';
+  $('sFlagNote').textContent = code === 'none' ? 'No flag will be shown with your name.' : code ? 'This flag shows next to your hometown when you\'re introduced. Tap it to change.'
+    : shown ? 'We guessed this flag from your hometown. If it\'s wrong, tap it to pick the right one.' : home.trim() ? "We couldn't guess a flag from that. Tap Flag to pick one." : '';
+}
+
+// ---- KaraFun: the song list (karafun-songs.txt, "Title<TAB>Artist" per line) loads the first time it's needed
+let kfList = null, kfLoading = null;
+const kfNorm = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/\(.*?\)|\[.*?\]/g, ' ')
+  .replace(/&/g, ' and ').replace(/\b(feat|ft|featuring)\b.*$/, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+function loadKaraFun() {
+  kfLoading ||= fetch('karafun-songs.txt').then((res) => (res.ok ? res.text() : Promise.reject(new Error(res.status)))).then((t) => {
+    kfList = t.split('\n').filter(Boolean).map((l) => { const [title, artist] = l.split('\t'); return { title, artist, nt: kfNorm(title), na: kfNorm(artist) }; });
+    checkSong();
+  }).catch(() => { kfList = []; checkSong(); });
+  return kfLoading;
+}
+const CUSTOM_KARAOKE_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfNx6Iey9J3-B__FzZ6ZHE-TPu_eW8oH0pbSeYwyVjs4jBxHw/viewform';
+const artistMatch = (a, b) => !a || !b || a === b || a.includes(b) || b.includes(a);
+function checkSong() {
+  const f = $('sform'), box = $('kfStatus');
+  if (!box || !f.elements.song) return;
+  const yes = f.querySelector('input[name="karafun"]:checked')?.value === SQ.karafun[0];
+  const song = f.elements.song.value.trim(), artist = f.elements.artist.value.trim();
+  if (!yes || !song) { box.innerHTML = ''; box.className = 'kf-status'; f.elements.kfFound.value = ''; return; }
+  if (!kfList) { box.textContent = 'Checking KaraFun…'; box.className = 'kf-status'; loadKaraFun(); return; }
+  if (!kfList.length) { // the song list isn't there: let them check by hand
+    box.innerHTML = `<a href="https://www.karafun.com/search/?query=${encodeURIComponent(`${song} ${artist}`.trim())}" target="_blank" rel="noopener noreferrer">Check that it's on KaraFun ↗</a>`;
+    box.className = 'kf-status'; f.elements.kfFound.value = ''; return;
+  }
+  const ns = kfNorm(song), na = kfNorm(artist);
+  const hit = kfList.find((x) => x.nt === ns && artistMatch(x.na, na) && (na || true));
+  f.elements.kfFound.value = hit && artist ? 'yes' : artist ? 'no' : '';
+  if (hit && artist) { box.innerHTML = `✓ <b>${esc(hit.title)}</b> by ${esc(hit.artist)} is on KaraFun.`; box.className = 'kf-status ok'; }
+  else if (!artist) { box.textContent = hit ? `KaraFun has “${hit.title}” by ${hit.artist}. Add the artist to check it's the right one.` : 'Add the original artist to check it’s on KaraFun.'; box.className = 'kf-status'; }
+  else {
+    box.innerHTML = `Your selected song "${esc(song)} - ${esc(artist)}" is not available on KaraFun. Please fill out our <a href="${CUSTOM_KARAOKE_FORM}" target="_blank" rel="noopener noreferrer"><i>custom karaoke request form</i></a> or select "No, I will provide an audio file for my backing track below."`;
+    box.className = 'kf-status bad';
+  }
+}
+// Suggestions under the song box while they type (KaraFun only)
+function suggestSongs() {
+  const f = $('sform'), ul = $('kfSuggest');
+  const yes = f.querySelector('input[name="karafun"]:checked')?.value === SQ.karafun[0];
+  const q = kfNorm(f.elements.song.value);
+  if (!yes || !kfList?.length || q.length < 2 || document.activeElement !== f.elements.song) { ul.hidden = true; return; }
+  const starts = [], has = [];
+  for (const x of kfList) { if (x.nt.startsWith(q)) starts.push(x); else if (has.length < 8 && x.nt.includes(q)) has.push(x); if (starts.length >= 8) break; }
+  const list = [...starts, ...has].slice(0, 8);
+  ul.innerHTML = list.map((x, k) => `<li role="option" data-k="${k}"><b>${esc(x.title)}</b> <span>${esc(x.artist)}</span></li>`).join('');
+  ul._items = list;
+  ul.hidden = !list.length;
+}
+
+// ---- Instagram: check the username's shape as they type (Instagram itself can't be asked from here)
+const IG_RE = /^(?!.*\.\.)(?!\.)(?!.*\.$)[a-z0-9._]{1,30}$/i;
+function checkInstagram() {
+  const f = $('sform'), out = $('igStatus');
+  if (!out || !f.elements.instagram) return true;
+  const u = f.elements.instagram.value.trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '');
+  if (!u) { out.innerHTML = ''; out.className = 'ig-status'; return true; }
+  if (IG_RE.test(u)) {
+    out.innerHTML = `✓ Looks like a real username. <a href="https://www.instagram.com/${encodeURIComponent(u)}/" target="_blank" rel="noopener noreferrer">Open @${esc(u)} ↗</a> to make sure it's you.`;
+    out.className = 'ig-status ok'; return true;
+  }
+  out.textContent = u.length > 30 ? 'Instagram usernames are 30 characters at most.' : 'Instagram usernames only use letters, numbers, periods and underscores (no spaces, and no period at the start or end or two in a row).';
+  out.className = 'ig-status bad'; return false;
 }
 
 // Show the follow-up questions that apply
@@ -1950,14 +2060,15 @@ function readSingerForm() {
       const picked = f.querySelector(`input[name="${n}"]:checked`)?.value || '';
       out[n] = picked === '__other' ? (f.elements[`${n}Other`]?.value || '').trim() : picked;
     } else if (el.type === 'checkbox') out[n] = el.checked;
+    else if (el.type === 'range') out[n] = n === 'key' ? keyText(Number(el.value)) : tempoText(Number(el.value));
     else out[n] = String(el.value || '').trim();
   }
   out.email = out.email.toLowerCase();
-  out.instagram = out.instagram.replace(/^@+/, '');
+  out.instagram = out.instagram.replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '');
   // Answers to questions that don't apply are dropped
   if (!out.groupSize || out.groupSize === SQ.groupSize[0]) { out.captain = ''; out.captainName = ''; }
   if (out.captain !== 'No') out.captainName = '';
-  if (out.karafun !== SQ.karafun[0]) { out.key = ''; out.tempo = ''; }
+  if (out.karafun !== SQ.karafun[0]) { out.key = ''; out.tempo = ''; out.kfFound = ''; }
   if (out.karafun !== SQ.karafun[1]) out.trackLink = '';
   return out;
 }
@@ -2006,14 +2117,38 @@ sPhotoInput.addEventListener('change', async () => {
   sPhotoBusy = false; drawMyPhotos();
 });
 
-$('sform').addEventListener('change', () => syncSingerForm());
+$('sform').addEventListener('change', (e) => { syncSingerForm(); if (e.target.name === 'karafun') checkSong(); });
+$('sform').addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.type === 'range') paintSlider(t);
+  if (t.name === 'hometown') drawFormFlag();
+  if (t.name === 'song' || t.name === 'artist') { checkSong(); if (t.name === 'song') suggestSongs(); }
+  if (t.name === 'instagram') checkInstagram();
+});
+$('sform').addEventListener('focusout', (e) => { if (e.target.name === 'song') setTimeout(() => { if ($('kfSuggest')) $('kfSuggest').hidden = true; }, 150); });
+$('sform').addEventListener('mousedown', (e) => { if (e.target.closest('#kfSuggest')) e.preventDefault(); }); // keep focus in the box
+$('sform').addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && e.target.name === 'song') $('kfSuggest').hidden = true;
+});
 $('sform').addEventListener('input', () => {
   if (myDetails || !myPid() || previewing()) return; // the first time through, keep their progress if they leave and come back
   try { localStorage.setItem(formKey(), JSON.stringify(readSingerForm())); } catch { /* full or blocked */ }
 });
 $('sform').addEventListener('click', (e) => {
+  const li = e.target.closest('#kfSuggest li[data-k]');
+  if (li) {
+    const x = $('kfSuggest')._items[Number(li.dataset.k)], f = $('sform');
+    f.elements.song.value = x.title; f.elements.artist.value = x.artist;
+    $('kfSuggest').hidden = true; checkSong(); f.dispatchEvent(new Event('input'));
+    return;
+  }
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.id === 'sFlag') {
+    const f = $('sform'), target = { get hometown() { return f.elements.hometown.value; }, flag: f.elements.flag.value };
+    openFlagPicker(b, -1, { target, onPick: () => { f.elements.flag.value = target.flag; drawFormFlag(); b.focus(); f.dispatchEvent(new Event('input')); } });
+    return;
+  }
   if (b.dataset.sphotoAdd) { if (sPhotoBusy) return; sPhotoFor = Number(b.dataset.sphotoAdd); sPhotoInput.value = ''; sPhotoInput.click(); }
   else if (b.dataset.sphotoDel && previewing()) { delete myPhotos[b.dataset.sphotoDel]; drawMyPhotos(); }
   else if (b.dataset.sphotoDel) { if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${b.dataset.sphotoDel}`)).catch(fail("Couldn't remove the photo")); }
@@ -2031,6 +2166,7 @@ $('sform').addEventListener('submit', async (e) => {
   if (a.karafun === SQ.karafun[1]) need('trackLink', /^https?:\/\/\S+$/.test(a.trackLink));
   need('about', a.about); need('photos', [1, 2, 3].some((n) => myPhotos[n])); need('timing', a.timing);
   need('consentShare', a.consentShare); need('consentRules', a.consentRules);
+  need('instagram', checkInstagram());
   if (missing.length) {
     for (const q of missing) f.querySelector(`[data-q="${q}"]`)?.classList.add('bad');
     notice(`Please answer ${missing.length === 1 ? 'the question' : `the ${missing.length} questions`} marked in red.`, 'err');
@@ -2127,7 +2263,8 @@ function detailsChip(p) {
   if (p.email) return '<span class="details-chip" title="They haven\'t signed in and filled in the sign-up form yet">No details yet</span>';
   return '';
 }
-const showAnswer = (k, v) => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : k === 'instagram' && v ? `@${v}` : v);
+const showAnswer = (k, v) => (k === 'flag' ? (v === 'none' ? 'No flag' : `${codeToFlag(v)} ${countries().find((c) => c.code === v)?.name || v}`)
+  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : k === 'instagram' && v ? `@${v}` : v);
 async function openDetails(pid) {
   const d = singerDetails[pid], p = draft?.performers.find((x) => x.id === pid) || perfById(pid);
   if (!d) return;
@@ -2139,7 +2276,7 @@ async function openDetails(pid) {
     <h3>${esc(`${d.first || ''} ${d.last || ''}`.trim() || p?.name || 'Singer')} <span class="muted small">signed in as ${esc(d.loginEmail || '')}</span></h3>
     <div class="d-photos" id="dPhotos"><p class="muted small">Loading photos…</p></div>
     <dl class="d-list">${rows}</dl>
-    <div class="actions"><button class="btn" data-d="fill" title="Copies their name, song, artist and hometown into this singer's row (then Save setup)">Use their name, song and hometown</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button></div>
+    <div class="actions"><button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer's row (then Save setup)">Use their name, song and hometown</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button></div>
   </div>`;
   document.body.append(wrap);
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
@@ -2156,7 +2293,7 @@ async function openDetails(pid) {
       if (!draft || !draftDirty) draft = draftFromConfig();
       const row = draft.performers.find((x) => x.id === pid);
       if (!row) return;
-      Object.assign(row, { first: d.first || row.first, last: d.last || row.last, song: d.song || row.song, artist: d.artist || row.artist, hometown: d.hometown || row.hometown });
+      Object.assign(row, { first: d.first || row.first, last: d.last || row.last, song: d.song || row.song, artist: d.artist || row.artist, hometown: d.hometown || row.hometown, flag: d.flag ?? row.flag });
       draftDirty = true; setupStatus = `Filled in from ${d.first || 'their'} details. Save setup to keep it.`;
       close(); redrawSetup();
     } else if (b.dataset.usePhoto) {
