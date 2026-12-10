@@ -58,6 +58,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-tab=setup]'); await sleep(500);
   const [chooser] = await Promise.all([host.waitForEvent('filechooser'), host.locator('.edit-list.judges .photo-btn').first().click()]);
   await chooser.setFiles(path.join(__dirname, 'fixtures/judge.jpg'));
+  await host.waitForSelector('.crop-modal [data-crop=save]'); await host.click('.crop-modal [data-crop=save]');
   await sleep(3000);
   check(!!(await host.$('.edit-list.judges li:first-child .photo-btn img')), 'photo shows next to the older judge right after upload');
   await host.reload(); await sleep(2500);

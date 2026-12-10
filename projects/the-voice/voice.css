@@ -588,3 +588,17 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .music-status { font-weight: 600; }
 .phase.test-pill { margin-left: 8px; background: color-mix(in srgb, #4aa8ff 20%, transparent); color: #8cc8ff; }
 .prize-row .place-k { min-width: 2.4em; }
+
+/* ---------- move and scale (photo upload) */
+.crop-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(4, 2, 4, .78);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.crop-box { width: min(460px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.crop-box h3 { margin: 0 0 12px; display: flex; align-items: baseline; gap: 10px; }
+.crop-frame { position: relative; width: 100%; max-height: 60vh; overflow: hidden; border-radius: 12px; touch-action: none; cursor: grab; user-select: none;
+  background: repeating-conic-gradient(#2a1a20 0 25%, #1c1116 0 50%) 0 0 / 20px 20px; }
+.crop-frame:active { cursor: grabbing; }
+.crop-frame img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; pointer-events: none; }
+.crop-frame.round .crop-guide { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0, 0, 0, .55); outline: 2px solid rgba(255, 255, 255, .7); pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 10px; margin: 14px 0 4px; color: var(--muted); font-size: 20px; }
+.crop-zoom input { flex: 1; accent-color: var(--red); }
+.crop-box .actions { justify-content: flex-end; margin-top: 8px; }

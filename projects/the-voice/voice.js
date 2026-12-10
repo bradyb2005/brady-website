@@ -123,37 +123,6 @@ function avatar(id, name, cls = '') {
   const initials = String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
   return src ? `<img class="avatar ${cls}" src="${src}" alt="">` : `<span class="avatar initials ${cls}" aria-hidden="true">${esc(initials)}</span>`;
 }
-// Shrink a picked photo to at most 900px on its long side, as a JPEG small enough for one document.
-async function shrinkImage(file, keepAlpha = false) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.round(img.naturalWidth * scale);
-    c.height = Math.round(img.naturalHeight * scale);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    if (keepAlpha) {
-      // PNG keeps see-through backgrounds; shrink until it fits in one document
-      let data = c.toDataURL('image/png');
-      while (data.length > 900000 && c.width > 200) {
-        const t = document.createElement('canvas');
-        t.width = Math.round(c.width * 0.8); t.height = Math.round(c.height * 0.8);
-        t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-        c.width = t.width; c.height = t.height;
-        c.getContext('2d').drawImage(t, 0, 0);
-        data = c.toDataURL('image/png');
-      }
-      return data;
-    }
-    let q = 0.85, data = c.toDataURL('image/jpeg', q);
-    while (data.length > 700000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
-    return data;
-  } finally { URL.revokeObjectURL(url); }
-}
-
 // ---- flags: "Penticton, BC" -> 🇨🇦, "Punjab, India" -> 🇮🇳 (from the last part of the hometown)
 const PROVINCES = ['bc', 'ab', 'sk', 'mb', 'on', 'qc', 'nb', 'ns', 'pe', 'pei', 'nl', 'yt', 'nt', 'nu', 'british columbia', 'alberta',
   'saskatchewan', 'manitoba', 'ontario', 'quebec', 'québec', 'new brunswick', 'nova scotia', 'prince edward island',
@@ -823,14 +792,121 @@ photoInput.addEventListener('change', async () => {
   if (!file || !photoFor) return;
   setupStatus = 'Uploading photo…'; $('tab-setup')._html = null; renderSetup();
   try {
-    const data = await shrinkImage(file, /^(trophy|prize|logo)/.test(photoFor));
-    await fs.setDoc(fs.doc(db, 'voicePhotos', photoFor), { data, updatedAt: fs.serverTimestamp() });
+    const id = photoFor;
+    const kind = id === 'logo' ? { aspect: 1400 / 397, alpha: true, shrink: true, title: 'Club logo' }
+      : /^(trophy|prize)/.test(id) ? { aspect: 1, alpha: true, shrink: true, title: id.startsWith('trophy') ? 'Trophy picture' : 'Prize picture' }
+      : { aspect: 1, round: true, title: 'Photo' };
+    const data = await cropImage(file, kind);
+    if (!data) { setupStatus = ''; $('tab-setup')._html = null; renderSetup(); return; }
+    await fs.setDoc(fs.doc(db, 'voicePhotos', id), { data, updatedAt: fs.serverTimestamp() });
     setupStatus = '✓ Photo saved';
   } catch (err) {
     setupStatus = err?.code ? `Couldn't save the photo: ${err.code}` : "Couldn't read that image. Try a JPG or PNG.";
   }
   $('tab-setup')._html = null; renderSetup();
 });
+
+// "Move and scale": drag to move, zoom with the slider, scroll wheel or a pinch, then save the framed part.
+// Singer and judge photos get a circle guide (that's how they're shown). Logos, trophies and prizes may also be
+// zoomed out to fit, keeping see-through edges. Resolves to a data URL, or null if cancelled.
+function cropImage(file, { aspect = 1, round = false, alpha = false, shrink = false, title = 'Photo' } = {}) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')); };
+    img.onload = () => {
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const wrap = document.createElement('div');
+      wrap.className = 'crop-modal';
+      wrap.innerHTML = `<div class="crop-box" role="dialog" aria-modal="true" aria-label="Move and scale">
+        <h3>Move and scale <span class="muted small">${esc(title)}</span></h3>
+        <div class="crop-frame${round ? ' round' : ''}" style="aspect-ratio:${aspect}"><img alt="" draggable="false"><span class="crop-guide"></span></div>
+        <label class="crop-zoom"><span aria-hidden="true">−</span><input type="range" min="0" max="1000" value="0" aria-label="Zoom"><span aria-hidden="true">+</span></label>
+        <p class="hint">Drag to move. Zoom with the slider, the scroll wheel or two fingers.</p>
+        <div class="actions"><button class="btn ghost" data-crop="cancel">Cancel</button><button class="btn primary" data-crop="save">Save</button></div>
+      </div>`;
+      document.body.append(wrap);
+      const frame = wrap.querySelector('.crop-frame'), pic = frame.querySelector('img'), range = wrap.querySelector('input[type=range]');
+      pic.src = url;
+      pic.style.width = `${iw}px`; pic.style.height = `${ih}px`;
+      let W = 0, H = 0, sMin = 1, sMax = 1, s = 1, x = 0, y = 0;
+      const clamp = () => {
+        const w = iw * s, h = ih * s;
+        x = Math.min(Math.max(x, Math.min(0, W - w)), Math.max(0, W - w));
+        y = Math.min(Math.max(y, Math.min(0, H - h)), Math.max(0, H - h));
+      };
+      const draw = () => { clamp(); pic.style.transform = `translate(${x}px, ${y}px) scale(${s})`; range.value = Math.round(Math.log(s / sMin) / Math.log(sMax / sMin) * 1000) || 0; };
+      // zoom to a new scale, keeping the point (cx, cy) in the frame still
+      const zoomTo = (ns, cx = W / 2, cy = H / 2) => { ns = Math.min(sMax, Math.max(sMin, ns)); x = cx - (cx - x) * (ns / s); y = cy - (cy - y) * (ns / s); s = ns; draw(); };
+      const layout = () => {
+        const old = W;
+        W = frame.clientWidth; H = frame.clientHeight;
+        const cover = Math.max(W / iw, H / ih), contain = Math.min(W / iw, H / ih);
+        sMin = shrink ? contain : cover;
+        sMax = Math.max(cover * 5, sMin * 1.01);
+        if (!old) { s = cover; x = (W - iw * s) / 2; y = (H - ih * s) / 2; } else { const k = W / old; s *= k; x *= k; y *= k; }
+        draw();
+      };
+      layout();
+      addEventListener('resize', layout);
+      range.addEventListener('input', () => zoomTo(sMin * (sMax / sMin) ** (range.value / 1000)));
+      frame.addEventListener('wheel', (e) => { e.preventDefault(); const r = frame.getBoundingClientRect(); zoomTo(s * Math.exp(-e.deltaY / 400), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      const pts = new Map();
+      let last = null;
+      frame.addEventListener('pointerdown', (e) => { frame.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); last = null; });
+      frame.addEventListener('pointermove', (e) => {
+        if (!pts.has(e.pointerId)) return;
+        pts.set(e.pointerId, [e.clientX, e.clientY]);
+        const r = frame.getBoundingClientRect(), p = [...pts.values()];
+        const cx = p.reduce((a, q) => a + q[0], 0) / p.length - r.left, cy = p.reduce((a, q) => a + q[1], 0) / p.length - r.top;
+        const dist = p.length > 1 ? Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]) : 0;
+        if (last && last.n === p.length) {
+          x += cx - last.cx; y += cy - last.cy;
+          if (dist && last.dist) zoomTo(s * dist / last.dist, cx, cy); else draw();
+        }
+        last = { cx, cy, dist, n: p.length };
+      });
+      const up = (e) => { pts.delete(e.pointerId); last = null; };
+      frame.addEventListener('pointerup', up);
+      frame.addEventListener('pointercancel', up);
+      const done = (result) => { removeEventListener('resize', layout); removeEventListener('keydown', keys); wrap.remove(); URL.revokeObjectURL(url); resolve(result); };
+      const save = () => {
+        // The framed part, at up to 900px on its long side
+        const outW = Math.round(aspect >= 1 ? 900 : 900 * aspect), outH = Math.round(outW / aspect);
+        const c = document.createElement('canvas');
+        c.width = outW; c.height = outH;
+        const ctx = c.getContext('2d'), k = outW / W;
+        ctx.imageSmoothingQuality = 'high';
+        if (!alpha) { ctx.fillStyle = '#140b10'; ctx.fillRect(0, 0, outW, outH); }
+        ctx.drawImage(img, x * k, y * k, iw * s * k, ih * s * k);
+        let data;
+        if (alpha) {
+          data = c.toDataURL('image/png');
+          while (data.length > 900000 && c.width > 200) {
+            const t = document.createElement('canvas');
+            t.width = Math.round(c.width * 0.8); t.height = Math.round(c.height * 0.8);
+            t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+            c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0);
+            data = c.toDataURL('image/png');
+          }
+        } else {
+          let q = 0.85; data = c.toDataURL('image/jpeg', q);
+          while (data.length > 700000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+        }
+        done(data);
+      };
+      const keys = (e) => { if (e.key === 'Escape') done(null); else if (e.key === 'Enter') save(); };
+      addEventListener('keydown', keys);
+      wrap.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-crop]');
+        if (b) b.dataset.crop === 'save' ? save() : done(null);
+        else if (e.target === wrap) done(null);
+      });
+      wrap.querySelector('[data-crop=save]').focus();
+    };
+    img.src = url;
+  });
+}
 
 async function saveSetup() {
   const ps = draft.performers.map((p) => ({

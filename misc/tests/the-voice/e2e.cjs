@@ -75,8 +75,21 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   for (const [sel, file] of [['.edit-list:not(.judges) .photo-btn', path.join(__dirname, 'fixtures/singer.jpg')], ['.edit-list.judges .photo-btn', path.join(__dirname, 'fixtures/judge.jpg')]]) {
     const [chooser] = await Promise.all([host.waitForEvent('filechooser'), host.locator(sel).first().click()]);
     await chooser.setFiles(file);
+    await host.waitForSelector('.crop-modal .crop-frame');
+    if (file.endsWith('singer.jpg')) {
+      // Move and scale: zoom in with the slider, then drag
+      await host.screenshot({ path: `${OUT}/02a-crop.png` });
+      await host.$eval('.crop-modal input[type=range]', (r) => { r.value = 500; r.dispatchEvent(new Event('input')); });
+      const box = await host.$eval('.crop-frame', (f) => { const r = f.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const before = await host.$eval('.crop-frame img', (i) => i.style.transform);
+      await host.mouse.move(box[0], box[1]); await host.mouse.down(); await host.mouse.move(box[0] + 60, box[1] + 40, { steps: 5 }); await host.mouse.up();
+      const after = await host.$eval('.crop-frame img', (i) => i.style.transform);
+      check(before !== after && /scale\((?!1\))/.test(after), `crop window zooms and drags (${after})`);
+    }
+    await host.click('.crop-modal [data-crop=save]');
     await sleep(2500);
   }
+  check(!(await host.$('.crop-modal')), 'crop window closes after saving');
   check((await host.textContent('.sticky-save .save-status')).includes('Photo saved'), 'photos uploaded');
   check((await host.$$('.photo-btn:not(.logo) img')).length === 2, 'setup shows both photo thumbnails');
   const sizes = await host.evaluate(() => [...document.querySelectorAll('.photo-btn img')].map((i) => i.src.length));
