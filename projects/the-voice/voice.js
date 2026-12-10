@@ -72,7 +72,7 @@ let sceneTurn = 0;
 function setScene(el, html, scene, after) {
   const prev = el._scene;
   el._scene = scene;
-  const run = () => { setHtml(el, html); after?.(); };
+  const run = () => { setHtml(el, html); after?.(); if (SCREEN) requestAnimationFrame(() => npFit()); };
   if (!canAnimate || prev === undefined || prev === scene || document.hidden) return run();
   const kind = /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
   const root = document.documentElement, turn = ++sceneTurn;
@@ -1585,8 +1585,28 @@ function showNowPlaying() {
       <div class="np-text"><span class="np-k"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Now playing</span>
       <b class="np-line"><span class="np-scroll">${esc(np.title)}</span></b>${np.artist ? `<span class="np-line np-artist"><span class="np-scroll">${esc(np.artist)}</span></span>` : ''}</div>`;
   }
+  npFit(el);
   npMarquee(el);
 }
+// The card is 1.75x its old size, shrunk step by step (down to 1x) while it would cover a logo, text or the QR code
+const NP_BLOCKERS = '#screen img, #screen h1, #screen h2, #screen p, #screen .slide-follow, #screen .join-box, #screen .break-next, #screen .sound-note';
+function npFit(el = $('nowPlaying')) {
+  if (!el?.classList.contains('on')) return;
+  const range = document.createRange();
+  const rects = [];
+  for (const b of document.querySelectorAll(NP_BLOCKERS)) {
+    if (b.tagName === 'IMG' || b.classList.contains('join-box')) rects.push(b.getBoundingClientRect());
+    else { range.selectNodeContents(b); rects.push(...range.getClientRects()); } // tight box around the words, not the full-width block
+  }
+  const hits = () => {
+    const r = el.getBoundingClientRect();
+    return rects.some((o) => o.width && o.height && o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top);
+  };
+  let sz = 1.75;
+  el.style.setProperty('--s', sz);
+  while (sz > 1 && hits()) { sz = Math.max(1, +(sz - 0.05).toFixed(2)); el.style.setProperty('--s', sz); }
+}
+if (SCREEN) document.addEventListener('load', (e) => { if (e.target.tagName === 'IMG') npFit(); }, true); // logos change the layout as they load
 // Text too long for the card slides left and back, like Apple Music
 function npMarquee(el) {
   for (const line of el.querySelectorAll('.np-line')) {
@@ -1599,7 +1619,7 @@ function npMarquee(el) {
     line.style.setProperty('--dur', `${(6 + dist / 25).toFixed(1)}s`);
   }
 }
-addEventListener('resize', () => { const el = $('nowPlaying'); if (el) npMarquee(el); });
+addEventListener('resize', () => { const el = $('nowPlaying'); if (el) { npFit(el); npMarquee(el); } });
 async function pollNowPlaying() {
   if (npBusy) return;
   npBusy = true;
