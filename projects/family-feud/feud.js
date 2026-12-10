@@ -667,7 +667,7 @@ function renderSetup() {
       <h3>Questions</h3>
       ${questions().length ? '' : '<p class="sub">Here are some to start with. Edit them, then save.</p>'}
       <ol class="qedit">${draft.map((q, i) => `
-        <li><div class="qfields"><input data-i="${i}" value="${esc(q.text)}" maxlength="140" placeholder="Name something…" aria-label="Question ${i + 1}">
+        <li data-i="${i}"><button class="btn sm ghost qgrip" data-grip="${i}" title="Drag to reorder (or focus and use the arrow keys)" aria-label="Move question ${i + 1}">⋮⋮</button><div class="qfields"><input data-i="${i}" value="${esc(q.text)}" maxlength="140" placeholder="Name something…" aria-label="Question ${i + 1}">
           <input class="qnote" data-i="${i}" data-f="note" value="${esc(q.note || '')}" maxlength="200" placeholder="Note under the question (optional)" aria-label="Note for question ${i + 1}"></div>
           <button class="btn sm ghost" data-del="${i}" title="Delete">✕</button></li>`).join('')}</ol>
       <div class="actions">
@@ -675,7 +675,7 @@ function renderSetup() {
         <button class="btn primary" id="saveQ"${saveState === 'saving' ? ' disabled' : ''}>${saveState === 'saving' ? 'Saving…' : 'Save questions'}</button>
         <span id="saveStatus" role="status" aria-live="polite">${saveStatusHtml()}</span>
       </div>
-      <p class="hint">Editing a question's wording keeps its answers. Deleting one hides its answers. A note shows in small print under its question on the survey.</p>
+      <p class="hint">Drag ⋮⋮ to change the order, then save. Editing a question's wording keeps its answers. Deleting one hides its answers. A note shows in small print under its question on the survey.</p>
     </article>`;
 }
 
@@ -706,6 +706,43 @@ function newId() {
 
 $('tab-setup').addEventListener('input', (e) => {
   if (e.target.dataset.i !== undefined) { draft[e.target.dataset.i][e.target.dataset.f || 'text'] = e.target.value; draftEdited = true; }
+});
+// Reorder questions: drag the ⋮⋮ grip, or focus it and press the up/down arrows
+function moveQuestion(from, to) {
+  if (to < 0 || to >= draft.length || from === to) return;
+  const [q] = draft.splice(from, 1);
+  draft.splice(to, 0, q);
+  draftEdited = true;
+  renderSetup();
+  document.querySelector(`.qgrip[data-grip="${to}"]`)?.focus();
+}
+$('tab-setup').addEventListener('keydown', (e) => {
+  const g = e.target.closest('.qgrip');
+  if (!g || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault();
+  const i = Number(g.dataset.grip);
+  moveQuestion(i, i + (e.key === 'ArrowUp' ? -1 : 1));
+});
+$('tab-setup').addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('.qgrip');
+  if (!g || e.button !== 0) return;
+  e.preventDefault();
+  const li = g.closest('li'), list = li.parentElement, from = Number(li.dataset.i);
+  li.classList.add('dragging');
+  g.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const prev = li.previousElementSibling, next = li.nextElementSibling;
+    const mid = (el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+    if (prev && ev.clientY < mid(prev)) list.insertBefore(li, prev);
+    else if (next && ev.clientY > mid(next)) list.insertBefore(next, li);
+  };
+  const up = () => {
+    g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+    li.classList.remove('dragging');
+    moveQuestion(from, [...list.children].indexOf(li));
+    if ([...list.children].indexOf(li) === from) renderSetup();
+  };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
 });
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target;
