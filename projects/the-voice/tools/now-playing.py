@@ -40,6 +40,13 @@ def report_error(msg):
         print(f"Couldn't read the Music app: {msg}", flush=True)
 
 
+def osa_js(script):
+    r = subprocess.run(['osascript', '-l', 'JavaScript', '-e', script], capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        raise RuntimeError(r.stderr.strip())
+    return r.stdout.strip()
+
+
 def osa(script):
     r = subprocess.run(['osascript', '-e', script], capture_output=True, text=True, timeout=15)
     if r.returncode:
@@ -55,6 +62,13 @@ class Music:
         self.fading = False
 
     def now(self):
+        # While fading, don't interrupt Music with questions (it makes the fade stutter)
+        if self.fading and getattr(self, 'last', None):
+            return {**self.last, 'fading': True}
+        self.last = self.read_now()
+        return self.last
+
+    def read_now(self):
         # Each field is read on its own: streamed Apple Music songs can refuse some of them
         out = osa('''
 if application "Music" is not running then return "stopped"
@@ -122,30 +136,31 @@ return "ok"''')
             self.art = b''
 
     def fade(self, out, seconds):
-        # Timed in Python, so the fade takes the time asked for however slow Music is to answer
+        # One JavaScript-for-Automation run does the whole fade: no new process per step, timed by the
+        # clock (so it takes the time asked for), and only sends Music a change when the level moves
         if self.fading:
             return
         self.fading = True
         try:
-            full = int(osa('tell application "Music" to get sound volume') or 0)
-            if out:
-                if osa('tell application "Music" to get player state as string') != 'playing':
-                    return
-            else:
-                full = full or 70
-                osa('tell application "Music"\n  set sound volume to 0\n  play\nend tell')
-            start = time.monotonic()
-            while True:
-                x = min(1.0, (time.monotonic() - start) / seconds)
-                level = (1 - x) ** 2 if out else 1 - (1 - x) ** 2
-                if x >= 1:
-                    break
-                osa(f'tell application "Music" to set sound volume to {round(full * level)}')
-                time.sleep(0.05)
-            if out:
-                osa(f'tell application "Music"\n  pause\n  set sound volume to {full}\nend tell')
-            else:
-                osa(f'tell application "Music" to set sound volume to {full}')
+            osa_js(f"""
+const m = Application('Music');
+const out = {'true' if out else 'false'}, ms = {seconds * 1000:.0f};
+if (!(out && m.playerState() !== 'playing')) {{
+  let full = m.soundVolume();
+  if (!out) {{ full = full || 70; m.soundVolume = 0; m.play(); }}
+  const t0 = Date.now();
+  let last = -1;
+  for (;;) {{
+    const x = Math.min(1, (Date.now() - t0) / ms);
+    const k = 0.5 - 0.5 * Math.cos(Math.PI * x);  // eases in and out
+    const level = Math.round(full * (out ? 1 - k : k));
+    if (level !== last) {{ m.soundVolume = level; last = level; }}
+    if (x >= 1) break;
+    delay(0.01);
+  }}
+  if (out) m.pause();
+  m.soundVolume = full;
+}}""")
         finally:
             self.fading = False
 
