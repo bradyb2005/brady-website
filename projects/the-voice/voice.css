@@ -892,3 +892,9 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .track-bar span { display: block; height: 100%; background: #ff1f3d; transition: width .2s; }
 .kf-length:empty { display: none; }
 .kf-length { margin: 10px 0 0; font-size: 14px; color: #ffd27a; background: rgba(255, 196, 61, .1); border: 1px solid rgba(255, 196, 61, .4); border-radius: 10px; padding: 10px 12px; }
+.sform-fold { padding: 0 18px; }
+.sform-fold > summary { cursor: pointer; font-weight: 700; padding: 14px 0; list-style: none; display: flex; align-items: center; gap: 10px; }
+.sform-fold > summary::-webkit-details-marker { display: none; }
+.sform-fold > summary::before { content: '▸'; color: var(--red); transition: transform .15s; }
+.sform-fold[open] > summary::before { transform: rotate(90deg); }
+.sform-fold[open] { padding-bottom: 6px; }

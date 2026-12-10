@@ -1851,6 +1851,12 @@ Here's all the info you will need as a competitor for THE VOICE UBCO: 🎤
 // The text saved before 10 Dec counts as "not changed" (it was the old default), so it picks up this new one
 const singerInfoText = () => (config.singerInfo == null || isOldDefault(config.singerInfo) ? DEFAULT_SINGER_INFO : config.singerInfo);
 
+// On My details (form already sent): drop the "fill this out" intro and the first heading, keep the info and rules
+function rulesOnly(text) {
+  const m = String(text || '').match(/^##\s.*$/m);
+  return m ? text.slice(m.index + m[0].length) : text;
+}
+
 // The info text: blank lines split paragraphs, "## " headings, "- " bullets, **bold**, and [judges]
 function infoHtml(text) {
   const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/__(.+?)__/g, '<u>$1</u>');
@@ -1913,7 +1919,7 @@ function renderSingerForm() {
       <p class="eyebrow">${details ? 'Your details' : `Welcome${v.first ? `, ${esc(v.first)}` : ''}! 🎤`}</p>
       <h2>THE VOICE UBCO: Competitor Survey</h2>
     </header>
-    <div class="sform-info">${infoHtml(singerInfoText())}</div>
+    ${details ? `<details class="sform-info sform-fold"><summary>Information and rules</summary>${infoHtml(rulesOnly(singerInfoText()))}</details>` : `<div class="sform-info">${infoHtml(singerInfoText())}</div>`}
     ${sq('email', 'Email', text('email', { max: 120, type: 'email' }), { req: true, hint: 'Please provide the same email you used to buy your ticket!' })}
     ${sq('groupSize', 'How many people are singing?', radios('groupSize', SQ.groupSize, v.groupSize), { req: true })}
     ${sq('name', 'Your full name', `<div class="two">${text('first', { max: 30, ph: 'First name' })}${text('last', { max: 30, ph: 'Last name' })}</div>`, { req: true })}
