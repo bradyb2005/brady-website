@@ -234,6 +234,25 @@ $('tab-results').addEventListener('change', (e) => {
 
 // ---------------------------------------------------------------- organizer: questions
 let draft = null; // questions being edited
+// Feedback shown next to the Save button. Kept outside the markup because the tab re-renders when Firestore updates.
+let saveState = null; // null | 'saving' | 'saved' | { error: 'message' }
+let saveTimer = 0;
+
+function saveStatusHtml() {
+  if (saveState === 'saving') return '<span class="save-status">Saving…</span>';
+  if (saveState === 'saved') return '<span class="save-status ok">✓ Questions saved</span>';
+  if (saveState && saveState.error) return `<span class="save-status err">Couldn't save: ${esc(saveState.error)}</span>`;
+  return '';
+}
+
+function setSaveState(state) {
+  saveState = state;
+  clearTimeout(saveTimer);
+  const btn = $('saveQ'), slot = $('saveStatus');
+  if (btn) { btn.disabled = state === 'saving'; btn.textContent = state === 'saving' ? 'Saving…' : 'Save questions'; }
+  if (slot) slot.innerHTML = saveStatusHtml();
+  if (state === 'saved') saveTimer = setTimeout(() => setSaveState(null), 3000);
+}
 
 function renderSetup() {
   if (!draft) draft = questions().length ? questions().map((q) => ({ ...q })) : SUGGESTED.map((text) => ({ id: newId(), text }));
@@ -251,7 +270,8 @@ function renderSetup() {
           <button class="btn sm ghost" data-del="${i}" title="Delete">✕</button></li>`).join('')}</ol>
       <div class="actions">
         <button class="btn" id="addQ">+ Add question</button>
-        <button class="btn primary" id="saveQ">Save questions</button>
+        <button class="btn primary" id="saveQ"${saveState === 'saving' ? ' disabled' : ''}>${saveState === 'saving' ? 'Saving…' : 'Save questions'}</button>
+        <span id="saveStatus" role="status" aria-live="polite">${saveStatusHtml()}</span>
       </div>
       <p class="hint">Editing a question's wording keeps its answers. Deleting one hides its answers.</p>
     </article>`;
@@ -276,12 +296,16 @@ $('tab-setup').addEventListener('click', async (e) => {
   } else if (t.id === 'saveQ' || t.id === 'toggleOpen') {
     const qs = draft.map((q) => ({ id: q.id, text: q.text.trim() })).filter((q) => q.text);
     const open = t.id === 'toggleOpen' ? !(config && config.open) : !!(config && config.open);
+    const isSave = t.id === 'saveQ';
+    if (isSave) setSaveState('saving');
     try {
       await fs.setDoc(fs.doc(db, 'feud', 'config'), { open, questions: t.id === 'saveQ' || !questions().length ? qs : questions() });
       draft = null;
-      notice(t.id === 'saveQ' ? 'Questions saved.' : '');
+      notice('');
+      if (isSave) { setSaveState('saved'); renderSetup(); }
     } catch (err) {
-      notice(`Couldn't save: ${esc(err.message)}`);
+      if (isSave) setSaveState({ error: err.message });
+      else notice(`Couldn't save: ${esc(err.message)}`);
     }
   }
 });

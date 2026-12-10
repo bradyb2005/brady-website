@@ -79,6 +79,9 @@ select { width: auto; font-size: 13px; padding: 5px 8px; border-radius: 8px; }
   font-size: 13px; color: #fff; background: linear-gradient(135deg, var(--red), #b8322b); }
 .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
 .hint { color: var(--muted); font-size: 14px; }
+.save-status { font-size: 14px; color: var(--muted); }
+.save-status.ok { color: var(--green); font-weight: 600; }
+.save-status.err { color: var(--red); }
 
 /* Organizer */
 .tabs { display: flex; gap: 6px; margin: 8px 0 16px; flex-wrap: wrap; }
