@@ -44,7 +44,8 @@ let myScores = {}; // pid -> {score, note}
 let stops = []; // listeners for the signed-in role
 
 let tab = 'live';
-let voteSeconds = Math.min(600, Math.max(0, Math.round(Number(localStorage.getItem('voice-vote-seconds') ?? 60)) || 0));
+let voteSeconds = 60; // starts at 60 on every load; changes last until the page reloads
+localStorage.removeItem('voice-vote-seconds');
 
 // ---------------------------------------------------------------- helpers
 function notice(html, kind = '') {
@@ -544,7 +545,7 @@ $('tab-live').addEventListener('click', (e) => {
 $('tab-live').addEventListener('input', (e) => {
   if (e.target.id === 'voteSeconds') {
     const n = cleanVoteSecs(e.target.value);
-    if (n != null) { voteSeconds = n; localStorage.setItem('voice-vote-seconds', n); }
+    if (n != null) voteSeconds = n;
     for (const el of document.querySelectorAll('[data-vote-timer]')) el.textContent = voteTimerText();
     return;
   }
@@ -567,7 +568,7 @@ $('tab-live').addEventListener('change', (e) => {
   }
   if (e.target.id !== 'voteSeconds') return;
   const n = cleanVoteSecs(e.target.value);
-  if (n != null) { voteSeconds = n; localStorage.setItem('voice-vote-seconds', n); }
+  if (n != null) voteSeconds = n;
   e.target.value = voteSeconds;
   for (const el of document.querySelectorAll('[data-vote-timer]')) el.textContent = voteTimerText();
 });
