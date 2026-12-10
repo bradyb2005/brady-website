@@ -166,9 +166,65 @@ $('questions').addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape' && open) { e.preventDefault(); closeSuggestions(input); }
 });
 
+// ---------------------------------------------------------------- one response per device
+// Each browser gets a random id, kept in localStorage, a cookie and IndexedDB, so clearing one of them doesn't reset it.
+// A response is saved under that id, and only the organizer can overwrite one, so a second response from the same
+// browser is refused by the database itself. The id also ends in a fingerprint of the device (screen, timezone,
+// browser and so on), which a private window or another browser on the same device shares: the organizer sees
+// responses with the same fingerprint flagged as possible repeats. Two of the same phone can share one too, so
+// those are only flagged, never blocked.
+const DEVICE_KEY = 'feud-device';
+const cookieGet = (k) => document.cookie.split('; ').find((c) => c.startsWith(`${k}=`))?.slice(k.length + 1) || '';
+const cookieSet = (k, v) => { document.cookie = `${k}=${v}; max-age=${60 * 60 * 24 * 400}; path=/; SameSite=Lax`; };
+function idb(mode, fn) {
+  return new Promise((resolve) => {
+    try {
+      const req = indexedDB.open('feud', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('kv');
+      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        try {
+          const tx = req.result.transaction('kv', mode), st = tx.objectStore('kv'), out = fn(st);
+          tx.oncomplete = () => resolve(out?.result ?? null);
+          tx.onerror = () => resolve(null);
+        } catch { resolve(null); }
+      };
+    } catch { resolve(null); }
+  });
+}
+// Stored as "<random id>|<1 once submitted>"
+let device = { id: '', done: false };
+async function loadDevice() {
+  const vals = [localStorage.getItem(DEVICE_KEY), cookieGet(DEVICE_KEY), await idb('readonly', (st) => st.get(DEVICE_KEY))].filter(Boolean);
+  const id = vals.map((v) => String(v).split('|')[0]).find((v) => /^[a-z0-9]{16}$/.test(v));
+  device = { id: id || [...crypto.getRandomValues(new Uint8Array(16))].map((b) => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''),
+    done: vals.some((v) => String(v).endsWith('|1')) || localStorage.getItem('feud-submitted') === '1' };
+  await saveDevice();
+}
+async function saveDevice() {
+  const v = `${device.id}|${device.done ? 1 : 0}`;
+  try { localStorage.setItem(DEVICE_KEY, v); } catch { /* storage full or blocked */ }
+  cookieSet(DEVICE_KEY, v);
+  await idb('readwrite', (st) => st.put(v, DEVICE_KEY));
+}
+// A short hash of things that stay the same across browsers' private windows on one device
+async function fingerprint() {
+  let canvas = '';
+  try {
+    const c = document.createElement('canvas'); c.width = 220; c.height = 40;
+    const g = c.getContext('2d'); g.textBaseline = 'top'; g.font = '16px Arial'; g.fillStyle = '#c33'; g.fillRect(2, 2, 60, 20);
+    g.fillStyle = '#123'; g.fillText('Ho ho ho! 🎄 Feud 2026', 4, 12); canvas = c.toDataURL();
+  } catch { /* no canvas */ }
+  const parts = [screen.width, screen.height, devicePixelRatio, screen.colorDepth, Intl.DateTimeFormat().resolvedOptions().timeZone,
+    navigator.languages?.join(','), navigator.hardwareConcurrency, navigator.deviceMemory, navigator.maxTouchPoints, navigator.platform, canvas].join('|');
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts));
+  return [...new Uint8Array(h)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+const fpOf = (docId) => (/^[a-z0-9]{16}-([0-9a-f]{12})$/.exec(docId || '') || [])[1] || '';
+
 function renderSurvey() {
   const open = config && config.open && questions().length;
-  const done = localStorage.getItem('feud-submitted') === '1';
+  const done = device.done;
   $('survey').hidden = !open || done;
   $('thanks').hidden = !open || !done;
   $('closed').hidden = !!open;
@@ -205,8 +261,16 @@ $('form').addEventListener('submit', async (e) => {
   try {
     const ticked = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
     const groups = ticked.length ? ticked : ['not-student']; // nothing ticked counts as "Not a student"
-    await fs.addDoc(fs.collection(db, 'feudResponses'), { groups, answers, createdAt: fs.serverTimestamp() });
-    localStorage.setItem('feud-submitted', '1');
+    const ref = fs.doc(db, 'feudResponses', `${device.id}-${await fingerprint()}`);
+    try {
+      await fs.setDoc(ref, { groups, answers, createdAt: fs.serverTimestamp() });
+    } catch (err) {
+      // Saving over an existing response isn't allowed: this browser has already answered
+      if (err.code === 'permission-denied' && config?.open) { device.done = true; await saveDevice(); renderSurvey(); return notice('This device has already sent answers. Thanks!'); }
+      throw err;
+    }
+    device.done = true;
+    await saveDevice();
     localStorage.removeItem(DRAFT_KEY);
     notifyNewResponse();
     $('form').reset();
@@ -220,10 +284,6 @@ $('form').addEventListener('submit', async (e) => {
   }
 });
 
-$('again').addEventListener('click', () => {
-  localStorage.removeItem('feud-submitted');
-  renderSurvey();
-});
 
 // ---------------------------------------------------------------- organizer: review
 // Group every typed answer by its normalized form, with the most common spelling as its label.
@@ -282,8 +342,24 @@ function renderReview() {
   }).join('');
   $('pendingCount').textContent = totalPending || '';
   $('tab-review').innerHTML = questions().length
-    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
+    ? `${repeatsCard()}<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
     : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
+}
+
+// Responses whose device fingerprint matches: maybe one person answering again from a private window or another browser
+// on the same device, maybe two people with the same model of phone. Only flagged; the organizer decides.
+function repeatsCard() {
+  const by = new Map();
+  for (const r of responses) { const fp = fpOf(r._id); if (fp) by.set(fp, [...(by.get(fp) || []), r]); }
+  const sets = [...by.values()].filter((l) => l.length > 1);
+  if (!sets.length) return '';
+  const when = (r) => r.createdAt?.toDate?.().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) || 'just now';
+  const gist = (r) => questions().map((q) => r.answers?.[q.id]).filter(Boolean).slice(0, 4).map(esc).join(' · ');
+  return `<article class="card repeats"><h3>⚠️ Possible repeat responses</h3>
+    <p class="hint">These came from devices that look identical (same screen, browser, timezone and so on): maybe the same person again in a private window, maybe two people with the same phone. Delete any you think are repeats.</p>
+    ${sets.map((l) => `<ul class="repeat-set">${l.map((r) => `<li><span class="when">${when(r)}</span><span class="gist">${gist(r)}</span>
+      <button class="btn sm ghost" data-act="del-response" data-id="${esc(r._id)}">Delete</button></li>`).join('')}</ul>`).join('')}
+  </article>`;
 }
 
 async function saveApproved(next) {
@@ -310,7 +386,13 @@ function renameApproved(next, qid, from, to) {
 }
 const clone = () => JSON.parse(JSON.stringify({ answers: {}, aliases: {}, rejected: {}, ...approved }));
 
-$('tab-review').addEventListener('click', (e) => {
+$('tab-review').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-act="del-response"]');
+  if (del) {
+    if (!confirm('Delete this response? This can\'t be undone.')) return;
+    try { await fs.deleteDoc(fs.doc(db, 'feudResponses', del.dataset.id)); } catch (err) { notice(`Couldn't delete: ${esc(err.message)}`); }
+    return;
+  }
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const li = b.closest('li');
@@ -566,6 +648,7 @@ function render() {
 
 // ---------------------------------------------------------------- startup
 (async () => {
+  await loadDevice();
   const [{ initializeApp }, firestore, auth] = await Promise.all([
     import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-firestore.js`), import(`${SDK}/firebase-auth.js`)]);
   fs = firestore;
@@ -597,7 +680,7 @@ function render() {
     if (stopResponses) { stopResponses(); stopResponses = null; responses = []; }
     if (isOwner) {
       stopResponses = fs.onSnapshot(fs.query(fs.collection(db, 'feudResponses'), fs.orderBy('createdAt', 'desc')),
-        (s) => { responses = s.docs.map((d) => d.data()); render(); },
+        (s) => { responses = s.docs.map((d) => ({ ...d.data(), _id: d.id })); render(); },
         (err) => notice(`Couldn't load responses: ${esc(err.code)}. Have the new Firestore rules been published?`));
     }
     render();
