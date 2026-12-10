@@ -300,6 +300,8 @@ $('days').addEventListener('change', async (e) => {
       if (on) await fb.setDoc(fb.ref, { done: { [id]: true } }, { merge: true });
       else await fb.updateDoc(fb.ref, { [`done.${id}`]: fb.deleteField() });
     } catch (err) {
+      on ? done.delete(id) : done.add(id);
+      render();
       notice(`Couldn't save: ${esc(err.message)}`);
     }
   } else {
@@ -364,6 +366,7 @@ $('notify').addEventListener('click', async () => {
       return;
     }
     const reg = await swReady;
+    if (!reg?.pushManager) throw new Error('Service worker is not ready.');
     const { publicKey } = await (await fetch(`${NOTIFY_URL}/vapid`)).json();
     const sub = (await reg.pushManager.getSubscription())
       || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(publicKey) });
@@ -435,8 +438,8 @@ function renderAccess(trusted, keySet) {
     <section class="set-sec">
       <h3>Trusted people</h3>
       <p class="hint">They see 🔒 hidden items after signing in with this Google account.</p>
-      <ul class="people">${trusted.map((e) => `
-        <li><span class="avatar">${esc(e[0].toUpperCase())}</span><span class="email">${esc(e)}</span>
+      <ul class="people">${trusted.filter(Boolean).map((e) => `
+        <li><span class="avatar">${esc((e[0] || '?').toUpperCase())}</span><span class="email">${esc(e)}</span>
           <button class="link" data-rm="${esc(e)}">Remove</button></li>`).join('') || '<li class="empty">No one yet.</li>'}
       </ul>
       <form id="addTrusted" class="add"><input type="email" required placeholder="Add a Google email"><button class="primary">Add</button></form>
@@ -461,7 +464,9 @@ async function startAccess(fs, db) {
   ];
   $('access').onclick = async (e) => {
     const rm = e.target.dataset.rm;
-    if (rm) await fs.setDoc(accessRef, { trusted: trusted.filter((x) => x !== rm) });
+    if (!rm) return;
+    try { await fs.setDoc(accessRef, { trusted: trusted.filter((x) => x !== rm) }); }
+    catch (err) { notice(`Couldn't save: ${esc(err.message)}`); }
   };
   $('access').onsubmit = async (e) => {
     e.preventDefault();
@@ -478,6 +483,8 @@ async function startAccess(fs, db) {
       }
       input.value = '';
     } catch (err) {
+      on ? done.delete(id) : done.add(id);
+      render();
       notice(`Couldn't save: ${esc(err.message)}`);
     }
   };
@@ -530,8 +537,9 @@ async function startFirebase(seed) {
   });
   $('signOut').onclick = () => { if (confirm('Are you sure you want to sign out?')) auth.signOut(a); };
 
-  let stopAccess = null;
+  let stopAccess = null, authSeq = 0;
   auth.onAuthStateChanged(a, async (user) => {
+    const seq = ++authSeq;
     $('signIn').hidden = !!user;
     $('signOut').hidden = !user;
     // Calendar and Share only for signed-in people; notifications only for the owner (updateNotifyButton).
@@ -550,12 +558,15 @@ async function startFirebase(seed) {
     if (user) {
       try {
         const k = (await fs.getDoc(fs.doc(db, 'private', 'agenda'))).data();
+        if (seq !== authSeq) return;
         if (k && k.key) agendaKey = await importKey(k.key);
         trusted = !canEdit;
       } catch { /* permission-denied: not trusted */ }
     }
     await unseal();
+    if (seq !== authSeq) return;
     if (canEdit) stopAccess = await startAccess(fs, db);
+    if (seq !== authSeq) { if (stopAccess) { stopAccess(); stopAccess = null; } return; }
 
     if (user && !OWNER_UID) {
       notice(`Signed in. Your user ID is <code>${esc(user.uid)}</code>: put it in <code>firebase-config.js</code> (OWNER_UID) and in the Firestore rules.`);
@@ -564,6 +575,8 @@ async function startFirebase(seed) {
     } else if (user && !canEdit) {
       notice('This account can view the plan but not edit it.');
     } else notice('');
+    await firstSync;
+    if (seq !== authSeq) return;
     if (canEdit && !exists && seed.length) {
       await fs.setDoc(ref, { done: Object.fromEntries(seed.map((id) => [id, true])) }, { merge: true });
     }
