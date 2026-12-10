@@ -98,6 +98,8 @@
     color: inherit; text-decoration: none; transition: transform .15s, border-color .15s;
   }
   .card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .card .card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .card .card-icon { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; border-radius: 8px; }
   .card .tag { font-size: 12px; font-weight: 600; color: var(--accent); }
   .card h3 { margin: 6px 0 6px; font-size: 18px; }
   .card p { margin: 0; color: var(--muted); font-size: 14px; }
@@ -223,17 +225,17 @@
     <h2 class="reveal">Projects</h2>
     <div class="cards">
       <a class="card reveal" href="projects/daily-agenda/">
-        <span class="tag live">Live</span>
+        <span class="card-top"><span class="tag live">Live</span><img class="card-icon" src="assets/agenda-logo.svg" alt=""></span>
         <h3>Daily Agenda</h3>
         <p>My task-list per day. Built with Firebase and GitHub Pages.</p>
       </a>
       <a class="card reveal" href="projects/family-feud/">
-        <span class="tag live">Live</span>
+        <span class="card-top"><span class="tag live">Live</span><img class="card-icon" src="assets/tree-logo.svg" alt=""></span>
         <h3>Christmas Family Feud Survey</h3>
         <p>Answer a few quick Christmas questions for our family game.</p>
       </a>
       <a class="card reveal" href="projects/the-voice/">
-        <span class="tag building">Under construction</span>
+        <span class="card-top"><span class="tag building">Under construction</span><img class="card-icon" src="projects/the-voice/img/favicon-512.png" alt=""></span>
         <h3>The Voice UBCO 2027</h3>
         <p>Live audience and judge voting for the singing competition I host at UBC Okanagan.</p>
       </a>
