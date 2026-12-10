@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brady Bracken</title>
+<title>Brady Bracken's Website</title>
 <meta name="description" content="Brady Bracken: Computer Science student at UBC Okanagan.">
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="icon" href="assets/logo-32.png" sizes="32x32" type="image/png">
@@ -152,6 +152,8 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: 13px; }
+  footer .signin-note { margin: 0 0 12px; font-size: 14px; line-height: 1.6; max-width: 70ch; }
+  footer .signin-note a { color: var(--accent); }
 
   @media (max-width: 680px) {
     .hero { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; padding: 40px 0 60px; }
@@ -245,7 +247,10 @@
     </div>
   </section>
 
-  <footer>© 2026 Brady Bracken · <a href="misc/privacy/" style="color: inherit">Privacy Policy</a></footer>
+  <footer>
+    <p class="signin-note">Some projects let you sign in with Google. They only use your name, email address and profile picture to check what you're allowed to do (like voting at The Voice UBCO or seeing private parts of Daily Agenda), and nothing else. See the <a href="misc/privacy/">Privacy Policy</a>.</p>
+    © 2026 Brady Bracken · <a href="misc/privacy/" style="color: inherit">Privacy Policy</a>
+  </footer>
 </div>
 <script>
   // Background doodles: fixed spots down both edges, icons shuffled into them on each load
