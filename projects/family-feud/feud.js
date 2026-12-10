@@ -553,13 +553,18 @@ function renderResults() {
   const filter = `<div class="filter"><span class="hint">Show answers from</span>
     <select id="resultsFilter"><option value="">Everyone (${responses.length})</option>
     ${Object.entries(GROUPS).map(([id, label]) => `<option value="${id}"${id === resultsFilter ? ' selected' : ''}>${esc(label)} (${n(id)})</option>`).join('')}</select></div>`;
-  $('tab-results').innerHTML = filter + `<p class="hint">${list.length} response${list.length === 1 ? '' : 's'}${resultsFilter ? ` from ${esc(GROUPS[resultsFilter].toLowerCase())}` : ' so far'}. Only approved answers are counted.</p>` +
+  // With a response limit (and everyone shown), counts read "61/80"
+  const lim = !resultsFilter && limitOf();
+  const of = (per) => (lim && lim.per === per ? `<span class="of">/${lim.n}</span>` : '');
+  const total = lim && lim.per === 'total' ? allResponses.length : list.length;
+  $('tab-results').innerHTML = filter + `<p class="r-total"><b>${total}${of('total')}</b> response${total === 1 ? '' : 's'}${resultsFilter ? ` from ${esc(GROUPS[resultsFilter].toLowerCase())}` : ' so far'}</p>
+    <p class="hint r-note">Only approved answers are counted.</p>` +
     questions().map((q, i) => {
       const { counts, pending } = tally(q.id, list);
       const top = counts.filter(([, n]) => n > 0).slice(0, 8);
       const answered = list.filter((r) => String(r.answers?.[q.id] || '').trim()).length;
       return `<article class="card qcard">
-        <h3><span class="qn">${i + 1}</span>${esc(q.text)}<span class="q-total" title="People who answered this question${resultsFilter ? ' (in this group)' : ''}"><b>${answered}</b> response${answered === 1 ? '' : 's'}</span></h3>
+        <h3><span class="qn">${i + 1}</span>${esc(q.text)}<span class="q-total" title="People who answered this question${resultsFilter ? ' (in this group)' : ''}"><b>${answered}${of('question')}</b> response${answered === 1 ? '' : 's'}</span></h3>
         ${top.length ? `<ol class="board" style="--rows:${Math.ceil(top.length / 2)}">${top.map(([a, n], j) => `<li><span class="rank">${j + 1}</span><span class="ans">${esc(a)}</span><span class="pts">${n}</span></li>`).join('')}</ol>`
           : '<p class="sub">No approved answers yet.</p>'}
         ${pending ? `<p class="sub">${pending} answer${pending === 1 ? '' : 's'} waiting for review.</p>` : ''}
