@@ -1333,6 +1333,16 @@ function fitSlide() {
   const body = info.closest('.slide-body');
   let fit = 1;
   info.style.setProperty('--fit', fit);
+  // The name stays on one line if it can at 60% of its size or more; only longer names wrap
+  const name = info.querySelector('.slide-name');
+  if (name) {
+    const room = parseFloat(getComputedStyle(info).maxWidth) || info.clientWidth;
+    let nf = 1;
+    name.classList.add('one-line');
+    name.style.setProperty('--name-fit', nf);
+    while (name.scrollWidth > room + 1 && nf > 0.6) { nf -= 0.04; name.style.setProperty('--name-fit', nf.toFixed(2)); }
+    if (name.scrollWidth > room + 1) { name.classList.remove('one-line'); name.style.setProperty('--name-fit', 1); }
+  }
   const tooBig = () => info.scrollHeight > body.clientHeight || info.scrollWidth > info.clientWidth + 1;
   while (tooBig() && fit > 0.35) { fit -= 0.05; info.style.setProperty('--fit', fit.toFixed(2)); }
 }
@@ -1355,7 +1365,7 @@ function singerSlide(cur, phase) {
     cur.artist && ['person', cur.artist],
     cur.hometown && ['pin', placeWithFlag(cur.hometown)],
   ].filter(Boolean);
-  const nameSize = Math.min(10.5, Math.max(7, 145 / Math.max(8, cur.name.length))); // long names start smaller; fitSlide() does the rest
+  const nameSize = Math.min(9.5, Math.max(7, 145 / Math.max(8, cur.name.length))); // long names start smaller; fitSlide() does the rest
   const pic = photo(cur.id);
   let foot;
   if (phase === 'voting') {
@@ -1370,7 +1380,7 @@ function singerSlide(cur, phase) {
     <div class="slide-body">
       <div class="slide-photo">${pic ? `<img src="${pic}" alt="">` : `<span>${esc(cur.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span>`}</div>
       <div class="slide-info">
-        <div class="slide-name" style="font-size:calc(${nameSize.toFixed(2)}vh * var(--fit))">${esc(cur.name)}</div>
+        <div class="slide-name" style="font-size:calc(${nameSize.toFixed(2)}vh * var(--name-fit, 1) * var(--fit))">${esc(cur.name)}</div>
         <ul>${lines.map(([icon, text]) => `<li>${ICON[icon]}<span>- ${esc(text)}</span></li>`).join('')}</ul>
       </div>
     </div>
@@ -1461,15 +1471,11 @@ function showNowPlaying() {
     el = Object.assign(document.createElement('aside'), { id: 'nowPlaying', className: 'np' });
     document.body.append(el);
   }
-  // Hidden while a singer is performing; back for voting, the title page, the intermission and the finale
-  const singing = !!live.current && live.phase === 'performing';
-  const on = !!np?.playing && isOwner() && !singing;
+  // Never while a singer is on screen; shown on the title page, the intermission and the finale
+  const on = !!np?.playing && isOwner() && !live.current;
   el.classList.toggle('on', on);
-  el.classList.toggle('beside-slide', !!live.current);
   el.classList.toggle('fading', on && !!np?.fading);
   document.body.classList.toggle('np-on', on);
-  // Beside a singer's slide, the slide makes room for the card
-  if (document.body.classList.toggle('np-beside', on && !!live.current) !== el._beside) { el._beside = !el._beside; fitSlide(); }
   const id = np?.id ? `${np.id}|${np.title}|${np.art}` : '';
   if (id && el.dataset.id !== id) {
     el.dataset.id = id;
