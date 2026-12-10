@@ -48,8 +48,10 @@ const { spawn } = require('child_process');
   await signIn(host, 'host@example.com');
   await host.click('button[data-tab=setup]'); await sleep(300);
   await host.click('button[data-add=performers]');
-  await host.fill('input[data-k=performers][data-i="0"][data-f=name]', 'Billy Bob');
-  await host.fill('input[data-k=performers][data-i="0"][data-f=song]', 'Tequila');
+  await host.fill('input[data-k=performers][data-i="0"][data-f=name]', 'Kalani & Rhys');
+  await host.fill('input[data-k=performers][data-i="0"][data-f=song]', 'Lucky');
+  await host.fill('input[data-k=performers][data-i="0"][data-f=artist]', 'Jason Mraz & Colbie Caillat');
+  await host.fill('input[data-k=performers][data-i="0"][data-f=hometown]', 'Honolulu, USA');
   for (let i = 0; i < 4; i++) {
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Maya', 'Theo', 'Sam', 'Riley'][i]);
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=email]`, `judge${i + 1}@example.com`);
