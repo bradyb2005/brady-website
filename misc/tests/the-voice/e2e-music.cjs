@@ -88,7 +88,7 @@ const { spawn } = require('child_process');
     await host.screenshot({ path: `${OUT}/m-04-host-fading.png` });
     await sleep(5500);
     const log = await (await fetch('http://127.0.0.1:47613/log')).json();
-    check(log.length === 1 && log[0][0] === 'out' && log[0][1] === 5, `screen asked the helper to fade out over 5 seconds (${JSON.stringify(log)})`);
+    check(log.length === 1 && log[0][0] === 'out' && log[0][1] === 3, `screen asked the helper to fade out over 3 seconds (${JSON.stringify(log)})`);
     check(!(await screen.$('#nowPlaying.on')), 'card is gone once the music is paused');
     check(!!(await host.$('button[data-act=music-in]')), 'host can fade the music back in');
     await host.click('button[data-act=music-in]'); await sleep(7500);

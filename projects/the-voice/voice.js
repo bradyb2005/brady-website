@@ -1441,7 +1441,7 @@ function maybePlaySound() {
 // panel (which may be on a phone) through voice/live.music. The host's fade buttons go the other way through
 // voice/live.musicCmd: the screen passes them on to the helper, which fades the Music app's volume.
 const HELPER = params.get('helper') || 'http://127.0.0.1:47613';
-const FADE_SECONDS = 5;
+const FADE_SECONDS = 3;
 let np = null, npSent = '', npSentAt = 0, lastMusicAt, npBusy = false;
 function showNowPlaying() {
   let el = $('nowPlaying');

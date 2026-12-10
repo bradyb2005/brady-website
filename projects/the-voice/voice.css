@@ -567,7 +567,7 @@ body.screen-mode { overflow: hidden; }
 .np-beside .slide-body { padding-left: 19vw; }
 .np.on { opacity: 1; transform: none; }
 /* Fading out with the music */
-.np.on.fading { opacity: 0; transform: translateY(1vh); transition-duration: 5s, 5s, .6s; }
+.np.on.fading { opacity: 0; transform: translateY(1vh); transition-duration: 3s, 3s, .6s; }
 .np .np-art { width: 100%; max-height: 20vh; aspect-ratio: 1; object-fit: contain; border-radius: 1.4vh; background: #2a1016;
   display: grid; place-items: center; font-size: 8vh; color: rgba(255, 255, 255, .4); }
 .np.beside-slide .np-art { max-height: 26vh; }

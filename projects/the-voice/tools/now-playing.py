@@ -28,7 +28,6 @@ PORT = 47613
 # Only these pages may use the helper (so another website can't pause your music)
 ALLOWED = ('https://bradyb2005.github.io', 'http://127.0.0.1', 'http://localhost')
 FAKE = '--fake' in sys.argv
-STEPS = 40  # volume steps in a fade
 
 
 last_error = None
@@ -123,38 +122,30 @@ return "ok"''')
             self.art = b''
 
     def fade(self, out, seconds):
+        # Timed in Python, so the fade takes the time asked for however slow Music is to answer
         if self.fading:
             return
         self.fading = True
         try:
-            d = max(0.02, seconds / STEPS)
+            full = int(osa('tell application "Music" to get sound volume') or 0)
             if out:
-                osa(f'''
-tell application "Music"
-  if player state is not playing then return
-  set vpVol to sound volume
-  repeat with vpStep from 1 to {STEPS}
-    set vpX to ({STEPS} - vpStep) / {STEPS}
-    set sound volume to round (vpVol * vpX * vpX)
-    delay {d}
-  end repeat
-  pause
-  set sound volume to vpVol
-end tell''')
+                if osa('tell application "Music" to get player state as string') != 'playing':
+                    return
             else:
-                osa(f'''
-tell application "Music"
-  set vpVol to sound volume
-  if vpVol is 0 then set vpVol to 70
-  set sound volume to 0
-  play
-  repeat with vpStep from 1 to {STEPS}
-    set vpX to vpStep / {STEPS}
-    set sound volume to round (vpVol * (1 - (1 - vpX) * (1 - vpX)))
-    delay {d}
-  end repeat
-  set sound volume to vpVol
-end tell''')
+                full = full or 70
+                osa('tell application "Music"\n  set sound volume to 0\n  play\nend tell')
+            start = time.monotonic()
+            while True:
+                x = min(1.0, (time.monotonic() - start) / seconds)
+                level = (1 - x) ** 2 if out else 1 - (1 - x) ** 2
+                if x >= 1:
+                    break
+                osa(f'tell application "Music" to set sound volume to {round(full * level)}')
+                time.sleep(0.05)
+            if out:
+                osa(f'tell application "Music"\n  pause\n  set sound volume to {full}\nend tell')
+            else:
+                osa(f'tell application "Music" to set sound volume to {full}')
         finally:
             self.fading = False
 
