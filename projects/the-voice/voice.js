@@ -1827,7 +1827,7 @@ $('joinForm').addEventListener('submit', async (e) => {
 
 // ---------------------------------------------------------------- singers: sign-up form (first sign-in) + host's view
 const DEFAULT_SINGER_INFO = `Fill out this form if you are competing in **THE VOICE UBCO**!
-Note that this survey is **not anonymous** (obviously) and if this survey is **not filled out before Friday, March 27th at 11:59PM PDT, you will be disqualified** from the competition!
+Note that this survey is **not anonymous** (obviously) and if this survey is **not filled out before March 27th, 2027 at 11:59PM PDT, you will be disqualified** from the competition!
 
 This survey will take approximately **5-10 minutes** to fill out (or quicker, if you read fast!)
 
@@ -1836,7 +1836,7 @@ This survey will take approximately **5-10 minutes** to fill out (or quicker, if
 Here's all the info you will need as a competitor for THE VOICE UBCO: 🎤
 
 **Event Timing:** ⏱️
-- **Wednesday April 1st, 2026**
+- **Thursday, April 1st, 2027**
 - **6:30PM** doors open, **7:00PM** showtime
 - Singing will run until **10:45**, we reveal winners and wrap up by **11:00**
 
@@ -1861,7 +1861,7 @@ Here's all the info you will need as a competitor for THE VOICE UBCO: 🎤
 - Your song **can not be more than 4 minutes long**. We are doing this for time's sake! If you want to sing a song that is over this limit, you can try and find or make a shortened version for it!
 - If you are **not present for the end of our event**, you will be **ineligible to receive a prize**.
 - **Any form of misconduct will immediately disqualify you** from the competition. Examples include: hateful speech, not following instructions of event coordinators, etc.
-- If this survey is **not filled out by Friday, March 27th at 11:59PM PDT**, you will be **disqualified** from the competition and refunded. Please try and complete this survey **ASAP**, so that we can send out our event order as soon as possible.`;
+- If this survey is **not filled out by March 27th, 2027 at 11:59PM PDT**, you will be **disqualified** from the competition and refunded. Please try and complete this survey **ASAP**, so that we can send out our event order as soon as possible.`;
 // The text saved before 10 Dec counts as "not changed" (it was the old default), so it picks up this new one
 const singerInfoText = () => (config.singerInfo == null || isOldDefault(config.singerInfo) ? DEFAULT_SINGER_INFO : config.singerInfo);
 
@@ -2270,6 +2270,7 @@ $('sform').addEventListener('submit', async (e) => {
   const need = (q, ok) => { if (!ok) missing.push(q); };
   need('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email));
   need('groupSize', a.groupSize); need('name', a.first && a.last); need('pronouns', a.pronouns); need('hometown', a.hometown);
+  if (a.groupSize === SQ.groupSize[1]) { need('captain', a.captain); if (a.captain === 'No') need('captainName', a.captainName); }
   need('studentNumber', a.studentNumber); need('song', a.song); need('karafun', a.karafun);
   if (a.karafun === SQ.karafun[1]) need('trackLink', !trackBusy && (/^https?:\/\/\S+$/.test(a.trackLink) || (previewing() && a.trackLink === 'preview')));
   need('about', a.about); need('photos', [1, 2, 3].some((n) => myPhotos[n])); need('timing', a.timing);
@@ -2854,7 +2855,7 @@ function render() {
   $('host').hidden = !isOwner() || preview;
   $('judge').hidden = !isJudge();
   const singerRole = signedIn && isSinger();
-  const audienceRole = signedIn && !isOwner() && !isJudge() && singerDoc === null;
+  const audienceRole = signedIn && !isOwner() && !isJudge() && !singerRole && singerDoc !== undefined;
   const formOpen = singerRole && myDetails !== undefined && (!myDetails || editingDetails);
   $('join').hidden = !(audienceRole && myJoin === null);
   $('audience').hidden = !((audienceRole && myJoin) || (singerRole && myDetails && !editingDetails));

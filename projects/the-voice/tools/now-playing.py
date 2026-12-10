@@ -17,8 +17,10 @@ No installs needed beyond Python 3 (if macOS says it needs the Command Line Tool
 Testing without a Mac: python3 now-playing.py --fake
 """
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -75,13 +77,19 @@ class Music:
     def __init__(self):
         self.art_id, self.art, self.art_type = None, b'', 'image/jpeg'
         self.fading = False
+        self._lock = threading.Lock()
 
     def now(self):
         # While fading, don't interrupt Music with questions (it makes the fade stutter)
         if self.fading and getattr(self, 'last', None):
             return {**self.last, 'fading': True}
-        self.last = self.read_now()
-        return self.last
+        with self._lock:
+            self.last = self.read_now()
+            return self.last
+
+    def get_art(self):
+        with self._lock:
+            return self.art, self.art_type
 
     def read_now(self):
         # Each field is read on its own: streamed Apple Music songs can refuse some of them
@@ -130,7 +138,8 @@ end tell''')
 
     def load_art(self, tid):
         self.art_id, self.art = tid, b''
-        path = '/tmp/voice-now-playing-art'
+        fd, path = tempfile.mkstemp(prefix='voice-now-playing-art-')
+        os.close(fd)
         try:
             ok = osa(f'''
 tell application "Music"
@@ -149,6 +158,11 @@ return "ok"''')
                 self.art_type = 'image/png' if self.art[:4] == b'\x89PNG' else 'image/jpeg'
         except Exception:
             self.art = b''
+        finally:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
 
     def fade(self, out, seconds):
         # One JavaScript-for-Automation run does the whole fade: no new process per step, timed by the
@@ -254,7 +268,8 @@ class Handler(BaseHTTPRequestHandler):
                 report_error(msg)
                 return self.reply(200, json.dumps({'state': 'error', 'playing': False, 'error': msg}).encode())
         if path == '/art':
-            return self.reply(200, music.art, music.art_type) if music.art else self.reply(404)
+            art, art_type = music.get_art() if hasattr(music, 'get_art') else (music.art, music.art_type)
+            return self.reply(200, art, art_type) if art else self.reply(404)
         if path == '/log' and FAKE:
             return self.reply(200, json.dumps(music.log).encode())
         self.reply(404)
