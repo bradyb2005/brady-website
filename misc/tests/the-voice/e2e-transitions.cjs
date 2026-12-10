@@ -87,8 +87,6 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check(t.length === 1 && t[0].includes('vt-phase'), `voting opening is a same-singer glide (${t})`);
   t = await step('3-close', () => host.click('button[data-act=close]'));
   check(t.length === 1, 'closing voting animates');
-  t = await step('4-reveal', () => host.click('button[data-act=reveal]'));
-  check(t.length === 1 && t[0].includes('vt-phase'), 'score reveal glides from the slide');
   t = await step('5-break', () => host.click('button[data-act=intermission]'));
   check(t.length === 1 && t[0].includes('vt-swap'), 'intermission fades in');
   // A small change (someone checking in) must not animate
@@ -101,6 +99,13 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-tab=live]'); await sleep(300);
   t = await step('6-end-break', () => host.click('button[data-act=preshow]'));
   check(t.length === 1 && t[0].includes('vt-swap'), 'ending the intermission fades back to the title page');
+  host.on('dialog', (d) => d.accept());
+  t = await step('7-finale', () => host.click('button[data-act=finale]'));
+  check(t.length === 1 && t[0].includes('vt-snap'), 'the finale snaps in');
+  t = await step('8-finale-next', () => host.click('button[data-act=fin-next]'));
+  check(t.length === 1 && t[0].includes('vt-snap'), 'each finale slide snaps to the next');
+  t = await step('9-finale-reveal', () => host.click('button[data-act=fin-next]'));
+  check(t.length === 0, 'a reveal on the same slide pops in without redrawing the slide');
   check(await screen.evaluate(() => !document.documentElement.className.includes('vt-')), 'transition classes are cleaned up');
   await fan.close();
   await browser.close();

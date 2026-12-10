@@ -14,6 +14,7 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | `e2e-rotate.cjs` | The venue code changing every minute, and the 30-second grace period |
 | `e2e-legacy.cjs` | Photos for judges saved before judges had IDs |
 | `e2e-screen.cjs` | Big-screen layouts: before the show (check-in on and off), singer slides, very long singer details, the sign-in screen |
+| `e2e-finale.cjs` | The results finale: no scores in the room, one reveal per click (top 10, top 5, 3rd, 2nd, 1st with confetti), the host's "next reveal" card, back and end |
 | `e2e-transitions.cjs` | Smooth phase changes on the big screen (fades, the singer gliding into the score); small updates do not animate. Mid-transition frames go in `shots/t-*.png` |
 
 Screenshots of each step go in `shots/` (not committed).

@@ -3,12 +3,12 @@
 // Firestore (rules in /misc/firestore.rules enforce all of this):
 //   voice/config          { performers: [{id, name, song, artist, hometown}], instagram, judges: [{name, email, weight}], judgeEmails: [email],
 //                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
-//   voice/live            { current: pid|null, phase: preshow|performing|voting|closed|intermission, opened: [pid], endsAt,
-//                           resumeAt (when an intermission should end), soundAt (bumped to play the intermission sound) }
+//   voice/live            { current: pid|null, phase: preshow|performing|voting|closed|intermission|finale, opened: [pid], endsAt,
+//                           resumeAt (when an intermission should end), soundAt (bumped to play the intermission sound),
+//                           step, shown (results finale: which slide, and how many things on it the host has revealed) }
 //                                                                                          public read, host write
-//   voice/results         { revealed: {pid: {audienceAvg, audienceVotes, judges: [{name, score}]}} }
-//                         Scores the host has revealed. Written by the host's page.        public read, host write
-//   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid], bannedInfo: {uid: {name, email}} }  venue code   host only
+//   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid], bannedInfo: {uid: {name, email}},
+//                           finale: {top10: [pid], top5: [pid], places: [1st, 2nd, 3rd]} }  venue code, results finale   host only
 //                         The code changes every minute while check-in is open (unless rotate is false); the previous
 //                         one keeps working for 30 more seconds so nobody gets caught mid-typing.
 //   voiceAudience/{uid}   { name, email, code, joinedAt }  checked-in audience members    self + host read
@@ -16,6 +16,9 @@
 //   voiceJudgeScores/{pid_uid} { pid, uid, email, score 0-10, note, at }                  self + host read
 //   voicePhotos/{id}      { data: "data:image/jpeg;base64,…", updatedAt }  photo of a singer (performer id) or judge
 //                         (judge id). Shrunk in the browser so it fits in a document.           public read, host write
+//
+// No scores are ever shown to the room. The show ends with a results finale on the big screen (top 10 and top 5 in
+// running order, then 3rd, 2nd and 1st), which the host steps through one reveal at a time.
 //
 // Final score = weighted average of each judge's score and the audience's average (which counts as one judge).
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
@@ -32,7 +35,7 @@ const VOTE_TIMES = [0, 30, 45, 60, 90, 120]; // seconds; 0 = no timer, host clos
 
 let fs, db, authApi, authObj;
 let user = null;
-let config = {}, live = {}, results = {}, secret = null;
+let config = {}, live = {}, secret = null;
 // Host only
 let audience = [], votes = [], jscores = [];
 // Judge / audience: their own docs
@@ -71,9 +74,9 @@ function setScene(el, html, scene, after) {
   el._scene = scene;
   const run = () => { setHtml(el, html); after?.(); };
   if (!canAnimate || prev === undefined || prev === scene || document.hidden) return run();
-  const kind = prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
+  const kind = /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
   const root = document.documentElement, turn = ++sceneTurn;
-  root.classList.remove('vt-phase', 'vt-swap');
+  root.classList.remove('vt-phase', 'vt-swap', 'vt-snap');
   root.classList.add(kind);
   document.startViewTransition(run).finished.finally(() => { if (turn === sceneTurn) root.classList.remove(kind); });
 }
@@ -121,7 +124,7 @@ function avatar(id, name, cls = '') {
   return src ? `<img class="avatar ${cls}" src="${src}" alt="">` : `<span class="avatar initials ${cls}" aria-hidden="true">${esc(initials)}</span>`;
 }
 // Shrink a picked photo to at most 900px on its long side, as a JPEG small enough for one document.
-async function shrinkImage(file) {
+async function shrinkImage(file, keepAlpha = false) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
@@ -132,6 +135,19 @@ async function shrinkImage(file) {
     c.width = Math.round(img.naturalWidth * scale);
     c.height = Math.round(img.naturalHeight * scale);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    if (keepAlpha) {
+      // PNG keeps see-through backgrounds; shrink until it fits in one document
+      let data = c.toDataURL('image/png');
+      while (data.length > 900000 && c.width > 200) {
+        const t = document.createElement('canvas');
+        t.width = Math.round(c.width * 0.8); t.height = Math.round(c.height * 0.8);
+        t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+        c.width = t.width; c.height = t.height;
+        c.getContext('2d').drawImage(t, 0, 0);
+        data = c.toDataURL('image/png');
+      }
+      return data;
+    }
     let q = 0.85, data = c.toDataURL('image/jpeg', q);
     while (data.length > 700000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
     return data;
@@ -174,7 +190,7 @@ const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, 
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
 
-const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission' };
+const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale' };
 const cleanBreakMins = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 90 ? n : null; };
 let breakMins = cleanBreakMins(localStorage.getItem('voice-break-mins')) || 5;
 const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -209,27 +225,6 @@ function scoreFor(pid) {
   return { pid, audienceAvg, audienceVotes: vs.length, judges: js, final, complete };
 }
 
-// Totals are never shown during the show, so they are never published either (anyone can read voice/results)
-function publicResult(s) {
-  return {
-    audienceAvg: r2(s.audienceAvg), audienceVotes: s.audienceVotes, complete: s.complete,
-    judges: s.judges.map((j) => ({ id: j.id || '', name: j.name, score: j.score })),
-  };
-}
-
-// Keep revealed scores up to date as judges change them. Debounced so a burst of edits is one write.
-let publishTimer = 0;
-function syncRevealed() {
-  if (!isOwner() || SCREEN) return; // the host page does this; the big screen only reads
-  const revealed = results.revealed || {};
-  const next = {};
-  for (const pid of Object.keys(revealed)) if (perfById(pid)) next[pid] = publicResult(scoreFor(pid));
-  if (JSON.stringify(next) === JSON.stringify(revealed)) return;
-  clearTimeout(publishTimer);
-  publishTimer = setTimeout(() => fs.updateDoc(fs.doc(db, 'voice', 'results'), { revealed: next }) // replaces the map, so nothing old (like a total) lingers
-    .catch(fail("Couldn't update revealed scores")), 800);
-}
-
 // ---------------------------------------------------------------- host actions
 const setLive = (data) => fs.setDoc(fs.doc(db, 'voice', 'live'), data, { merge: true }).catch(fail("Couldn't update the stage"));
 const setConfig = (data) => fs.setDoc(fs.doc(db, 'voice', 'config'), data, { merge: true }).catch(fail("Couldn't save"));
@@ -242,16 +237,172 @@ function openVoting() {
   return setLive({ phase: 'voting', endsAt: voteSeconds ? fs.Timestamp.fromMillis(Date.now() + voteSeconds * 1000) : null });
 }
 const closeVoting = () => setLive({ phase: 'closed', endsAt: null });
-async function reveal(pid, on) {
-  const revealed = { ...(results.revealed || {}) };
-  if (on) revealed[pid] = publicResult(scoreFor(pid)); else delete revealed[pid];
-  // Replace the whole map so un-revealing removes the entry.
-  await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed }).catch(fail("Couldn't save"));
-}
 function nextPerformer() {
   const list = performers();
   const i = list.findIndex((p) => p.id === live.current);
   return list.slice(i + 1).find((p) => !(live.opened || []).includes(p.id)) || list.find((p) => !(live.opened || []).includes(p.id));
+}
+
+// ---------------------------------------------------------------- results finale
+// The host locks in the ranking when the finale starts (kept in voice/secret, which only the host can read), so a late
+// score change can't reshuffle it mid-reveal. The top 10 and top 5 are shown in running order, so they give nothing away.
+const inFinale = () => !live.current && live.phase === 'finale';
+const PLACE = { 1: '1st', 2: '2nd', 3: '3rd' };
+function ranking() {
+  return performers().filter((p) => (live.opened || []).includes(p.id)).map((p) => ({ p, s: scoreFor(p.id) }))
+    .sort((a, b) => (b.s.final ?? -1) - (a.s.final ?? -1) || (b.s.audienceAvg ?? -1) - (a.s.audienceAvg ?? -1));
+}
+function buildFinale() {
+  const ids = ranking().map((r) => r.p.id);
+  const inOrder = (n) => performers().map((p) => p.id).filter((id) => ids.slice(0, n).includes(id));
+  return { top10: ids.length > 10 ? inOrder(10) : [], top5: ids.length > 5 ? inOrder(5) : [], places: ids.slice(0, 3) };
+}
+// Slides: results coming shortly, top 10, top 5, 3rd, 2nd, 1st, thank you (the top lists only when there are more singers than that)
+function finaleSteps() {
+  const f = secret?.finale || {};
+  return ['soon', ...(f.top10?.length ? ['top10'] : []), ...(f.top5?.length ? ['top5'] : []),
+    ...[3, 2, 1].filter((n) => f.places?.[n - 1]).map((n) => `p${n}`), 'thanks'];
+}
+// How many reveals a slide has: each name on the top lists, the winner on a place slide
+function finaleItems(step) {
+  const f = secret?.finale || {};
+  return step === 'top10' ? f.top10.length : step === 'top5' ? f.top5.length : /^p\d$/.test(step) ? 1 : 0;
+}
+const finalePid = (step, k) => { const f = secret?.finale || {}; return step === 'top10' ? f.top10[k] : step === 'top5' ? f.top5[k] : f.places?.[Number(step[1]) - 1]; };
+function finaleStepLabel(step, shown) {
+  if (step === 'soon') return 'Results coming shortly';
+  if (step === 'thanks') return 'Thank you for attending';
+  if (step === 'top10' || step === 'top5') return `The top ${step.slice(3)} (${shown} of ${finaleItems(step)} shown)`;
+  const n = Number(step[1]);
+  return shown ? `${PLACE[n]} place: ${perfById(finalePid(step, 0))?.name || '?'}` : `${PLACE[n]} place (winner hidden)`;
+}
+function finaleNextLabel() {
+  const steps = finaleSteps(), i = live.step || 0, k = live.shown || 0, step = steps[i];
+  if (k < finaleItems(step)) {
+    const name = perfById(finalePid(step, k))?.name || '?';
+    return /^p\d$/.test(step) ? `Reveal ${PLACE[step[1]]} place: ${name}` : `Reveal ${name} (${k + 1} of ${finaleItems(step)})`;
+  }
+  if (i + 1 >= steps.length) return '';
+  const n = steps[i + 1];
+  return n === 'thanks' ? 'Next: Thank you slide' : n === 'top10' || n === 'top5' ? `Next: The top ${n.slice(3)} slide` : /^p\d$/.test(n) ? `Next: ${PLACE[n[1]]} place slide` : 'Next';
+}
+async function startFinale() {
+  const ranked = ranking();
+  const warn = [];
+  const unfinished = ranked.filter((r) => !r.s.complete).map((r) => r.p.name);
+  if (unfinished.length) warn.push(`Still missing scores for: ${unfinished.join(', ')}.`);
+  for (const n of [10, 5, 3, 2, 1]) {
+    const a = ranked[n - 1], b = ranked[n];
+    if (a && b && a.s.final != null && r2(a.s.final) === r2(b.s.final)) warn.push(`Tie for ${n === 1 ? '1st' : `the top ${n}`}: ${a.p.name} and ${b.p.name} (${fmt(a.s.final)}). The audience average decides it unless you change a score.`);
+  }
+  if (live.phase === 'voting') warn.push('Voting is still open for the current singer; it will close.');
+  if (!confirm(`Start the results finale? This locks in the ranking as it is now.${warn.length ? `\n\n${warn.join('\n')}` : ''}`)) return;
+  try {
+    await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { finale: buildFinale() });
+    await setLive({ current: null, phase: 'finale', step: 0, shown: 0, endsAt: null, resumeAt: null });
+  } catch (err) { fail("Couldn't start the finale")(err); }
+}
+// One click = one reveal (a name on the top lists, the winner on a place slide), then on to the next slide
+function finaleMove(dir) {
+  const steps = finaleSteps();
+  let i = live.step || 0, k = live.shown || 0;
+  if (dir > 0) {
+    if (k < finaleItems(steps[i])) k++;
+    else if (i + 1 < steps.length) { i++; k = 0; } else return;
+  } else if (k > 0) k--;
+  else if (i > 0) { i--; k = finaleItems(steps[i]); } else return;
+  setLive({ step: i, shown: k });
+}
+
+// The big screen's finale slides
+const TROPHY = { 1: ['#fff7cf', '#f7c948', '#b07a12', '#5e3d05'], 2: ['#ffffff', '#d9dde2', '#8f969e', '#4a4f56'], 3: ['#ffe1c7', '#d98d55', '#8a4b22', '#4a2410'] };
+function trophySvg(n) {
+  const [hi, mid, lo, dk] = TROPHY[n];
+  return `<svg class="fin-trophy" viewBox="0 0 200 250" aria-hidden="true"><defs>
+    <linearGradient id="tg${n}" x1="0" x2="1"><stop offset="0" stop-color="${lo}"/><stop offset=".28" stop-color="${hi}"/><stop offset=".5" stop-color="${mid}"/><stop offset=".72" stop-color="${hi}"/><stop offset="1" stop-color="${dk}"/></linearGradient>
+    <linearGradient id="tb${n}" x1="0" x2="1"><stop offset="0" stop-color="#1c1312"/><stop offset=".5" stop-color="#4a3530"/><stop offset="1" stop-color="#140d0c"/></linearGradient></defs>
+    <path d="M50 40 C8 38 10 112 64 120" fill="none" stroke="url(#tg${n})" stroke-width="11" stroke-linecap="round"/>
+    <path d="M150 40 C192 38 190 112 136 120" fill="none" stroke="url(#tg${n})" stroke-width="11" stroke-linecap="round"/>
+    <path d="M42 22 H158 V58 C158 112 128 140 100 142 C72 140 42 112 42 58 Z" fill="url(#tg${n})"/>
+    <ellipse cx="100" cy="23" rx="58" ry="6" fill="${dk}" opacity=".55"/>
+    <path d="M91 140 H109 L113 176 H87 Z" fill="url(#tg${n})"/>
+    <rect x="64" y="174" width="72" height="12" rx="3" fill="url(#tg${n})"/>
+    <rect x="52" y="186" width="96" height="52" rx="4" fill="url(#tb${n})"/>
+    <rect x="76" y="200" width="48" height="22" rx="2" fill="url(#tg${n})"/></svg>`;
+}
+let lastShown = null; // [slide, shown] last drawn
+function finaleSlide() {
+  if (!secret?.finale) return '<div class="slide fin"></div>';
+  const steps = finaleSteps(), i = Math.min(live.step || 0, steps.length - 1), k = live.shown || 0, step = steps[i];
+  // Only what was just revealed animates in; redraws for other reasons (a photo loading) don't replay it
+  const entering = !lastShown || lastShown[0] !== i;
+  const fresh = !entering && k > lastShown[1] ? k - 1 : -1;
+  if (!lastShown || lastShown[0] !== i || lastShown[1] !== k) lastShown = [i, k];
+  const foot = `<div class="slide-foot">${followFoot()}</div>`;
+  if (step === 'soon' || step === 'thanks') {
+    return `<div class="slide fin fin-${step}${entering ? ' enter' : ''}"><div class="fin-center">
+      <img class="fin-logo" src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027">
+      <h1 class="fin-big">${step === 'soon' ? 'Results coming shortly' : 'Thank you for attending'}</h1></div>${foot}</div>`;
+  }
+  if (step === 'top10' || step === 'top5') {
+    const list = secret.finale[step];
+    return `<div class="slide fin fin-top n${list.length}${entering ? ' enter' : ''}">
+      <h2 class="fin-head">The top ${list.length} <span>(unordered)</span></h2>
+      <div class="fin-grid">${list.map((pid, j) => {
+        const p = perfById(pid);
+        if (j >= k || !p) return '<div class="fin-cell hidden"><span class="fin-pic q">?</span><span class="fin-name">&nbsp;</span></div>';
+        return `<div class="fin-cell${j === fresh ? ' pop' : ''}">${avatar(p.id, p.name, 'fin-pic')}<span class="fin-name">${esc(p.name)}</span></div>`;
+      }).join('')}</div>${foot}</div>`;
+  }
+  const n = Number(step[1]), p = perfById(finalePid(step, 0));
+  const trophy = photo(`trophy${n}`) ? `<img class="fin-trophy" src="${photo(`trophy${n}`)}" alt="">` : trophySvg(n);
+  const prize = photo(`prize${n}`) ? `<img class="fin-prize" src="${photo(`prize${n}`)}" alt="">` : '';
+  return `<div class="slide fin fin-place place-${n}${entering ? ' enter' : ''}">
+    <div class="fin-podium">
+      <div class="fin-cup">${trophy}<span class="fin-rank">${PLACE[n].toUpperCase()}</span></div>${prize}
+    </div>
+    <div class="fin-winner${k ? (fresh === 0 ? ' pop' : '') : ' hidden'}">
+      ${k && p ? `${avatar(p.id, p.name, 'fin-win-pic')}<span class="fin-win-name">${esc(p.name)}</span>` : '<span class="fin-win-pic q">?</span><span class="fin-win-name">&nbsp;</span>'}
+    </div>
+    ${n === 1 && k ? '<canvas class="confetti" aria-hidden="true"></canvas>' : ''}
+    ${foot}
+  </div>`;
+}
+// Streamers and confetti for the winner, falling for as long as the slide is up
+function startConfetti() {
+  const c = document.querySelector('#screen canvas.confetti');
+  if (!c || c._running) return;
+  c._running = true;
+  const ctx = c.getContext('2d');
+  const colors = ['#ff2d55', '#ffd60a', '#30d158', '#0a84ff', '#bf5af2', '#ff9f0a', '#64d2ff', '#ffffff'];
+  let W = 0, H = 0;
+  const size = () => { W = c.width = c.clientWidth * devicePixelRatio; H = c.height = c.clientHeight * devicePixelRatio; };
+  size();
+  const bits = Array.from({ length: 220 }, (_, i) => ({
+    x: Math.random(), y: -Math.random() * 1.2, v: 0.12 + Math.random() * 0.22, sway: Math.random() * 6.28, spin: Math.random() * 6.28,
+    w: 6 + Math.random() * 8, h: i % 5 === 0 ? 34 + Math.random() * 30 : 10 + Math.random() * 8, color: colors[i % colors.length],
+  }));
+  let last = performance.now();
+  const frame = (now) => {
+    if (!c.isConnected) return;
+    if (c.clientWidth * devicePixelRatio !== W) size();
+    const dt = Math.min(50, now - last) / 1000; last = now;
+    ctx.clearRect(0, 0, W, H);
+    const s = H / 900;
+    for (const b of bits) {
+      b.y += b.v * dt; b.sway += dt * 2.2; b.spin += dt * 5;
+      if (b.y > 1.1) { b.y = -0.1; b.x = Math.random(); }
+      ctx.save();
+      ctx.translate((b.x + Math.sin(b.sway) * 0.015) * W, b.y * H);
+      ctx.rotate(b.spin);
+      ctx.scale(Math.cos(b.spin * 1.3), 1);
+      ctx.fillStyle = b.color;
+      ctx.fillRect(-b.w * s / 2, -b.h * s / 2, b.w * s, b.h * s);
+      ctx.restore();
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 // ---------------------------------------------------------------- host: Live tab
@@ -261,10 +412,19 @@ function renderLive() {
   const cur = perfById(live.current);
   const phase = live.phase || 'preshow';
   const next = nextPerformer();
-  const isRevealed = cur && results.revealed && cur.id in results.revealed;
 
   let controls = '';
-  if (onBreak()) {
+  if (inFinale()) {
+    const steps = finaleSteps(), i = live.step || 0, k = live.shown || 0;
+    const nxt = finaleNextLabel();
+    // Who the next click reveals, so the host can say it out loud (only on this screen)
+    const upPid = k < finaleItems(steps[i]) ? finalePid(steps[i], k) : null, up = upPid && perfById(upPid);
+    const upCard = up ? `<div class="fin-up">${avatar(up.id, up.name, 'md')}<div><span class="k">Next reveal${/^p\d$/.test(steps[i]) ? ` · ${PLACE[steps[i][1]]} place` : ''}</span>
+      <b class="fin-up-name">${esc(up.name)}</b>${up.song || up.artist ? `<span class="fin-up-song">${up.song ? `“${esc(up.song)}”` : ''}${up.artist ? ` by ${esc(up.artist)}` : ''}</span>` : ''}</div></div>` : '';
+    controls = `<p class="fin-now">On screen: <b>${esc(finaleStepLabel(steps[i], k))}</b> <span class="muted">(slide ${i + 1} of ${steps.length})</span></p>${upCard}
+      ${nxt ? `<button class="btn primary big-btn" data-act="fin-next">${esc(nxt)} ▶</button>` : '<p class="muted">That\'s the end of the finale.</p>'}
+      <button class="btn" data-act="fin-back"${i === 0 && k === 0 ? ' disabled' : ''}>◀ Back</button>`;
+  } else if (onBreak()) {
     controls = `<span class="countdown big-count" data-resume-clock></span><span class="muted">left on the break</span>
       <button class="btn" data-act="more-break">+1 minute</button>
       <button class="btn" data-act="sound" title="Plays on the big screen">🔊 Play sound again</button>`;
@@ -279,24 +439,24 @@ function renderLive() {
     controls = `<button class="btn danger big-btn" data-act="close">Close voting</button>
       ${live.endsAt ? '<span class="countdown big-count" data-countdown></span>' : ''}`;
   } else if (phase === 'closed') {
-    controls = `<button class="btn ${isRevealed ? '' : 'primary'}" data-act="reveal" data-pid="${cur.id}">${isRevealed ? 'Hide score from audience' : 'Reveal score to audience'}</button>
-      <button class="btn" data-act="open">Reopen voting</button>`;
+    controls = `<button class="btn" data-act="open">Reopen voting</button>`;
   }
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
-  const toPreshow = cur || onBreak() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : 'Clear stage'}</button>` : '';
-  const breakBtn = onBreak() || phase === 'voting' || !performers().length ? '' : `<span class="break-group"><button class="btn" data-act="intermission">Intermission ☕</button>
+  const toPreshow = cur || onBreak() || inFinale() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : inFinale() ? 'End finale' : 'Clear stage'}</button>` : '';
+  const finaleBtn = inFinale() || phase === 'voting' || !(live.opened || []).length ? '' : '<button class="btn" data-act="finale">Results finale 🏆</button>';
+  const breakBtn = onBreak() || inFinale() || phase === 'voting' || !performers().length ? '' : `<span class="break-group"><button class="btn" data-act="intermission">Intermission ☕</button>
       <label class="break-len"><input id="breakMins" type="number" inputmode="numeric" min="1" max="90" step="1" value="${breakMins}" aria-label="Intermission length in minutes"> min</label>
       <span class="break-ends" data-break-ends>${breakEndsText()}</span></span>`;
 
   setScene($('liveNow'), `<article class="card now">
       <div class="now-head">
-        <span class="phase phase-${phase}">${cur || onBreak() ? PHASE_LABEL[phase] : 'Stage empty'}</span>
+        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() ? PHASE_LABEL[phase] : 'Stage empty'}</span>
       </div>
-      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : '—'}</h2></div>
+      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
-      <div class="actions sub-actions">${nextBtn}${breakBtn}${toPreshow}</div>
-    </article>`, `${onBreak() ? 'break' : cur?.id || 'empty'}|${phase}`);
+      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
+    </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : cur?.id || 'empty'}|${phase}`);
 
   // Live numbers for whoever's on stage
   if (cur) {
@@ -345,8 +505,10 @@ $('tab-live').addEventListener('click', (e) => {
     startPerformer(b.dataset.pid);
   } else if (act === 'open') openVoting();
   else if (act === 'close') closeVoting();
-  else if (act === 'reveal') reveal(b.dataset.pid, !(results.revealed && b.dataset.pid in results.revealed));
-  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null });
+  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null });
+  else if (act === 'finale') startFinale();
+  else if (act === 'fin-next') finaleMove(1);
+  else if (act === 'fin-back') finaleMove(-1);
   else if (act === 'intermission') {
     if (live.phase === 'voting' && !confirm('Voting is still open for the current singer. Close it and start the intermission?')) return;
     setLive({ current: null, phase: 'intermission', endsAt: null, resumeAt: fs.Timestamp.fromMillis(Date.now() + breakMins * 60000),
@@ -385,7 +547,6 @@ function renderResults() {
   const rows = performers().map((p) => ({ p, s: scoreFor(p.id), opened: (live.opened || []).includes(p.id) }))
     .filter((r) => r.opened)
     .sort((a, b) => (b.s.final ?? -1) - (a.s.final ?? -1));
-  const revealed = results.revealed || {};
   setHtml($('tab-results'), `
     <article class="card">
       <div class="toggles">
@@ -394,15 +555,14 @@ function renderResults() {
       <p class="hint">Final = weighted average of each judge and the audience average (the audience counts as one judge, weight ${esc(config.audienceWeight ?? 1)}). Change weights in Setup.</p>
     </article>
     ${rows.length ? `<div class="table-wrap"><table class="results">
-      <thead><tr><th>#</th><th>Singer</th><th>Final</th><th>Audience</th>${judges().map((j) => `<th>${esc(j.name)}</th>`).join('')}<th>Revealed</th></tr></thead>
+      <thead><tr><th>#</th><th>Singer</th><th>Final</th><th>Audience</th>${judges().map((j) => `<th>${esc(j.name)}</th>`).join('')}</tr></thead>
       <tbody>${rows.map(({ p, s }, i) => `<tr>
         <td>${i + 1}</td><td><b>${esc(p.name)}</b>${p.song ? `<div class="muted small">${esc(p.song)}</div>` : ''}</td>
         <td class="num strong">${fmt(s.final)}${s.complete ? '' : '*'}</td>
         <td class="num">${fmt(s.audienceAvg)} <span class="muted small">(${s.audienceVotes})</span></td>
         ${s.judges.map((j) => `<td class="num" title="${esc(j.note)}">${fmtScore(j.score)}${j.note ? ' 📝' : ''}</td>`).join('')}
-        <td><input type="checkbox" data-reveal="${p.id}"${p.id in revealed ? ' checked' : ''} aria-label="Reveal ${esc(p.name)}'s score"></td>
       </tr>`).join('')}</tbody></table></div>
-      <p class="hint">* still waiting on a judge or the audience. Hover a judge's score to see their note.</p>
+      <p class="hint">* still waiting on a judge or the audience. Hover a judge's score to see their note. Only you see these: the room never sees a score.</p>
       <button class="btn" id="csv">Download CSV</button>`
     : '<p class="hint">Scores show up here once singers have been on stage.</p>'}`);
 }
@@ -410,7 +570,6 @@ function renderResults() {
 $('tab-results').addEventListener('change', (e) => {
   const t = e.target;
   if (t.id === 'lockToggle') setConfig({ judgingLocked: t.checked });
-  else if (t.dataset.reveal) reveal(t.dataset.reveal, t.checked);
 });
 $('tab-results').addEventListener('click', (e) => {
   if (e.target.id !== 'csv') return;
@@ -565,6 +724,13 @@ function renderSetup() {
         <label class="w grow">Instagram @<input data-k="instagram" value="${esc(draft.instagram)}" placeholder="karaokeclub_suo" maxlength="40"></label>
       </li></div>
     </article>
+    <article class="card">
+      <h3>Results finale</h3>
+      <p class="hint">Pictures for the 3rd, 2nd and 1st place slides. Both are optional: without a trophy picture the screen draws a gold, silver or bronze one. PNGs with see-through backgrounds look best.</p>
+      <div class="edit-list">${[1, 2, 3].map((n) => `<li class="screen-row prize-row"><b class="place-k">${PLACE[n]}</b>
+        ${[['trophy', 'Trophy'], ['prize', 'Prize']].map(([kind, label]) => { const id = `${kind}${n}`; return `<span class="photo-slot"><button class="photo-btn logo" data-photo="${id}" title="${photo(id) ? `Change ${label.toLowerCase()} picture` : `Add a ${label.toLowerCase()} picture`}">${photo(id) ? `<img src="${photo(id)}" alt="">` : `<span>+ ${label}</span>`}</button>${photo(id) ? `<button class="photo-del" data-photo-del="${id}" title="Remove" aria-label="Remove">✕</button>` : ''}</span>`; }).join('')}
+      </li>`).join('')}</div>
+    </article>
     <div class="actions sticky-save">
       <button class="btn primary" id="saveSetup">Save setup</button>
       ${draftDirty ? '<button class="btn ghost" id="discardSetup">Discard changes</button>' : ''}
@@ -572,7 +738,7 @@ function renderSetup() {
     </div>
     <article class="card danger-zone">
       <h3>Reset</h3>
-      <p class="hint">Use this after a rehearsal. It deletes every audience vote and judge score, clears the stage and the revealed scores. Performers and judges stay.</p>
+      <p class="hint">Use this after a rehearsal. It deletes every audience vote and judge score, and clears the stage and the results finale. Performers and judges stay.</p>
       <label class="switch"><input type="checkbox" id="resetAudience"> Also remove everyone who checked in</label>
       <div class="actions"><button class="btn danger" id="resetAll">Reset votes and scores</button></div>
     </article>`);
@@ -631,7 +797,7 @@ photoInput.addEventListener('change', async () => {
   if (!file || !photoFor) return;
   setupStatus = 'Uploading photo…'; $('tab-setup')._html = null; renderSetup();
   try {
-    const data = await shrinkImage(file);
+    const data = await shrinkImage(file, /^(trophy|prize|logo)/.test(photoFor));
     await fs.setDoc(fs.doc(db, 'voicePhotos', photoFor), { data, updatedAt: fs.serverTimestamp() });
     setupStatus = '✓ Photo saved';
   } catch (err) {
@@ -677,7 +843,8 @@ async function resetAll() {
       }
     }
     await fs.setDoc(fs.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', opened: [], endsAt: null });
-    await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: {} });
+    await fs.setDoc(fs.doc(db, 'voice', 'results'), {}); // left over from when scores were revealed; keep it empty
+    await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { finale: fs.deleteField() }).catch(() => {});
     if (alsoAud) await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: [], bannedInfo: {} }, { merge: true });
     setupStatus = '✓ Reset done';
   } catch (err) { setupStatus = `Reset failed partway: ${err.code || err.message}`; }
@@ -699,7 +866,6 @@ function renderHost() {
   renderAudience();
   // Don't rebuild the setup form while someone is typing in it
   if (!$('tab-setup').contains(document.activeElement)) renderSetup();
-  syncRevealed();
 }
 
 // ---------------------------------------------------------------- judges
@@ -870,10 +1036,13 @@ function renderAudienceStage() {
   const cur = perfById(live.current);
   const phase = cur ? live.phase : 'preshow';
   const mine = cur ? (pendingVote?.pid === cur.id ? pendingVote.score : myVotes[cur.id]) : null;
-  const rev = cur && results.revealed?.[cur.id];
   let html;
   const upNext = nextPerformer();
-  if (onBreak()) {
+  if (inFinale()) {
+    html = `<p class="eyebrow">Results 🏆</p>
+      <h2>Eyes on the big screen!</h2>
+      <p class="muted">The results are being revealed up front. Thanks for voting!</p>`;
+  } else if (onBreak()) {
     html = `<p class="eyebrow">Intermission ☕</p>
       <h2>Intermission time</h2>
       <p class="muted">We'll resume the show <b data-resume>${resumeText()}</b>. Keep this page open.</p>
@@ -899,20 +1068,12 @@ function renderAudienceStage() {
       <p class="muted vote-msg">${mine ? `You gave <b>${mine}</b>. Tap another number to change it until voting closes.` : 'Tap a number. 10 is amazing.'}</p>`;
   } else {
     html = `${avatar(cur.id, cur.name, 'lg')}<p class="eyebrow">Voting closed</p><h2 class="stage-name">${esc(cur.name)}</h2>
-      <p class="muted">${mine ? `You gave <b>${mine}</b>.` : "You didn't vote for this one."} ${rev ? '' : 'Watch the big screen for the score.'}</p>
-      ${rev ? resultCard(rev) : ''}`;
+      <p class="muted">${mine ? `You gave <b>${mine}</b>. Thanks for voting!` : "You didn't vote for this one."}</p>`;
   }
-  setScene($('stage'), html, `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}|${rev ? 'rev' : ''}`, tick);
+  setScene($('stage'), html, `${inFinale() ? 'finale' : onBreak() ? 'break' : cur?.id || 'pre'}|${phase}`, tick);
 
 }
 
-// What the room sees: each judge's score and the audience's average. Never the total: that stays with the host until after the show.
-function resultCard(r) {
-  return `<div class="reveal-card">
-    <div class="chips">${(r.judges || []).map((j) => `<span class="chip">${avatar(j.id, j.name, 'chip-pic')}<em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
-      <span class="chip aud"><span class="avatar chip-pic initials aud-pic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.4"/><circle cx="16.5" cy="8.5" r="2.9"/><path d="M1.5 20c0-4 3-6.3 6.5-6.3s6.5 2.3 6.5 6.3z"/><path d="M15.6 20c0-2.6-.8-4.6-2.3-5.8.9-.5 2-.8 3.2-.8 3 0 5.5 2 5.5 5.6v1z"/></svg></span><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
-  </div>`;
-}
 $('stage').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-vote]');
   if (!b || !live.current) return;
@@ -988,6 +1149,13 @@ if (SCREEN) {
   document.fonts?.ready.then(fitSlide);
 }
 
+// "FOLLOW [club logo] : @handle" along the bottom of slides
+function followFoot() {
+  const handle = config.instagram ?? 'karaokeclub_suo';
+  return `<div class="slide-follow">Follow ${photo('logo') ? `<img class="logo" src="${photo('logo')}" alt="SUO Karaoke Club">` : '<img class="logo glow" src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club">'}
+      ${handle ? `: <span class="ig">${ICON.camera}${esc(handle)}</span>` : ''}</div>`;
+}
+
 function singerSlide(cur, phase) {
   const s = scoreFor(cur.id);
   const lines = [
@@ -1003,12 +1171,8 @@ function singerSlide(cur, phase) {
       ${live.endsAt ? '<span class="countdown" data-countdown></span>' : ''}
       <span class="votes-in">${s.audienceVotes} vote${s.audienceVotes === 1 ? '' : 's'} in</span></div>`;
   } else if (phase === 'closed') {
-    foot = '<div class="slide-vote quiet">Voting closed · scores coming up</div>';
-  } else {
-    const handle = config.instagram ?? 'karaokeclub_suo';
-    foot = `<div class="slide-follow">Follow ${photo('logo') ? `<img class="logo" src="${photo('logo')}" alt="SUO Karaoke Club">` : '<img class="logo glow" src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club">'}
-      ${handle ? `: <span class="ig">${ICON.camera}${esc(handle)}</span>` : ''}</div>`;
-  }
+    foot = '<div class="slide-vote quiet">Voting closed · thanks for voting!</div>';
+  } else foot = followFoot();
   return `<div class="slide">
     <h2 class="slide-num">Performance #${perfNumber(cur.id)}:</h2>
     <div class="slide-body">
@@ -1034,15 +1198,17 @@ function renderScreen() {
   const cur = perfById(live.current);
   const phase = cur ? live.phase : 'preshow';
   const code = secret?.code || '';
-  const rev = cur && results.revealed?.[cur.id];
-  // The check-in box steps aside while a score is up, and tucks into the top corner during a singer's slide
-  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box corner">
+  const finale = inFinale();
+  // The check-in box tucks into the top corner (and steps aside for the results finale)
+  const join = config.joinOpen && code && !finale ? `<aside class="join-box corner">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Code</span><div class="code">${esc(code)}</div>
       ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
     </aside>` : '';
   let main;
-  if (onBreak()) {
+  if (finale) {
+    main = finaleSlide();
+  } else if (onBreak()) {
     const upNext = nextPerformer();
     main = `<div class="screen-center intermission">
       <h1 class="break-title"><img src="img/intermission-time.png?v=2" alt="Intermission time"></h1>
@@ -1053,19 +1219,15 @@ function renderScreen() {
     main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
-  } else if (phase === 'closed' && rev) {
-    main = `<div class="screen-center reveal">
-      <p class="slide-num small">Performance #${perfNumber(cur.id)}</p>
-      <div class="reveal-who">${avatar(cur.id, cur.name, 'reveal-pic')}<div class="slide-name">${esc(cur.name)}</div></div>
-      ${resultCard(rev)}</div>`;
   } else {
     main = singerSlide(cur, phase);
   }
-  const slide = cur && !(phase === 'closed' && rev);
+  const slide = !!cur;
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
-  const preshow = !cur && !onBreak();
-  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
-    <main>${main}</main>${join}</div>`, `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}|${rev ? 'rev' : ''}`, () => { fitSlide(); tick(); });
+  const preshow = !cur && !onBreak() && !finale;
+  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
+    <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}`,
+    () => { fitSlide(); tick(); startConfetti(); });
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
 
@@ -1240,7 +1402,6 @@ function listenForRole() {
 
   fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); scheduleRender(); }, fail("Couldn't load the show"));
   fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); scheduleRender(); }, fail("Couldn't load the stage"));
-  fs.onSnapshot(fs.doc(db, 'voice', 'results'), (s) => { results = s.data() || {}; scheduleRender(); }, () => {});
 
   auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));
   $('signIn').onclick = signIn;

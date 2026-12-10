@@ -481,3 +481,71 @@ body.screen-mode { overflow: hidden; }
 @keyframes vt-in { from { opacity: 0; transform: scale(1.04); filter: blur(8px); } }
 /* Stretching old and new views to the same box keeps them from distorting when the layer changes size */
 ::view-transition-old(screen-main), ::view-transition-new(screen-main) { height: 100%; object-fit: cover; }
+
+/* ---------- results finale (big screen) */
+.phase-finale { background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold); }
+.fin-now { margin: 0 0 6px; width: 100%; }
+.finale-mode main { display: block; min-height: 0; overflow: hidden; }
+.fin { position: relative; justify-content: space-between; padding: 4vh 5vw 3vh; }
+.fin .slide-foot { position: relative; z-index: 2; }
+.fin-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1vh; min-height: 0; }
+.fin-logo { height: 56vh; width: auto; margin: -3vh 0 -4vh; }
+.fin-big { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .08em;
+  font-size: 8.5vh; line-height: 1.1; margin: 0; text-align: center; padding: 0 .15em .1em 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f6e4e6 30%, #c99aa1 52%, #8e5a62 58%, #e8c6cb 78%, #fff3f4 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 .3vh 0 #6b1220) drop-shadow(0 .25vh 0 #2a050b) drop-shadow(0 0 1.4vh rgba(255, 36, 64, .75)); }
+.fin-head { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; font-style: normal; text-transform: uppercase;
+  flex-shrink: 0; font-size: 9vh; line-height: 1; letter-spacing: .2em; margin: 0; color: #fff; text-shadow: 0 0 2.5vh rgba(255, 255, 255, .25); text-align: center; }
+.fin-head span { font-family: 'Montserrat', sans-serif; text-transform: none; letter-spacing: .02em; font-size: .78em; }
+.fin-grid { flex: 1; display: grid; grid-template-columns: repeat(5, 15.5vw); justify-content: center; align-content: center; gap: 2.5vh 1.8vw; min-height: 0; margin: 1vh auto 0; }
+.fin-top.n5 .fin-grid { grid-template-columns: repeat(6, 9vw); gap: 2vh 2vw; margin-top: 3vh; }
+.fin-top.n5 .fin-cell { grid-column: span 2; }
+.fin-top.n5 .fin-cell:nth-child(4) { grid-column: 2 / span 2; }
+.fin-cell { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1.4vh; }
+.avatar.fin-pic, .fin-pic.q { width: 22vh; height: 22vh; font-size: 7vh; box-shadow: 0 0 0 .5vh rgba(255, 255, 255, .06), 0 0 5vh rgba(255, 31, 61, .45); }
+.fin-top.n5 .avatar.fin-pic, .fin-top.n5 .fin-pic.q { width: 24vh; height: 24vh; }
+.fin-pic.q, .fin-win-pic.q { display: grid; place-items: center; border-radius: 50%; border: .4vh dashed rgba(255, 255, 255, .18);
+  background: rgba(0, 0, 0, .25); box-shadow: none; color: rgba(255, 255, 255, .22); font-family: 'Montserrat', sans-serif; font-weight: 900; }
+.fin-name { font-family: 'Montserrat', sans-serif; font-size: 3.3vh; line-height: 1.15; color: #fff; text-align: center; text-wrap: balance;
+  text-shadow: 0 0 1.5vh rgba(255, 36, 64, .9), 0 0 4vh rgba(255, 36, 64, .5); min-height: 2.3em; }
+/* place slides: trophy (and prize) on the left, the winner on the right */
+.fin-place { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr auto; align-items: center; }
+.fin-place .slide-foot { grid-column: 1 / -1; }
+.fin-podium { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 1vw; height: 66vh; }
+.fin-cup { position: relative; height: 62vh; display: flex; justify-content: center; }
+.fin-cup .fin-trophy { height: 100%; width: auto; filter: drop-shadow(0 2vh 4vh rgba(0, 0, 0, .6)); }
+.fin-rank { position: absolute; top: 10%; left: -50%; right: -50%; text-align: center; font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif;
+  font-weight: 700; font-size: 21vh; line-height: 1; letter-spacing: .06em; color: #fff; white-space: nowrap;
+  text-shadow: 0 .4vh 0 rgba(0, 0, 0, .35), 0 0 3vh rgba(255, 255, 255, .55), 0 0 7vh rgba(255, 60, 80, .6); }
+.fin-prize { max-height: 34vh; max-width: 18vw; width: auto; object-fit: contain; margin-bottom: 6vh; filter: drop-shadow(0 2vh 3vh rgba(0, 0, 0, .55)); }
+.fin-winner { display: flex; flex-direction: column; align-items: center; gap: 2vh; }
+.avatar.fin-win-pic, .fin-win-pic.q { width: 56vh; height: 56vh; font-size: 16vh; box-shadow: 0 0 0 .6vh rgba(255, 255, 255, .06), 0 0 8vh rgba(255, 31, 61, .5); }
+.fin-win-name { font-family: 'Montserrat', sans-serif; font-size: 8vh; line-height: 1.1; color: #fff; text-align: center; text-wrap: balance;
+  text-shadow: 0 0 2vh rgba(255, 36, 64, .9), 0 0 5vh rgba(255, 36, 64, .5); }
+.confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+/* Entrances: snappy, and only for what just appeared */
+.fin.enter .fin-cup { animation: fin-rise .55s cubic-bezier(.2, 1.3, .4, 1) .1s both; }
+.fin.enter .fin-rank { animation: fin-slam .45s cubic-bezier(.2, 1.4, .4, 1) .35s both; }
+.fin.enter .fin-prize { animation: fin-pop .45s cubic-bezier(.2, 1.5, .4, 1) .55s both; }
+.fin.enter .fin-head, .fin.enter .fin-big { animation: fin-slam .45s cubic-bezier(.2, 1.4, .4, 1) .1s both; }
+.fin.enter .fin-logo { animation: fin-pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+.fin.enter .fin-cell.hidden { animation: fin-pop .35s ease-out both; animation-delay: .15s; }
+.fin-cell.pop, .fin-winner.pop { animation: fin-reveal .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+.fin-winner.pop .fin-win-name { animation: fin-slam .5s cubic-bezier(.2, 1.4, .4, 1) .2s both; }
+@keyframes fin-rise { from { opacity: 0; transform: translateY(12vh) scale(.9); } }
+@keyframes fin-slam { from { opacity: 0; transform: scale(1.8); filter: blur(6px); } }
+@keyframes fin-pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes fin-reveal { 0% { opacity: 0; transform: scale(.3) rotate(-6deg); filter: blur(10px) brightness(3); } 60% { filter: blur(0) brightness(1.6); } }
+/* Finale changes are quick and punchy rather than slow fades */
+.vt-snap::view-transition-old(screen-main) { animation: snap-out .2s ease-in both; }
+.vt-snap::view-transition-new(screen-main) { animation: snap-in .4s cubic-bezier(.2, 1.3, .4, 1) .05s both; }
+@keyframes snap-out { to { opacity: 0; transform: scale(1.12); filter: blur(5px); } }
+@keyframes snap-in { from { opacity: 0; transform: scale(.85); } }
+/* host: who the next click reveals */
+.fin-up { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin: 4px 0 8px; border-radius: 14px;
+  background: color-mix(in srgb, var(--gold) 10%, var(--card2)); border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); }
+.fin-up > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fin-up .k { color: var(--gold); }
+.fin-up-name { font-size: 22px; }
+.fin-up-song { color: var(--muted); }
