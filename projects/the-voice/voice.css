@@ -47,7 +47,7 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .linkbtn { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px 0; white-space: nowrap; }
 .linkbtn:hover { color: var(--text); }
 
-.hero { padding: 48px 0 24px; text-align: center; }
+.hero { padding: 4px 0 24px; text-align: center; }
 .eyebrow { color: #ff5a70; font-weight: 800; font-style: italic; text-transform: uppercase; letter-spacing: .22em; font-size: 13px; margin: 0 0 8px;
   text-shadow: var(--neon); }
 .presents { color: var(--text); font-weight: 600; text-transform: uppercase; letter-spacing: .35em; font-size: 13px; margin: 0 0 14px; opacity: .9; }
@@ -385,9 +385,11 @@ body.screen-mode { overflow: hidden; }
 .slide-vote .votes-in { font-weight: 400; font-style: normal; font-size: 3.4vh; letter-spacing: .2em; color: var(--muted); }
 .slide-vote.quiet { font-weight: 400; font-style: normal; font-size: 3.6vh; letter-spacing: .25em; color: var(--muted); }
 /* check-in box tucked into the top-right corner during a slide */
-.join-box.corner { top: 2.5vh; bottom: auto; right: 2vw; padding: 1vh 1vw; gap: 1vw; }
-.join-box.corner .qr { width: 10vh; height: 10vh; }
-.join-box.corner .code { font-size: 3.6vh; }
+.join-box.corner { top: 2.5vh; bottom: auto; right: 2vw; padding: 1.5vh 1.5vw; gap: 1.5vw; border-radius: 2.4vh; }
+.join-box.corner .qr { width: 15vh; height: 15vh; padding: .9vh; border-radius: 1.5vh; }
+.join-box.corner .code { font-size: 5.4vh; }
+.join-box.corner .k { font-size: 2.1vh; }
+.join-box.corner .rotate-bar { height: .9vh; margin-top: 1.2vh; }
 /* score reveal */
 .reveal-who { display: flex; align-items: center; justify-content: center; gap: 3vh; }
 .reveal-who .slide-name { font-size: 8vh; margin: 0; }
@@ -446,11 +448,11 @@ body.screen-mode { overflow: hidden; }
 
 
 /* ---------- welcome page: the real logos */
-.hero .presents-logo { gap: 10px; margin-bottom: 4px; }
-.hero .presents-logo img { height: 58px; margin: -11px; }
-.hero .presents-logo span { font-size: 13px; }
+.hero .presents-logo { gap: clamp(8px, 2.4vw, 14px); margin-bottom: 0; flex-wrap: wrap; }
+.hero .presents-logo img { height: clamp(58px, 16vw, 88px); margin: calc(clamp(58px, 16vw, 88px) * -.19); }
+.hero .presents-logo span { font-size: clamp(14px, 3.8vw, 20px); }
 .hero-logo { margin: 0 auto; line-height: 0; }
-.hero-logo img { width: min(460px, 88vw); height: auto; margin: -14px auto -10px; }
+.hero-logo img { width: min(460px, 88vw); height: auto; margin: -22px auto -10px; }
 
 /* The footer always sits at the bottom of the window, even when the page is short */
 .wrap { min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
@@ -549,3 +551,9 @@ body.screen-mode { overflow: hidden; }
 .fin-up .k { color: var(--gold); }
 .fin-up-name { font-size: 22px; }
 .fin-up-song { color: var(--muted); }
+/* The bigger check-in box in the corner: keep the singer's details below it, and make room on squarer screens' title page */
+.slide-mode:has(.join-box.corner) .slide > .slide-num { margin-bottom: 9vh; }
+@media (max-aspect-ratio: 3/2) {
+  .preshow-mode:has(.join-box) .screen-center { padding-top: 16vh; }
+  .preshow-mode:has(.join-box) .screen-logo img { height: 58vh; }
+}
