@@ -8,6 +8,7 @@
 //   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
+import { isQuotaError, quotaMessage } from '../quota.js?v=1';
 import { moveItem, limitStatus } from './feud-logic.js?v=1';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
@@ -47,6 +48,7 @@ let finalQs = new Set(JSON.parse(localStorage.getItem('feud-export-final') || '[
 const GROUPS = { student: 'Students', 'not-student': 'Not students', friend: "Brady's friends" };
 
 function notice(html) {
+  if (isQuotaError(html)) html = esc(quotaMessage());
   $('notice').hidden = !html;
   $('notice').innerHTML = html || '';
   revealNotice($('notice'), html);
@@ -852,7 +854,9 @@ function render() {
     import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-firestore.js`), import(`${SDK}/firebase-auth.js`)]);
   fs = firestore;
   const app = initializeApp(firebaseConfig);
-  db = fs.getFirestore(app);
+  // Keep a copy of what's been read on this device, so a reload only fetches what changed (fewer reads on the free plan)
+  try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+  catch { db = fs.getFirestore(app); }
 
   fs.onSnapshot(fs.doc(db, 'feud', 'config'), (s) => { config = s.data() || null; render(); },
     (err) => notice(`Couldn't load the survey: ${esc(err.code)}`));
@@ -885,7 +889,8 @@ function render() {
       stopResponses = fs.onSnapshot(fs.query(fs.collection(db, 'feudResponses'), fs.orderBy('createdAt', 'desc')),
         (s) => {
           allResponses = s.docs.map((d) => ({ ...d.data(), _id: d.id }));
-          if (!responsesLoaded) { responsesLoaded = true; limitSeen = allResponses.length; } // only close on new ones
+          // Only close on new ones; wait for the server's list, not this device's saved copy
+          if (!responsesLoaded && !s.metadata.fromCache) { responsesLoaded = true; limitSeen = allResponses.length; }
           render();
         },
         (err) => notice(`Couldn't load responses: ${esc(err.code)}. Have the new Firestore rules been published?`));

@@ -27,6 +27,7 @@
 // Final score = weighted average of each judge's score and the audience's average (which counts as one judge).
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
+import { isQuotaError, quotaMessage } from '../quota.js?v=1';
 import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText } from './form-logic.js?v=1';
 
 // The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
@@ -64,6 +65,7 @@ localStorage.removeItem('voice-vote-seconds');
 
 // ---------------------------------------------------------------- helpers
 function notice(html, kind = '') {
+  if (isQuotaError(html)) html = esc(quotaMessage());
   $('notice').hidden = !html;
   $('notice').className = 'notice ' + kind;
   $('notice').innerHTML = html || '';
@@ -2748,10 +2750,10 @@ function scheduleRender() {
 // ---------------------------------------------------------------- rotating venue code (host)
 const rotating = () => isOwner() && !!config.joinOpen && secret?.rotate !== false && !!secret?.code;
 const rotateLeftMs = () => Math.max(0, (secret?.codeSetAt?.toMillis?.() ?? 0) + ROTATE_MS - Date.now());
-let rotatingNow = false;
+let rotatingNow = false, rotateRetryAt = 0;
 // Both the host page and the big screen may be open; a transaction makes sure only one of them changes the code.
 async function rotateCode(force = false) {
-  if (rotatingNow) return;
+  if (rotatingNow || (!force && Date.now() < rotateRetryAt)) return;
   rotatingNow = true;
   try {
     await fs.runTransaction(db, async (tx) => {
@@ -2765,7 +2767,7 @@ async function rotateCode(force = false) {
         prevCode: cur.code || '', prevUntil: fs.Timestamp.fromMillis(now + GRACE_MS),
       }, { merge: true });
     });
-  } catch (err) { fail("Couldn't change the code")(err); }
+  } catch (err) { rotateRetryAt = Date.now() + 30000; fail("Couldn't change the code")(err); } // wait before trying again
   rotatingNow = false;
 }
 
