@@ -64,14 +64,20 @@ async function subscriptions(env) {
   return subs;
 }
 
+const vapidFor = (env) => ({ subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY });
+
 async function pushAll(env, message) {
-  const vapid = { subject: env.VAPID_SUBJECT, publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
+  const vapid = vapidFor(env);
   const results = [];
   for (const { key, sub } of await subscriptions(env)) {
     // No Topic header: Apple's push service rejects it (BadWebPushTopic).
-    const res = await sendPush(sub, message, vapid);
-    if (res.status === 404 || res.status === 410) await env.SUBS.delete(key); // device unsubscribed
-    results.push(res.status);
+    try {
+      const res = await sendPush(sub, message, vapid);
+      if (res.status === 404 || res.status === 410) await env.SUBS.delete(key); // device unsubscribed
+      results.push(res.status);
+    } catch {
+      results.push(0);
+    }
   }
   return results;
 }
@@ -122,12 +128,13 @@ async function tick(env, when) {
 function cors(env, req) {
   const origin = req.headers.get('Origin') || '';
   const allowed = env.ALLOWED_ORIGINS.split(',').map((s) => s.trim());
-  return {
-    'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0],
+  const h = {
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
     Vary: 'Origin',
   };
+  if (allowed.includes(origin)) h['Access-Control-Allow-Origin'] = origin;
+  return h;
 }
 
 const json = (body, status, headers) =>
@@ -154,18 +161,22 @@ export default {
         const sub = body.subscription;
         if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) return json({ error: 'bad subscription' }, 400, h);
         await env.SUBS.put(`sub:${await sha(sub.endpoint)}`, JSON.stringify(sub));
-        const status = await pushAll(env, {
-          title: 'Notifications are on ✅', body: "You'll get a notification when each block starts.",
-          tag: 'welcome', url: env.SITE_URL,
-        });
-        return json({ ok: status.every((c) => c < 300), status }, 200, h);
+        let code = 0;
+        try {
+          const res = await sendPush(sub, {
+            title: 'Notifications are on ✅', body: "You'll get a notification when each block starts.",
+            tag: 'welcome', url: env.SITE_URL,
+          }, vapidFor(env));
+          code = res.status;
+        } catch {}
+        return json({ ok: code >= 200 && code < 300, status: [code] }, 200, h);
       }
       if (pathname === '/unsubscribe') {
         if (body.endpoint) await env.SUBS.delete(`sub:${await sha(body.endpoint)}`);
         return json({ ok: true }, 200, h);
       }
       const status = await pushAll(env, { title: 'Test notification', body: 'Notifications are working.', tag: 'test', url: env.SITE_URL });
-      return json({ ok: status.every((c) => c < 300), status }, 200, h);
+      return json({ ok: status.length > 0 && status.every((c) => c >= 200 && c < 300), status }, 200, h);
     }
     return json({ error: 'not found' }, 404, h);
   },
