@@ -3,7 +3,8 @@
 // Firestore (rules in /misc/firestore.rules enforce all of this):
 //   voice/config          { performers: [{id, name, song, artist, hometown}], instagram, judges: [{name, email, weight}], judgeEmails: [email],
 //                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
-//   voice/live            { current: pid|null, phase: preshow|performing|voting|closed, opened: [pid], endsAt }
+//   voice/live            { current: pid|null, phase: preshow|performing|voting|closed|intermission, opened: [pid], endsAt,
+//                           resumeAt (when an intermission should end), soundAt (bumped to play the intermission sound) }
 //                                                                                          public read, host write
 //   voice/results         { revealed: {pid: {final, audienceAvg, audienceVotes, judges: [{name, score}]}} }
 //                         Scores the host has revealed. Written by the host's page.        public read, host write
@@ -145,7 +146,20 @@ const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, 
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
 
-const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed' };
+const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission' };
+const BREAK_MINS = [5, 10, 15, 20];
+let breakMins = Number(localStorage.getItem('voice-break-mins') || 5);
+// Intermission: "We'll resume the show in about 5 minutes!", counting down by itself
+const resumeLeftMs = () => (live.phase === 'intermission' && live.resumeAt ? Math.max(0, live.resumeAt.toMillis() - Date.now()) : null);
+function resumeText() {
+  const ms = resumeLeftMs();
+  if (ms == null) return 'in a few minutes';
+  if (ms <= 0) return 'any moment now';
+  const m = Math.ceil(ms / 60000);
+  return m <= 1 ? 'in about a minute' : `in about ${m} minutes`;
+}
+const resumeClock = () => { const ms = resumeLeftMs() ?? 0; const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const onBreak = () => !live.current && live.phase === 'intermission';
 
 // ---------------------------------------------------------------- scoring (host)
 function scoreFor(pid) {
@@ -191,7 +205,7 @@ const setConfig = (data) => fs.setDoc(fs.doc(db, 'voice', 'config'), data, { mer
 
 function startPerformer(pid) {
   const opened = [...new Set([...(live.opened || []), pid])];
-  return setLive({ current: pid, phase: 'performing', opened, endsAt: null });
+  return setLive({ current: pid, phase: 'performing', opened, endsAt: null, resumeAt: null });
 }
 function openVoting() {
   return setLive({ phase: 'voting', endsAt: voteSeconds ? fs.Timestamp.fromMillis(Date.now() + voteSeconds * 1000) : null });
@@ -219,7 +233,11 @@ function renderLive() {
   const isRevealed = cur && results.revealed && cur.id in results.revealed;
 
   let controls = '';
-  if (!cur) {
+  if (onBreak()) {
+    controls = `<span class="countdown big-count" data-resume-clock></span><span class="muted">left on the break</span>
+      <button class="btn" data-act="more-break">+1 minute</button>
+      <button class="btn" data-act="sound" title="Plays on the big screen">🔊 Play sound again</button>`;
+  } else if (!cur) {
     controls = performers().length
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
       : `<p class="muted">Add your performers in <b>Setup</b> first.</p>`;
@@ -234,16 +252,18 @@ function renderLive() {
       <button class="btn" data-act="open">Reopen voting</button>`;
   }
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
-  const toPreshow = cur ? `<button class="btn ghost" data-act="preshow" title="Clears the stage, e.g. for intermission">Clear stage</button>` : '';
+  const toPreshow = cur || onBreak() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : 'Clear stage'}</button>` : '';
+  const breakBtn = onBreak() || phase === 'voting' || !performers().length ? '' : `<span class="break-group"><button class="btn" data-act="intermission">Intermission ☕</button>
+      <select id="breakMins" aria-label="Intermission length">${BREAK_MINS.map((m) => `<option value="${m}"${m === breakMins ? ' selected' : ''}>${m} min</option>`).join('')}</select></span>`;
 
   setHtml($('liveNow'), `<article class="card now">
       <div class="now-head">
-        <span class="phase phase-${phase}">${cur ? PHASE_LABEL[phase] : 'Stage empty'}</span>
+        <span class="phase phase-${phase}">${cur || onBreak() ? PHASE_LABEL[phase] : 'Stage empty'}</span>
       </div>
-      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : '—'}</h2></div>
+      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
-      <div class="actions sub-actions">${nextBtn}${toPreshow}</div>
+      <div class="actions sub-actions">${nextBtn}${breakBtn}${toPreshow}</div>
     </article>`);
 
   // Live numbers for whoever's on stage
@@ -294,9 +314,24 @@ $('tab-live').addEventListener('click', (e) => {
   } else if (act === 'open') openVoting();
   else if (act === 'close') closeVoting();
   else if (act === 'reveal') reveal(b.dataset.pid, !(results.revealed && b.dataset.pid in results.revealed));
-  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null });
+  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null });
+  else if (act === 'intermission') {
+    if (live.phase === 'voting' && !confirm('Voting is still open for the current singer. Close it and start the intermission?')) return;
+    setLive({ current: null, phase: 'intermission', endsAt: null, resumeAt: fs.Timestamp.fromMillis(Date.now() + breakMins * 60000),
+      soundAt: fs.Timestamp.now() });
+  } else if (act === 'sound') {
+    setLive({ soundAt: fs.Timestamp.now() });
+  } else if (act === 'more-break') {
+    const base = Math.max(Date.now(), live.resumeAt?.toMillis?.() ?? Date.now());
+    setLive({ resumeAt: fs.Timestamp.fromMillis(base + 60000) });
+  }
 });
 $('tab-live').addEventListener('change', (e) => {
+  if (e.target.id === 'breakMins') {
+    breakMins = Number(e.target.value);
+    localStorage.setItem('voice-break-mins', breakMins);
+    return;
+  }
   if (e.target.id !== 'voteSeconds') return;
   voteSeconds = Number(e.target.value);
   localStorage.setItem('voice-vote-seconds', voteSeconds);
@@ -772,7 +807,13 @@ function renderAudienceStage() {
   const mine = cur ? (pendingVote?.pid === cur.id ? pendingVote.score : myVotes[cur.id]) : null;
   const rev = cur && results.revealed?.[cur.id];
   let html;
-  if (!cur) {
+  const upNext = nextPerformer();
+  if (onBreak()) {
+    html = `<p class="eyebrow">Intermission ☕</p>
+      <h2>Intermission time</h2>
+      <p class="muted">We'll resume the show <b data-resume>${resumeText()}</b>. Keep this page open.</p>
+      ${upNext ? `<p class="up-next">Up next: ${avatar(upNext.id, upNext.name, 'sm')} <b>${esc(upNext.name)}</b></p>` : ''}`;
+  } else if (!cur) {
     html = `<p class="eyebrow">You're checked in${myJoin?.name ? `, ${esc(myJoin.name.split(' ')[0])}` : ''} 🎤</p>
       <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
       <p class="muted">Keep this page open. Voting shows up here as soon as each song ends.</p>`;
@@ -915,14 +956,21 @@ function renderScreen() {
   const code = secret?.code || '';
   const rev = cur && results.revealed?.[cur.id];
   // The check-in box steps aside while a score is up, and tucks into the top corner during a singer's slide
-  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box ${phase === 'preshow' ? 'big' : 'corner'}">
+  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box ${!cur ? 'big' : 'corner'}">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Vote at</span><div class="url">${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</div>
       <span class="k">Code</span><div class="code">${esc(code)}</div>
       ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
     </aside>` : '';
   let main;
-  if (!cur) {
+  if (onBreak()) {
+    const upNext = nextPerformer();
+    main = `<div class="screen-center intermission">
+      <h1 class="break-title">Intermission <span>Time</span></h1>
+      <p class="break-sub">We'll resume the show <span data-resume>${resumeText()}</span>!</p>
+      ${upNext ? `<div class="break-next"><span class="k">Up next</span>${avatar(upNext.id, upNext.name, 'next-pic')}<b>${esc(upNext.name)}</b></div>` : ''}
+    </div>`;
+  } else if (!cur) {
     main = `<div class="screen-center"><p class="presents">SUO Karaoke Club presents</p><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
@@ -935,11 +983,35 @@ function renderScreen() {
     main = singerSlide(cur, phase);
   }
   const slide = cur && !(phase === 'closed' && rev);
-  setHtml(el, `<div class="screen-inner${slide ? ' slide-mode' : ''}">${slide ? '' : '<header class="screen-top"><span class="brandmark caps">The Voice <b>UBCO</b> 2027</span></header>'}
+  const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
+  setHtml(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}">${slide ? '' : '<header class="screen-top"><span class="brandmark caps">The Voice <b>UBCO</b> 2027</span></header>'}
     <main>${main}</main>${join}</div>`);
   tick();
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
+
+// ---------------------------------------------------------------- intermission sound (big screen only)
+// Browsers only allow sound after someone clicks the page, so the screen asks for one click until it has had it.
+const sound = new Audio('sounds/intermission-time.mp3');
+sound.preload = 'auto';
+let soundReady = false, lastSoundAt = undefined;
+function unlockSound() {
+  if (soundReady) return;
+  sound.muted = true;
+  sound.play().then(() => { sound.pause(); sound.currentTime = 0; sound.muted = false; soundReady = true; $('screen')._html = null; render(); })
+    .catch(() => { sound.muted = false; });
+}
+if (SCREEN) for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlockSound);
+function maybePlaySound() {
+  if (!SCREEN || !isOwner()) return;
+  const at = live.soundAt?.toMillis?.() ?? null;
+  const first = lastSoundAt === undefined;
+  if (at === lastSoundAt) return;
+  lastSoundAt = at;
+  if (first || at == null || Date.now() - at > 15000) return; // don't replay an old one when the screen opens
+  sound.currentTime = 0;
+  sound.play().catch(() => {});
+}
 
 // ---------------------------------------------------------------- render + timer
 function render() {
@@ -999,6 +1071,11 @@ async function rotateCode(force = false) {
 
 let closing = false;
 function tick() {
+  if (live.phase === 'intermission') {
+    const t = resumeText(), c = resumeClock();
+    for (const el of document.querySelectorAll('[data-resume]')) if (el.textContent !== t) el.textContent = t;
+    for (const el of document.querySelectorAll('[data-resume-clock]')) el.textContent = c;
+  }
   if (rotating()) {
     const left = rotateLeftMs();
     for (const el of document.querySelectorAll('[data-rotate]')) el.textContent = `${Math.ceil(left / 1000)}s`;
@@ -1082,7 +1159,7 @@ function listenForRole() {
   }
 
   fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); scheduleRender(); }, fail("Couldn't load the show"));
-  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; scheduleRender(); }, fail("Couldn't load the stage"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); scheduleRender(); }, fail("Couldn't load the stage"));
   fs.onSnapshot(fs.doc(db, 'voice', 'results'), (s) => { results = s.data() || {}; scheduleRender(); }, () => {});
 
   auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));

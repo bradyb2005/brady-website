@@ -385,3 +385,22 @@ body.screen-mode { overflow: hidden; }
 .chip .avatar.chip-pic.initials { font-size: 15px; }
 .screen .chip .avatar.chip-pic.initials { font-size: 3.4vh; }
 .aud-pic svg { width: 58%; height: 58%; fill: #ff8a9a; }
+
+/* ---------- intermission */
+.break-group { display: inline-flex; gap: 6px; align-items: center; }
+.phase-intermission { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
+.up-next { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); margin-top: 14px; }
+.up-next b { color: var(--text); }
+.screen-center.intermission { padding-top: 6vh; }
+.break-title { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; font-style: italic;
+  font-size: 17vh; line-height: 1; letter-spacing: .01em; margin: 0 0 3vh; transform: skewX(-6deg); }
+.break-title span { display: inline; }
+.break-sub { font-family: 'Montserrat', sans-serif; font-size: 4.6vh; color: #fff; margin: 0 0 4vh; text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
+.break-next { display: inline-flex; align-items: center; gap: 2vh; font-family: 'Montserrat', sans-serif; font-size: 4vh; color: #fff; }
+.break-next .k { font-size: 2.2vh; letter-spacing: .3em; }
+.break-next b { font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .08em; color: #ff2440;
+  text-shadow: 0 0 2vh rgba(255, 36, 64, .8); }
+.avatar.next-pic { width: 10vh; height: 10vh; font-size: 3.4vh; }
+.sound-note { position: absolute; left: 2vw; bottom: 2.5vh; z-index: 5; font: inherit; font-size: 14px; color: var(--muted);
+  background: rgba(0, 0, 0, .5); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.stage .up-next .avatar { display: inline-grid; margin: 0; }
