@@ -7,6 +7,13 @@
   --neon: 0 0 6px rgba(255, 31, 61, .9), 0 0 22px rgba(255, 31, 61, .55);
   color-scheme: dark;
 }
+/* Fonts from last year's slides, stored with the site (SIL Open Font License, see fonts/) */
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/oswald-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Oswald'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/oswald-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/montserrat-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Montserrat'; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/montserrat-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Montserrat'; font-style: italic; font-weight: 900; font-display: swap; src: url(fonts/montserrat-latin-900-italic.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Montserrat'; font-style: italic; font-weight: 900; font-display: swap; src: url(fonts/montserrat-latin-ext-900-italic.woff2) format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 * { box-sizing: border-box; }
 body {
   margin: 0; background: var(--bg); color: var(--text); min-height: 100vh;
@@ -308,3 +315,73 @@ body.screen-mode { overflow: hidden; }
 .photo-btn:has(img) { border: 2px solid rgba(255, 90, 112, .6); }
 .photo-del { position: absolute; top: -4px; right: -4px; width: 20px; height: 20px; border-radius: 50%; border: 0; background: var(--red);
   color: #fff; font-size: 11px; line-height: 20px; padding: 0; cursor: pointer; }
+
+/* ---------- big screen: singer slide (based on last year's slideshow) */
+.screen-mode .spot {
+  background:
+    linear-gradient(58deg, transparent calc(50% - 2px), rgba(255, 80, 105, .8) 50%, transparent calc(50% + 2px)),
+    linear-gradient(-58deg, transparent calc(50% - 2px), rgba(255, 80, 105, .7) 50%, transparent calc(50% + 2px)),
+    linear-gradient(58deg, transparent 8%, rgba(255, 31, 61, .35) 9%, transparent 14%),
+    linear-gradient(-58deg, transparent 86%, rgba(255, 31, 61, .35) 91%, transparent 92%),
+    radial-gradient(circle, rgba(255, 40, 70, .55) 1.2px, transparent 1.8px) 0 0 / 9px 9px,
+    radial-gradient(ellipse 70% 60% at 50% 45%, rgba(120, 0, 25, .45), transparent 75%);
+  -webkit-mask-image: none; mask-image: none;
+}
+.screen-mode .spot::after { content: ""; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 55% at 50% 52%, rgba(7, 5, 10, .92), rgba(7, 5, 10, .55) 70%, rgba(7, 5, 10, .25)); }
+.slide-mode { padding: 0; }
+.slide-mode main { place-items: stretch; }
+.slide { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 6vh 6vw 4vh; }
+.slide-num { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; font-style: normal; text-transform: uppercase;
+  font-size: 11vh; line-height: 1; letter-spacing: .2em; margin: 0 0 0 .2em; color: #fff; background: none; -webkit-text-fill-color: #fff;
+  text-shadow: 0 0 2.5vh rgba(255, 255, 255, .25); }
+.slide-num.small { font-size: 5vh; margin-bottom: 2vh; }
+.slide-body { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4.5vw; min-height: 0; }
+.slide-photo { width: 52vh; height: 52vh; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+  background: linear-gradient(135deg, #3a0a14, #140b10); box-shadow: 0 0 0 .6vh rgba(255, 255, 255, .06), 0 0 8vh rgba(255, 31, 61, .45); }
+.slide-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slide-photo span { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: 16vh; color: rgba(255, 255, 255, .25); }
+.slide-info { min-width: 0; }
+.slide-name { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .1em;
+  line-height: 1.1; color: #ff2440; white-space: nowrap; margin-bottom: 2.5vh;
+  text-shadow: 0 0 .4vh #ff8a9a, 0 0 2vh rgba(255, 36, 64, .9), 0 0 5vh rgba(255, 36, 64, .55); }
+.slide-info ul { list-style: none; margin: 0; padding: 0; }
+.slide-info li { display: flex; align-items: center; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-weight: 400; font-size: 7vh;
+  line-height: 1.25; color: #fff; white-space: nowrap; text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
+.slide-info li svg { width: 7vh; height: 7vh; flex-shrink: 0; fill: #fff; filter: drop-shadow(0 0 1vh rgba(255, 255, 255, .35)); }
+.slide-foot { min-height: 8vh; display: flex; align-items: center; justify-content: center; }
+.slide-follow { display: flex; align-items: center; gap: 1.6vh; font-family: 'Montserrat', sans-serif; font-size: 3.6vh; text-transform: uppercase;
+  letter-spacing: .25em; color: #fff; }
+.slide-follow b { font-weight: 900; font-style: italic; letter-spacing: .04em; text-transform: none; font-size: 4.4vh; }
+.slide-follow .logo { height: 7vh; width: auto; display: block; }
+.slide-follow .ig { display: inline-flex; align-items: center; gap: 1vh; text-transform: none; letter-spacing: .02em; font-size: 4vh; }
+.slide-follow .ig svg { width: 4.4vh; height: 4.4vh; fill: #fff; color: #fff; }
+.slide-vote { display: flex; align-items: center; gap: 3vh; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic;
+  text-transform: uppercase; letter-spacing: .14em; font-size: 4.6vh; color: #fff; }
+.slide-vote .pulse { color: #ff2440; text-shadow: 0 0 2vh rgba(255, 36, 64, .9); }
+.slide-vote .countdown { color: var(--gold); font-size: 6vh; }
+.slide-vote .votes-in { font-weight: 400; font-style: normal; font-size: 3.4vh; letter-spacing: .2em; color: var(--muted); }
+.slide-vote.quiet { font-weight: 400; font-style: normal; font-size: 3.6vh; letter-spacing: .25em; color: var(--muted); }
+/* check-in box tucked into the top-right corner during a slide */
+.join-box.corner { top: 2.5vh; bottom: auto; right: 2vw; padding: 1vh 1vw; gap: 1vw; }
+.join-box.corner .qr { width: 10vh; height: 10vh; }
+.join-box.corner .url { display: none; }
+.join-box.corner .code { font-size: 3.6vh; }
+.join-box.corner .k:first-of-type { display: none; }
+/* score reveal */
+.reveal-who { display: flex; align-items: center; justify-content: center; gap: 3vh; }
+.reveal-who .slide-name { font-size: 8vh; margin: 0; }
+.avatar.reveal-pic { width: 16vh; height: 16vh; font-size: 5vh; }
+.hometown { color: var(--muted); margin: 0 0 12px; font-size: 14px; }
+.screen-row { display: flex; align-items: center; gap: 12px; }
+.w.grow { flex: 1; }
+.w.grow input { width: auto; flex: 1; }
+.photo-btn.logo { border-radius: 12px; width: 72px; }
+.photo-btn.logo img { object-fit: contain; }
+
+/* leave room for the check-in box in the corner (also on squarer projectors and for #10 and up) */
+.slide-mode:has(.join-box.corner) .slide-num { font-size: min(9.5vh, 4.4vw); margin-right: 12vh; }
+.slide-mode:has(.join-box.corner) .slide { padding-top: 5vh; }
+.chip .avatar.chip-pic.initials { font-size: 15px; }
+.screen .chip .avatar.chip-pic.initials { font-size: 3.4vh; }
+.aud-pic svg { width: 58%; height: 58%; fill: #ff8a9a; }

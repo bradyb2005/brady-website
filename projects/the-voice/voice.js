@@ -1,7 +1,7 @@
 // The Voice UBCO 2027: live audience + judge voting.
 //
 // Firestore (rules in /misc/firestore.rules enforce all of this):
-//   voice/config          { performers: [{id, name, song}], judges: [{name, email, weight}], judgeEmails: [email],
+//   voice/config          { performers: [{id, name, song, artist, hometown}], instagram, judges: [{name, email, weight}], judgeEmails: [email],
 //                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
 //   voice/live            { current: pid|null, phase: preshow|performing|voting|closed, opened: [pid], endsAt }
 //                                                                                          public read, host write
@@ -109,6 +109,37 @@ async function shrinkImage(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// ---- flags: "Penticton, BC" -> 🇨🇦, "Punjab, India" -> 🇮🇳 (from the last part of the hometown)
+const PROVINCES = ['bc', 'ab', 'sk', 'mb', 'on', 'qc', 'nb', 'ns', 'pe', 'pei', 'nl', 'yt', 'nt', 'nu', 'british columbia', 'alberta',
+  'saskatchewan', 'manitoba', 'ontario', 'quebec', 'québec', 'new brunswick', 'nova scotia', 'prince edward island',
+  'newfoundland', 'newfoundland and labrador', 'yukon', 'northwest territories', 'nunavut'];
+let regionCodes = null;
+function regionCode(place) {
+  if (!regionCodes) {
+    regionCodes = { usa: 'US', us: 'US', america: 'US', uk: 'GB', england: 'GB', scotland: 'GB', wales: 'GB', korea: 'KR', 'south korea': 'KR' };
+    try {
+      const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+      for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+        const code = String.fromCharCode(a, b);
+        try { const n = dn.of(code); if (n && n !== code) regionCodes[n.toLowerCase()] ??= code; } catch { /* not a region */ }
+      }
+    } catch { /* old browser: no auto flags */ }
+    for (const p of PROVINCES) regionCodes[p] = 'CA';
+  }
+  const last = String(place || '').split(',').pop().trim().toLowerCase().replace(/\.$/, '');
+  return regionCodes[last] || '';
+}
+const hasFlag = (t) => /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(t);
+function flagFor(place) {
+  if (!place || hasFlag(place)) return '';
+  const code = regionCode(place);
+  return code ? String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
+}
+const placeWithFlag = (p) => (p ? `${p}${flagFor(p) ? ` ${flagFor(p)}` : ''}` : '');
+const perfNumber = (id) => performers().findIndex((p) => p.id === id) + 1;
+// "“Song” · Artist" for small spots (phones, judge cards)
+const songLine = (p) => [p.song ? `“${esc(p.song)}”` : '', p.artist ? esc(p.artist) : ''].filter(Boolean).join(' · ');
+
 const joinUrl = (code) => `${location.origin}${location.pathname}?code=${encodeURIComponent(code || '')}`;
 const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, Math.ceil((live.endsAt.toMillis() - Date.now()) / 1000)) : null);
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -210,7 +241,7 @@ function renderLive() {
         <span class="phase phase-${phase}">${cur ? PHASE_LABEL[phase] : 'Stage empty'}</span>
       </div>
       <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : '—'}</h2></div>
-      ${cur?.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
+      ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
       <div class="actions sub-actions">${nextBtn}${toPreshow}</div>
     </article>`);
@@ -384,6 +415,7 @@ function draftFromConfig() {
     performers: performers().map((p) => ({ ...p })),
     judges: judges().length ? judges().map((j) => ({ id: j.id || newId(), ...j })) : [1, 2, 3, 4].map((n) => ({ id: newId(), name: `Judge ${n}`, email: '', weight: 1 })),
     audienceWeight: config.audienceWeight ?? 1,
+    instagram: config.instagram ?? 'karaokeclub_suo',
   };
 }
 function renderSetup() {
@@ -397,7 +429,9 @@ function renderSetup() {
       <ol class="edit-list">${draft.performers.map((p, i) => `<li>
         <span class="photo-slot"><button class="photo-btn" data-photo="${p.id}" title="${photo(p.id) ? 'Change photo' : 'Add a photo'}">${photo(p.id) ? `<img src="${photo(p.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(p.id) ? `<button class="photo-del" data-photo-del="${p.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="performers" data-i="${i}" data-f="name" value="${esc(p.name)}" placeholder="Singer's name" maxlength="60">
-        <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song (optional)" maxlength="80">
+        <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song" maxlength="80">
+        <input data-k="performers" data-i="${i}" data-f="artist" value="${esc(p.artist || '')}" placeholder="Original artist" maxlength="60">
+        <input data-k="performers" data-i="${i}" data-f="hometown" value="${esc(p.hometown || '')}" placeholder="Hometown, e.g. Penticton, BC" maxlength="60">
         <span class="row-btns">
           <button class="btn sm ghost" data-move="${i}" data-d="-1" title="Move up"${i ? '' : ' disabled'}>↑</button>
           <button class="btn sm ghost" data-move="${i}" data-d="1" title="Move down"${i < draft.performers.length - 1 ? '' : ' disabled'}>↓</button>
@@ -423,6 +457,14 @@ function renderSetup() {
       </ol>
       <button class="btn" data-add="judges">+ Add judge</button>
     </article>
+    <article class="card">
+      <h3>Big screen</h3>
+      <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The logo is optional; without it the club's name is written out.</p>
+      <div class="edit-list"><li class="screen-row">
+        <span class="photo-slot"><button class="photo-btn logo" data-photo="logo" title="${photo('logo') ? 'Change logo' : 'Add the club logo'}">${photo('logo') ? `<img src="${photo('logo')}" alt="">` : '<span>+ Logo</span>'}</button>${photo('logo') ? '<button class="photo-del" data-photo-del="logo" title="Remove logo" aria-label="Remove logo">✕</button>' : ''}</span>
+        <label class="w grow">Instagram @<input data-k="instagram" value="${esc(draft.instagram)}" placeholder="karaokeclub_suo" maxlength="40"></label>
+      </li></div>
+    </article>
     <div class="actions sticky-save">
       <button class="btn primary" id="saveSetup">Save setup</button>
       ${draftDirty ? '<button class="btn ghost" id="discardSetup">Discard changes</button>' : ''}
@@ -440,6 +482,7 @@ $('tab-setup').addEventListener('input', (e) => {
   const t = e.target;
   if (!t.dataset.k) return;
   if (t.dataset.k === 'audienceWeight') draft.audienceWeight = t.value;
+  else if (t.dataset.k === 'instagram') draft.instagram = t.value;
   else draft[t.dataset.k][t.dataset.i][t.dataset.f] = t.value;
   draftDirty = true;
   setupStatus = '';
@@ -459,7 +502,7 @@ $('tab-setup').addEventListener('click', async (e) => {
     if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', t.dataset.photoDel)).catch(fail("Couldn't remove the photo"));
     return;
   }
-  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '' }); draftDirty = true; renderSetup(); $('tab-setup').querySelector('.edit-list li:last-child input')?.focus(); }
+  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '', artist: '', hometown: '' }); draftDirty = true; renderSetup(); $('tab-setup').querySelector('.edit-list li:last-child input')?.focus(); }
   else if (t.dataset.add === 'judges') { draft.judges.push({ id: newId(), name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
   else if (t.dataset.del) {
     const item = draft[t.dataset.del][t.dataset.i];
@@ -498,7 +541,9 @@ photoInput.addEventListener('change', async () => {
 });
 
 async function saveSetup() {
-  const ps = draft.performers.map((p) => ({ id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim() })).filter((p) => p.name);
+  const ps = draft.performers.map((p) => ({
+    id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(),
+  })).filter((p) => p.name);
   const js = draft.judges.map((j) => ({ id: j.id || newId(), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
     .filter((j) => j.name || j.email);
   const bad = js.find((j) => !j.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email));
@@ -510,7 +555,7 @@ async function saveSetup() {
   setupStatus = 'Saving…'; renderSetup();
   try {
     await fs.setDoc(fs.doc(db, 'voice', 'config'), {
-      performers: ps, judges: js, judgeEmails: emails, audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
+      performers: ps, judges: js, judgeEmails: emails, instagram: String(draft.instagram || '').trim().replace(/^@/, ''), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
     }, { merge: true });
     if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
     draftDirty = false; setupStatus = '✓ Saved';
@@ -581,7 +626,7 @@ function renderJudge() {
     list.innerHTML = `${locked ? '<p class="notice">The host has locked scoring. Your scores are final.</p>' : ''}
       ${order.length ? '' : '<article class="card center"><h3>Nobody has performed yet.</h3><p class="muted">Each singer appears here as they take the stage.</p></article>'}
       ${order.map((p) => `<article class="card jcard${p.id === live.current ? ' live' : ''}${locked ? ' locked' : ''}" data-pid="${p.id}">
-        <div class="jhead">${avatar(p.id, p.name, 'md')}<div class="jname"><h3>${esc(p.name)}</h3>${p.song ? `<p class="muted">“${esc(p.song)}”</p>` : ''}</div>
+        <div class="jhead">${avatar(p.id, p.name, 'md')}<div class="jname"><h3>${esc(p.name)}</h3>${songLine(p) ? `<p class="muted">${songLine(p)}</p>` : ''}</div>
           ${p.id === live.current ? '<span class="phase phase-performing">On stage</span>' : ''}</div>
         <div class="picker-row">
           <div class="picker-wrap">
@@ -733,13 +778,15 @@ function renderAudienceStage() {
       <p class="muted">Keep this page open. Voting shows up here as soon as each song ends.</p>`;
   } else if (phase === 'performing') {
     html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
-      ${cur.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
+      ${songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
+      ${cur.hometown ? `<p class="hometown">📍 ${esc(placeWithFlag(cur.hometown))}</p>` : ''}
       <p class="muted">Enjoy the song! Voting opens when it ends.</p>`;
   } else if (phase === 'voting') {
     const timeUp = secondsLeft() === 0;
     html = `${avatar(cur.id, cur.name, 'lg')}<p class="eyebrow">Vote now${live.endsAt ? ` · <span data-countdown></span>` : ''}</p>
       <h2 class="stage-name">${esc(cur.name)}</h2>
-      ${cur.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
+      ${songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
+      ${cur.hometown ? `<p class="hometown">📍 ${esc(placeWithFlag(cur.hometown))}</p>` : ''}
       <div class="vote-grid" role="group" aria-label="Your score from 1 to 10">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="vote${mine === n ? ' on' : ''}" data-vote="${n}"${timeUp ? ' disabled' : ''}>${n}</button>`).join('')}
       </div>
@@ -757,8 +804,8 @@ function renderAudienceStage() {
 function resultCard(r) {
   return `<div class="reveal-card">
     <div class="final"><span class="k">Final score</span><span class="v">${fmt(r.final)}</span></div>
-    <div class="chips">${(r.judges || []).map((j) => `<span class="chip">${j.id && photo(j.id) ? avatar(j.id, j.name, 'chip-pic') : ''}<em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
-      <span class="chip aud"><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
+    <div class="chips">${(r.judges || []).map((j) => `<span class="chip">${avatar(j.id, j.name, 'chip-pic')}<em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
+      <span class="chip aud"><span class="avatar chip-pic initials aud-pic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.4"/><circle cx="16.5" cy="8.5" r="2.9"/><path d="M1.5 20c0-4 3-6.3 6.5-6.3s6.5 2.3 6.5 6.3z"/><path d="M15.6 20c0-2.6-.8-4.6-2.3-5.8.9-.5 2-.8 3.2-.8 3 0 5.5 2 5.5 5.6v1z"/></svg></span><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
   </div>`;
 }
 $('stage').addEventListener('click', async (e) => {
@@ -814,6 +861,47 @@ function qrSvg(text) {
   q.make();
   return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 }
+const ICON = {
+  note: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v11.6A3.5 3.5 0 1 0 11 18V8h8V3z"/></svg>',
+  person: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.5"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.6 7.5 13.5 7.5 13.5S19.5 14.6 19.5 9A7.5 7.5 0 0 0 12 1.5zm0 10.3a2.8 2.8 0 1 1 0-5.6 2.8 2.8 0 0 1 0 5.6z"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="17.6" cy="6.4" r="1.4"/></svg>',
+};
+// Last year's singer slide: "PERFORMANCE #8:", a big round photo, the name, then song / original artist / hometown.
+function singerSlide(cur, phase) {
+  const s = scoreFor(cur.id);
+  const lines = [
+    cur.song && ['note', cur.song],
+    cur.artist && ['person', cur.artist],
+    cur.hometown && ['pin', placeWithFlag(cur.hometown)],
+  ].filter(Boolean);
+  const nameSize = Math.min(9, 125 / Math.max(8, cur.name.length)); // long names shrink to fit
+  const pic = photo(cur.id);
+  let foot;
+  if (phase === 'voting') {
+    foot = `<div class="slide-vote"><span class="pulse">Vote now on your phone</span>
+      ${live.endsAt ? '<span class="countdown" data-countdown></span>' : ''}
+      <span class="votes-in">${s.audienceVotes} vote${s.audienceVotes === 1 ? '' : 's'} in</span></div>`;
+  } else if (phase === 'closed') {
+    foot = '<div class="slide-vote quiet">Voting closed · scores coming up</div>';
+  } else {
+    const handle = config.instagram ?? 'karaokeclub_suo';
+    foot = `<div class="slide-follow">Follow ${photo('logo') ? `<img class="logo" src="${photo('logo')}" alt="SUO Karaoke Club">` : '<b>SUO Karaoke Club</b>'}
+      ${handle ? `: <span class="ig">${ICON.camera}${esc(handle)}</span>` : ''}</div>`;
+  }
+  return `<div class="slide">
+    <h2 class="slide-num">Performance #${perfNumber(cur.id)}:</h2>
+    <div class="slide-body">
+      <div class="slide-photo">${pic ? `<img src="${pic}" alt="">` : `<span>${esc(cur.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</span>`}</div>
+      <div class="slide-info">
+        <div class="slide-name" style="font-size:${nameSize.toFixed(2)}vh">${esc(cur.name)}</div>
+        <ul>${lines.map(([icon, text]) => `<li>${ICON[icon]}<span>- ${esc(text)}</span></li>`).join('')}</ul>
+      </div>
+    </div>
+    <div class="slide-foot">${foot}</div>
+  </div>`;
+}
+
 function renderScreen() {
   const el = $('screen');
   if (!isOwner()) {
@@ -826,8 +914,8 @@ function renderScreen() {
   const phase = cur ? live.phase : 'preshow';
   const code = secret?.code || '';
   const rev = cur && results.revealed?.[cur.id];
-  // The check-in box steps aside while a score is up
-  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box ${phase === 'preshow' ? 'big' : ''}">
+  // The check-in box steps aside while a score is up, and tucks into the top corner during a singer's slide
+  const join = config.joinOpen && code && !(phase === 'closed' && rev) ? `<aside class="join-box ${phase === 'preshow' ? 'big' : 'corner'}">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Vote at</span><div class="url">${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</div>
       <span class="k">Code</span><div class="code">${esc(code)}</div>
@@ -838,18 +926,16 @@ function renderScreen() {
     main = `<div class="screen-center"><p class="presents">SUO Karaoke Club presents</p><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
       <p class="muted">${audience.length} checked in</p></div>`;
-  } else if (phase === 'performing') {
-    main = `<div class="screen-center"><p class="eyebrow">Now performing</p><h1>${esc(cur.name)}</h1>${cur.song ? `<p class="song">“${esc(cur.song)}”</p>` : ''}</div>`;
-  } else if (phase === 'voting') {
-    const s = scoreFor(cur.id);
-    main = `<div class="screen-center"><p class="eyebrow pulse">Vote now on your phone</p><h1>${esc(cur.name)}</h1>
-      ${live.endsAt ? '<div class="countdown giant" data-countdown></div>' : ''}
-      <p class="lede">${s.audienceVotes} vote${s.audienceVotes === 1 ? '' : 's'} in</p></div>`;
+  } else if (phase === 'closed' && rev) {
+    main = `<div class="screen-center reveal">
+      <p class="slide-num small">Performance #${perfNumber(cur.id)}</p>
+      <div class="reveal-who">${avatar(cur.id, cur.name, 'reveal-pic')}<div class="slide-name">${esc(cur.name)}</div></div>
+      ${resultCard(rev)}</div>`;
   } else {
-    main = `<div class="screen-center"><p class="eyebrow">Voting closed</p><h1>${esc(cur.name)}</h1>
-      ${rev ? resultCard(rev) : '<p class="lede">Scores coming up…</p>'}</div>`;
+    main = singerSlide(cur, phase);
   }
-  setHtml(el, `<div class="screen-inner"><header class="screen-top"><span class="brandmark caps">The Voice <b>UBCO</b> 2027</span></header>
+  const slide = cur && !(phase === 'closed' && rev);
+  setHtml(el, `<div class="screen-inner${slide ? ' slide-mode' : ''}">${slide ? '' : '<header class="screen-top"><span class="brandmark caps">The Voice <b>UBCO</b> 2027</span></header>'}
     <main>${main}</main>${join}</div>`);
   tick();
 }
