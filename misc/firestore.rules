@@ -66,6 +66,16 @@ service cloud.firestore {
       allow write: if isOwner();
     }
 
+    // Photos of singers and judges (shrunk JPEGs stored as data URLs). Anyone can see them; only the host changes them.
+    match /voicePhotos/{photoId} {
+      allow read: if true;
+      allow delete: if isOwner();
+      allow create, update: if isOwner()
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 1000000;
+    }
+
     // Audience check-in: join with the code from the venue screen. Judges and the host can't join as audience.
     match /voiceAudience/{uid} {
       allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);

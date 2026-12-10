@@ -13,6 +13,8 @@
 //   voiceAudience/{uid}   { name, email, code, joinedAt }  checked-in audience members    self + host read
 //   voiceVotes/{pid_uid}  { pid, uid, score 1-10, at }  only while voting is open        self + host read
 //   voiceJudgeScores/{pid_uid} { pid, uid, email, score 0-10, note, at }                  self + host read
+//   voicePhotos/{id}      { data: "data:image/jpeg;base64,…", updatedAt }  photo of a singer (performer id) or judge
+//                         (judge id). Shrunk in the browser so it fits in a document.           public read, host write
 //
 // Final score = weighted average of each judge's score and the audience's average (which counts as one judge).
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
@@ -66,6 +68,47 @@ const newId = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g
 const ROTATE_MS = 60 * 1000; // a new venue code every minute
 const GRACE_MS = 30 * 1000; // the old code still works this long after it changes
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
+// ---- photos: loaded on demand and kept live; renders pick them up when they arrive
+const photos = {}; // id -> data URL ('' = none)
+let photosVersion = 0;
+function photo(id) {
+  if (!id || !fs) return '';
+  if (!(id in photos)) {
+    photos[id] = '';
+    fs.onSnapshot(fs.doc(db, 'voicePhotos', id), (snap) => {
+      const data = snap.data()?.data || '';
+      if (data === photos[id]) return;
+      photos[id] = data;
+      photosVersion++;
+      scheduleRender();
+    }, () => {});
+  }
+  return photos[id];
+}
+// A round picture, or initials when there's no photo yet
+function avatar(id, name, cls = '') {
+  const src = photo(id);
+  const initials = String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
+  return src ? `<img class="avatar ${cls}" src="${src}" alt="">` : `<span class="avatar initials ${cls}" aria-hidden="true">${esc(initials)}</span>`;
+}
+// Shrink a picked photo to at most 900px on its long side, as a JPEG small enough for one document.
+async function shrinkImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let q = 0.85, data = c.toDataURL('image/jpeg', q);
+    while (data.length > 700000 && q > 0.35) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+    return data;
+  } finally { URL.revokeObjectURL(url); }
+}
+
 const joinUrl = (code) => `${location.origin}${location.pathname}?code=${encodeURIComponent(code || '')}`;
 const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, Math.ceil((live.endsAt.toMillis() - Date.now()) / 1000)) : null);
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -80,7 +123,7 @@ function scoreFor(pid) {
   const audienceAvg = vs.length ? vs.reduce((s, v) => s + v.score, 0) / vs.length : null;
   const js = judges().map((j) => {
     const s = jscores.find((x) => x.pid === pid && x.email === j.email);
-    return { name: j.name, email: j.email, weight: Number(j.weight ?? 1), score: s ? s.score : null, note: s?.note || '' };
+    return { id: j.id, name: j.name, email: j.email, weight: Number(j.weight ?? 1), score: s ? s.score : null, note: s?.note || '' };
   });
   const aw = Number(config.audienceWeight ?? 1);
   let num = 0, den = 0;
@@ -94,7 +137,7 @@ function scoreFor(pid) {
 function publicResult(s) {
   return {
     final: r2(s.final), audienceAvg: r2(s.audienceAvg), audienceVotes: s.audienceVotes, complete: s.complete,
-    judges: s.judges.map((j) => ({ name: j.name, score: j.score })),
+    judges: s.judges.map((j) => ({ id: j.id || '', name: j.name, score: j.score })),
   };
 }
 
@@ -166,7 +209,7 @@ function renderLive() {
       <div class="now-head">
         <span class="phase phase-${phase}">${cur ? PHASE_LABEL[phase] : 'Stage empty'}</span>
       </div>
-      <h2 class="now-name">${cur ? esc(cur.name) : '—'}</h2>
+      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : '—'}</h2></div>
       ${cur?.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
       <div class="actions">${controls}</div>
       <div class="actions sub-actions">${nextBtn}${toPreshow}</div>
@@ -192,7 +235,7 @@ function renderLive() {
       const now = p.id === live.current;
       const s = done ? scoreFor(p.id) : null;
       return `<li class="${now ? 'now' : done ? 'done' : ''}">
-        <span class="who-name"><b>${esc(p.name)}</b>${p.song ? `<span class="muted"> · ${esc(p.song)}</span>` : ''}</span>
+        ${avatar(p.id, p.name, 'sm')}<span class="who-name"><b>${esc(p.name)}</b>${p.song ? `<span class="muted"> · ${esc(p.song)}</span>` : ''}</span>
         <span class="mini">${now ? 'On stage' : done ? `${fmt(s.final)}${s.complete ? '' : '*'}` : ''}</span>
         ${now ? '' : `<button class="btn sm" data-act="start" data-pid="${p.id}">${done ? 'Bring back' : 'Start'}</button>`}
       </li>`;
@@ -339,7 +382,7 @@ let draft = null, draftDirty = false, setupStatus = '';
 function draftFromConfig() {
   return {
     performers: performers().map((p) => ({ ...p })),
-    judges: judges().length ? judges().map((j) => ({ ...j })) : [1, 2, 3, 4].map((n) => ({ name: `Judge ${n}`, email: '', weight: 1 })),
+    judges: judges().length ? judges().map((j) => ({ id: j.id || newId(), ...j })) : [1, 2, 3, 4].map((n) => ({ id: newId(), name: `Judge ${n}`, email: '', weight: 1 })),
     audienceWeight: config.audienceWeight ?? 1,
   };
 }
@@ -350,7 +393,9 @@ function renderSetup() {
   setHtml($('tab-setup'), `
     <article class="card">
       <h3>Performers <span class="muted small">in running order</span></h3>
+      <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.</p>
       <ol class="edit-list">${draft.performers.map((p, i) => `<li>
+        <span class="photo-slot"><button class="photo-btn" data-photo="${p.id}" title="${photo(p.id) ? 'Change photo' : 'Add a photo'}">${photo(p.id) ? `<img src="${photo(p.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(p.id) ? `<button class="photo-del" data-photo-del="${p.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="performers" data-i="${i}" data-f="name" value="${esc(p.name)}" placeholder="Singer's name" maxlength="60">
         <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song (optional)" maxlength="80">
         <span class="row-btns">
@@ -365,6 +410,7 @@ function renderSetup() {
       <h3>Judges and weights</h3>
       <p class="hint">Judges sign in with Google using the email you put here. Weight is how much each one counts. The audience's average counts as one more judge.</p>
       <ol class="edit-list judges">${draft.judges.map((j, i) => `<li>
+        <span class="photo-slot"><button class="photo-btn" data-photo="${j.id}" title="${photo(j.id) ? 'Change photo' : 'Add a photo'}">${photo(j.id) ? `<img src="${photo(j.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(j.id) ? `<button class="photo-del" data-photo-del="${j.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="judges" data-i="${i}" data-f="name" value="${esc(j.name)}" placeholder="Name" maxlength="40">
         <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120">
         <label class="w">Weight <input data-k="judges" data-i="${i}" data-f="weight" value="${esc(j.weight)}" type="number" min="0" step="0.5"></label>
@@ -408,8 +454,13 @@ $('tab-setup').addEventListener('input', (e) => {
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target.closest('button');
   if (!t) return;
+  if (t.dataset.photo) { pickPhoto(t.dataset.photo); return; }
+  if (t.dataset.photoDel) {
+    if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', t.dataset.photoDel)).catch(fail("Couldn't remove the photo"));
+    return;
+  }
   if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '' }); draftDirty = true; renderSetup(); $('tab-setup').querySelector('.edit-list li:last-child input')?.focus(); }
-  else if (t.dataset.add === 'judges') { draft.judges.push({ name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
+  else if (t.dataset.add === 'judges') { draft.judges.push({ id: newId(), name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
   else if (t.dataset.del) {
     const item = draft[t.dataset.del][t.dataset.i];
     if (t.dataset.del === 'performers' && (live.opened || []).includes(item.id) && !confirm(`${item.name} has already been on stage. Delete them and hide their scores?`)) return;
@@ -423,9 +474,32 @@ $('tab-setup').addEventListener('click', async (e) => {
   else if (t.id === 'resetAll') resetAll();
 });
 
+// Photo upload: one hidden file picker, reused for every row
+let photoFor = null;
+const photoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
+document.body.append(photoInput);
+function pickPhoto(id) {
+  photoFor = id;
+  photoInput.value = '';
+  photoInput.click();
+}
+photoInput.addEventListener('change', async () => {
+  const file = photoInput.files[0];
+  if (!file || !photoFor) return;
+  setupStatus = 'Uploading photo…'; $('tab-setup')._html = null; renderSetup();
+  try {
+    const data = await shrinkImage(file);
+    await fs.setDoc(fs.doc(db, 'voicePhotos', photoFor), { data, updatedAt: fs.serverTimestamp() });
+    setupStatus = '✓ Photo saved';
+  } catch (err) {
+    setupStatus = err?.code ? `Couldn't save the photo: ${err.code}` : "Couldn't read that image. Try a JPG or PNG.";
+  }
+  $('tab-setup')._html = null; renderSetup();
+});
+
 async function saveSetup() {
   const ps = draft.performers.map((p) => ({ id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim() })).filter((p) => p.name);
-  const js = draft.judges.map((j) => ({ name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
+  const js = draft.judges.map((j) => ({ id: j.id || newId(), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
     .filter((j) => j.name || j.email);
   const bad = js.find((j) => !j.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email));
   if (bad) { setupStatus = `Each judge needs a name and a valid email (check "${bad.name || bad.email}").`; return renderSetup(); }
@@ -493,20 +567,21 @@ const dirtyScores = new Set();
 const judgeName = () => judges().find((j) => j.email === myEmail())?.name || user?.displayName || '';
 
 function renderJudge() {
-  $('judgeHello').textContent = `Hello ${judgeName()}`.trim();
+  const me = judges().find((j) => j.email === myEmail());
+  setHtml($('judgeHello'), `${me ? avatar(me.id, me.name, 'md') : ''}<span>${esc(`Hello ${judgeName()}`.trim())}</span>`);
   const opened = performers().filter((p) => (live.opened || []).includes(p.id));
   // Newest first, with whoever's on stage at the top
   const order = [...opened].reverse().sort((a, b) => (b.id === live.current) - (a.id === live.current));
   const upcoming = performers().length - opened.length;
   const locked = !!config.judgingLocked;
-  const sig = JSON.stringify([order.map((p) => [p.id, p.name, p.song]), live.current, locked]);
+  const sig = JSON.stringify([order.map((p) => [p.id, p.name, p.song, photo(p.id).length]), live.current, locked]);
   const list = $('judgeList');
   if (list._sig !== sig) {
     list._sig = sig;
     list.innerHTML = `${locked ? '<p class="notice">The host has locked scoring. Your scores are final.</p>' : ''}
       ${order.length ? '' : '<article class="card center"><h3>Nobody has performed yet.</h3><p class="muted">Each singer appears here as they take the stage.</p></article>'}
       ${order.map((p) => `<article class="card jcard${p.id === live.current ? ' live' : ''}${locked ? ' locked' : ''}" data-pid="${p.id}">
-        <div class="jhead"><div><h3>${esc(p.name)}</h3>${p.song ? `<p class="muted">“${esc(p.song)}”</p>` : ''}</div>
+        <div class="jhead">${avatar(p.id, p.name, 'md')}<div class="jname"><h3>${esc(p.name)}</h3>${p.song ? `<p class="muted">“${esc(p.song)}”</p>` : ''}</div>
           ${p.id === live.current ? '<span class="phase phase-performing">On stage</span>' : ''}</div>
         <div class="picker-row">
           <div class="picker-wrap">
@@ -657,12 +732,12 @@ function renderAudienceStage() {
       <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
       <p class="muted">Keep this page open. Voting shows up here as soon as each song ends.</p>`;
   } else if (phase === 'performing') {
-    html = `<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
+    html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
       ${cur.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
       <p class="muted">Enjoy the song! Voting opens when it ends.</p>`;
   } else if (phase === 'voting') {
     const timeUp = secondsLeft() === 0;
-    html = `<p class="eyebrow">Vote now${live.endsAt ? ` · <span data-countdown></span>` : ''}</p>
+    html = `${avatar(cur.id, cur.name, 'lg')}<p class="eyebrow">Vote now${live.endsAt ? ` · <span data-countdown></span>` : ''}</p>
       <h2 class="stage-name">${esc(cur.name)}</h2>
       ${cur.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
       <div class="vote-grid" role="group" aria-label="Your score from 1 to 10">
@@ -670,7 +745,7 @@ function renderAudienceStage() {
       </div>
       <p class="muted vote-msg">${mine ? `You gave <b>${mine}</b>. Tap another number to change it until voting closes.` : 'Tap a number. 10 is amazing.'}</p>`;
   } else {
-    html = `<p class="eyebrow">Voting closed</p><h2 class="stage-name">${esc(cur.name)}</h2>
+    html = `${avatar(cur.id, cur.name, 'lg')}<p class="eyebrow">Voting closed</p><h2 class="stage-name">${esc(cur.name)}</h2>
       <p class="muted">${mine ? `You gave <b>${mine}</b>.` : "You didn't vote for this one."} ${rev ? '' : 'Watch the big screen for the score.'}</p>
       ${rev ? resultCard(rev) : ''}`;
   }
@@ -682,7 +757,7 @@ function renderAudienceStage() {
 function resultCard(r) {
   return `<div class="reveal-card">
     <div class="final"><span class="k">Final score</span><span class="v">${fmt(r.final)}</span></div>
-    <div class="chips">${(r.judges || []).map((j) => `<span class="chip"><em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
+    <div class="chips">${(r.judges || []).map((j) => `<span class="chip">${j.id && photo(j.id) ? avatar(j.id, j.name, 'chip-pic') : ''}<em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
       <span class="chip aud"><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
   </div>`;
 }
