@@ -36,6 +36,16 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .pill.live::before { content: "\25CF"; color: #3a8566; margin-right: 4px; }
 .linkbtn { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px 0; }
 .linkbtn:hover { color: var(--text); }
+.links { display: flex; align-items: center; gap: 14px; }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+.who-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; font-size: 14px; text-align: right; }
+.who-text b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who-text span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.links .linkbtn { padding-left: 14px; border-left: 1px solid var(--line); }
+@media (max-width: 600px) { .who-text { display: none; } .who img { width: 28px; height: 28px; } }
+.btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+.btn.danger:hover { background: #b8322b; border-color: #b8322b; }
 
 .hero { padding: 28px 0 24px; }
 .eyebrow { color: var(--red); font-weight: 600; margin: 0 0 6px; }

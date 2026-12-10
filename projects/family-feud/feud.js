@@ -593,7 +593,7 @@ function renderSetup() {
   $('tab-setup').innerHTML = `<article class="card qcard">
       <h3>Survey is <span class="${open ? 'on' : 'off'}">${open ? 'open' : 'closed'}</span></h3>
       <p class="sub">${open ? 'Anyone with the link can answer.' : 'People see "The survey isn\'t open right now."'}</p>
-      <button class="btn ${open ? '' : 'primary'}" id="toggleOpen">${open ? 'Close the survey' : 'Open the survey'}</button>
+      <button class="btn ${open ? 'danger' : 'primary'}" id="toggleOpen">${open ? 'Close the survey' : 'Open the survey'}</button>
     </article>
     <article class="card qcard">
       <h3>Questions</h3>
@@ -720,6 +720,10 @@ function render() {
     isOwner = !!user && user.uid === OWNER_UID;
     $('signIn').hidden = !!user;
     $('signOut').hidden = !user;
+    // Who's signed in, next to Sign out
+    $('who').hidden = !user;
+    $('who').title = user ? `Signed in as ${user.email || user.displayName || ''}` : '';
+    $('who').innerHTML = user ? `${user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="who-text"><b>${esc(user.displayName || user.email || 'Signed in')}</b>${user.displayName && user.email ? `<span>${esc(user.email)}</span>` : ''}</span>` : '';
     if (user && !isOwner) notice('Only the organizer has tools here. You can still fill in the survey.');
     if (stopResponses) { stopResponses(); stopResponses = null; responses = []; }
     if (isOwner) {
