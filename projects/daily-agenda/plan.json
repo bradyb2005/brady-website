@@ -85,10 +85,22 @@
    "study": false
   },
   {
-   "id": "0db2353db188",
+   "id": "74d0265ecb30",
    "date": "2026-12-10",
    "start": "08:00",
-   "end": "09:15",
+   "end": "09:30",
+   "course": "304",
+   "title": "Learn Normalization (L23) (part 1/2)",
+   "detail": "FDs, attribute closure, finding candidate keys, 1NF/2NF/3NF/BCNF, decomposition. Practice final Q9, Q11, Q24-25.",
+   "timer": "25/5",
+   "focus": 2.5,
+   "study": true
+  },
+  {
+   "id": "ea51acf9e1ae",
+   "date": "2026-12-10",
+   "start": "09:30",
+   "end": "10:45",
    "course": "",
    "title": "Exercise (bike) + shower",
    "detail": "",
@@ -97,15 +109,15 @@
    "study": false
   },
   {
-   "id": "74d0265ecb30",
+   "id": "a5376127e4ed",
    "date": "2026-12-10",
-   "start": "09:15",
+   "start": "10:45",
    "end": "12:15",
    "course": "304",
-   "title": "Learn Normalization (L23)",
-   "detail": "FDs, attribute closure, finding candidate keys, 1NF/2NF/3NF/BCNF, decomposition. Practice final Q9, Q11, Q24-25.",
+   "title": "Learn Normalization (L23) (part 2/2)",
+   "detail": "",
    "timer": "25/5",
-   "focus": 2.5,
+   "focus": 0,
    "study": true
   },
   {
@@ -1411,49 +1423,49 @@
    "date": "2026-12-09",
    "start": "10:10",
    "end": "10:15",
-   "data": "BfiJ0JMBDoQbDEenCN_cyO_a6nwpWoj3L23Zz91gbE5pnoVOM1qLaJn2AF6EyLruvH29UZ-NS6d9PkBJZpdUbOntI-JtIrw_wJD_aYAOATeU6-ewRP67jSbjg57q5CTG9R0w8P_qxsp0TStttHLqQtPTTA-8w7q3XygdFgdM-efWGydqT_QpU30xWxNRqx0hy6SkvhneyujU3vgXpn7HfW4_3oq75u9V5RV2o6wxtHI8rzyYQuv0TH_zS2YBCUoJNc2dA_nvKAtRzkgczHlCMQwhzFyttOpb6mPfi3OxNg"
+   "data": "VQTexniWSMSSZe9WK-AvqhK5B3XaWEZYA4s43jwa_t4s41LqqTlc-dYhsHqa04M9itm4CJxZjH69zWq3e2LV9dx4AfNYAcPhjzUvNhoFMouy-nuU0S6tD52xx2WEkC--1uirJ4YXh81MDZW44FKacDTl3Kr5OXSnSJTgYXvtfpnAa9qUSnTBgU00fU0nPhwIpHviL76gqY7kxqfsC658ht5m_xVjzhgLuzzh5fFqQuMRzzPoEcgwlW1XucVYCLLiJDddmpONZxP7zh7QL-HOwz6YBnGaSHnAKz0sdyCBZQ"
   },
   {
    "id": "bf2afbb10423",
    "date": "2026-12-09",
    "start": "10:15",
    "end": "11:00",
-   "data": "XwsNTXx7mxY-9SkeNi-yBmrlEfPXSh8yFLI8TCmW796Gx_bte0_V2xcrdrdfrcOEOTwKOPKG0Qh0XAijZlb4bmJ-p5t9ciNeQzuaAmSvcwteg1-ri6a6_QVDJDQibzMDc7CNd8OSA4QgFNVaSoY0kvj45VtthXgKXZyQQQ4QUB6cdnMn6OHn6rcHMurRb0bDEme5mixxDQo5I4jkc19DcvXd4KYfdyd8-GD_8-d_edyu9FVyPcJsw7H-cIPgBXb2z4oSCrUvlkosizKt"
+   "data": "uQcvBWNXBlYtS_qKwCCbpf5nsWFTcA7bgSwNFdHumCgwnt1wUn8A08-sQQHW6cBTWoNZ1_MdiVLK_lJ2AZiVX8RmEnZRwaYez0VTe2mUU0DvZP7FXYQP9BiUs0sM62ZalECNNdfv_n-hP8znKVfbMQ-Zcawyo44cJW6X84x43I1Ow_UjqVdOjQ-avx3ei0MQ4c5BlgklNig7QBLTm2uMnm488K_a4igmfUdHHJ6n2eGnFPO_ifFfbIF4n3EIK5TVDWVaPwowmx7uqdZj"
   },
   {
    "id": "62d546ef0a9a",
    "date": "2026-12-09",
    "start": "12:30",
    "end": "13:15",
-   "data": "K00E0ZxHBm9GjPSad8iHRp_uJ-OTAmVVAwH2tu8jY1XS6cuo8bWUrAQjjHjbHVoObrTJ16TuFhac_BwdqE0pT2O43suhKlc1EO0OpUl3HCEEKojNoOLpg3_TGf5Wpm9pEUKSJmQ7XpgH3jHyYay_ofodt3Nvt-NMfzmnA_uidkwDhMdyq9a5lhJGvA_Jq-uzMln2c-SopqvlJHz23l2jaUo6HMAMTzEAjW8ykLacgQTS4A"
+   "data": "Up8ihNepH_GytHRcJDT5pGAQ65_FOsB5oKoH4oRQe3_rl3gihjwcVK_DIY5gCO8BRN1OhvNJ0BaYHS0uH5YK8MWAxHQMcn1K71BZsBTk_gx5Zpk_lIcKcWNZg5Bj-DhZJjjI1BTA8H4ETa5LcAIJrMwAhuusAWhzZbV5keYISmEWgdn7Zrwb1J9IQPHq4-RuPRKj0FFewsS8t5227KMXmyd3s7JDL-wgMdzP39f_aMIr5g"
   },
   {
    "id": "7b91e28cda5a",
    "date": "2026-12-09",
    "start": "13:15",
    "end": "13:45",
-   "data": "aQ7kHq23tC7qxa17KPdEfexAz5F8DWh7WlAbXPXs77l1sR-RL4SBaD_Hjl1rjtJgfkJDtAotyWVmvgtM56fvz39RO-dLjs_qzFkceRZsl5mT8i0opWzeBUbU26VMY-YRwHY7SvK9LQxCgzzx0_vSK96dqmADYKWYoMMIa1eYOc4F-uy3F9DstJdEW0grlaHO_G_C4f5eusVgQ6JQVihsM9GRu86KvRY_fCirk9zr5hIp4jHA-WOytza5GD0hnToKjF6MOhd2ApkOBatqJOV3ZLOJBKyS_QIdbcLhXNU"
+   "data": "5yaVvv4BqLMzFrotXPUkTCb-M6OZ_Q8uMm0crBhjiYoTZzpC7KqnwTlVNSS4WpWquYSgvKUhK3PUjhGacf7_FaGi3JSgG-NxH5M9sJf8RgE5JytyYmicMMlw4BPgtTFesMRsWR_TXKRspUj2lg6ZFzn5f5MGTJOjQOca_ofTJYBi8i-zfhuHk0t3o_i0dfhDXCxLpEOBuKS59F0b9rTDGpX7edvyZ34Uy7S6kfvcj6KaJSbTeFMYYsdsRc4ApQowZzhKjsQ_Nnlx-BRZG_tCBpl6AHu2p830Udoa4zs"
   },
   {
    "id": "cb9a85d67ff6",
    "date": "2026-12-09",
    "start": "19:15",
    "end": "20:00",
-   "data": "RBWudfYdLqgWQwtTPiLFEA5yl0X5hoB0bMiWigP45PTZjnPgMVEF6I3WXki4ce5M13dEUu1pDDE2AbxzU_-GcQqmudIUyla0o2L7k0CzWggmML9GJS9hFoUKgnR54hVExw4ubp8mVXWglsdmGdqe8tTNmAf7XqMpL0HCuctX6-72NhVjVUnWG1UGzWFHJGk4U66U2g-mi1ABPQ4f26JW3aMG3HjBeB1XdDRHqt41CdKXu9TPbZnimFTlX06d"
+   "data": "DHxwLwTxIydES68NRGJSMZlR-ioGNe-T_Zq2AyuI2JZrxSCn-Ql8gPvbi1gFxZmcPp3FN2MyRCEGZQQ6_Bh7TWP9koEPq2-Cj99lBW7ni1gMENVghDS8pUVaPgMfzjVPFaiqv9hl5Eyd27zSxtcrrysKqo22TgA6UvRFMmaJjlimvqS7itl80YX21Djh9ORA0a8jJWSMIWcWQZxR-gtHtt_i7EDE1x1rO4pnVzuwz6RphNc1ZfDbWZDYgkYN"
   },
   {
    "id": "5e90637cb6d1",
    "date": "2026-12-09",
    "start": "20:00",
    "end": "22:00",
-   "data": "cA563gpMlVJ2vKaCKkKbAFgxMHVRL83t4X5lzeNV99ZGUJmapJtqT30CZzd9jLuV3n78qRsMVYDMQp5M1bpPI7mU8zYBVTC7KDvP8XAryCo2EDLwDXmkYXXKbxRHZH7hQnFKpWWTr1ly3ekANn4zvQk4JewGVLNVqqUrTjjIEf0BYgOAO6FuLK6wTTuPQt_TTNfGoJ6grQ3a6JA4LuGzdfNwVMeeqWHjKKjj9Hvb_qmoZz8EzQ15T8cDpp2A"
+   "data": "3FnIW47DTFsZkyKZq8DapHqvnzwMZ1rV1O3BqoO1vCEuqW1Sn8SeumWfCvgRtHSFqxtWilytNRh_xnQiufEU753LvqAFiiWrPfPP8gqztNEYAp_YVRUOjhdQlNF9NcNYZ1UqrFftzIWzUs-OKlLVG6vi8857SVpSF-17gEUZoeOSw1pdV5IJrhJimJ9xCWshfd7wMjCgu8tWgVblj5d4JpVb3ZDgmDlPMmoXay6FbNfSal9bCsQ2c_PlTyBe"
   },
   {
    "id": "b50a3706a8a5",
    "date": "2026-12-09",
    "start": "22:00",
    "end": "22:45",
-   "data": "yfGOEXa3PTMeNcNP06cyE39efMqhhnksf9x1Q-T-898MwPgW_17kj8crJkR-SjQ5wYP83bxS5nVBmdaIk6LNLBgYivZ_En3-iA0B-UFXlLvuvM2QtIwia6G0j12YEgvrXkYiv_njDPDZbo13aB2Sov2I_VV1Xi1qCI8pHd6RtRZWVXj24dPXqF_ia1alz4aSxf501YegQ2C6ubPmET8IEp_w_Cf-RtUFaqjysPmJo92gYQ"
+   "data": "eWemCSTl8J243RG7ppNN1_5utuhNLB8mJ3HrTJd2k1AXo6XTl16FitFBqdeL40QCR-jmxUUACHYU16B9tQixsN4QU651zp9MEi3Ld7YX8LtYdCqdjWlMROjaLqbyfBQ-5VUBA1nw-fptiQhRaBhcOtKl4GR5q_e3ENcklmSW6I29XZZjTkbO4P4A1YnT9BJuaEo6hjreeHWAbWY7JapQVnj3EMpmXtmHvhOexoJkleQUVw"
   }
  ],
  "exams": [
@@ -1500,5 +1512,5 @@
    "color": "#3A8566"
   }
  },
- "generated": "2026-12-09 13:54"
+ "generated": "2026-12-10 07:47"
 }
