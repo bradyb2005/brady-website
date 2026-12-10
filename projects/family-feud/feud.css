@@ -270,3 +270,9 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 .qedit li.dragging { opacity: .85; }
 .qedit li.dragging .qgrip { cursor: grabbing; }
 .qedit li.dragging .qfields input { border-color: var(--accent, #4a8cff); }
+
+/* Organizer view: the "Hide survey preview" button sits beside the logo, not on its own row above it */
+@media (min-width: 760px) {
+  body:not(.preview-hidden) .preview-bar { position: relative; z-index: 2; margin: 0 0 -33px; }
+  body:not(.preview-hidden) .preview-bar + .hero { padding-top: 0; }
+}
