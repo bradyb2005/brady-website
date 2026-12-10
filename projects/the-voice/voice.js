@@ -380,6 +380,7 @@ function musicRow() {
   const note = (t) => `<div class="music-row"><span class="np-mini muted">♪ ${t}</span></div>`;
   if (!m) return note('Music: open the big screen on the Mac to connect.');
   if (!m.helper) return note("Music: the helper isn't running on the big-screen Mac. See Setup → Music on the big screen.");
+  if (m.error) return note(`Music: the helper is running but can't read the Music app. ${esc(m.error)}`);
   if (!m.title) return note('Music: connected. Nothing playing in the Music app.');
   return m.playing
     ? `<div class="music-row"><span class="np-mini">♪ <b>${esc(m.title)}</b>${m.artist ? ` · ${esc(m.artist)}` : ''}</span>
@@ -1477,7 +1478,7 @@ async function pollNowPlaying() {
   np = next;
   showNowPlaying();
   // Let the host panel know, on changes plus a heartbeat (so it can tell when the screen is closed)
-  const m = { helper: !!next, playing: !!next?.playing, fading: !!next?.fading, title: next?.title || '', artist: next?.artist || '' };
+  const m = { helper: !!next, playing: !!next?.playing, fading: !!next?.fading, title: next?.title || '', artist: next?.artist || '', error: next?.error || '' };
   const key = JSON.stringify(m);
   if (key !== npSent || Date.now() - npSentAt > 30000) {
     npSent = key; npSentAt = Date.now();

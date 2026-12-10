@@ -31,6 +31,16 @@ FAKE = '--fake' in sys.argv
 STEPS = 40  # volume steps in a fade
 
 
+last_error = None
+
+
+def report_error(msg):
+    global last_error
+    if msg != last_error:
+        last_error = msg
+        print(f"Couldn't read the Music app: {msg}", flush=True)
+
+
 def osa(script):
     r = subprocess.run(['osascript', '-e', script], capture_output=True, text=True, timeout=15)
     if r.returncode:
@@ -46,23 +56,46 @@ class Music:
         self.fading = False
 
     def now(self):
+        # Each field is read on its own: streamed Apple Music songs can refuse some of them
         out = osa('''
 if application "Music" is not running then return "stopped"
 tell application "Music"
   set st to player state as string
   if st is not "playing" and st is not "paused" then return st
+  set nm to ""
+  set ar to ""
+  set al to ""
+  set tid to ""
   try
     set t to current track
-    return st & tab & (name of t) & tab & (artist of t) & tab & (album of t) & tab & (persistent ID of t)
-  on error
-    return st
+    try
+      set nm to name of t
+    end try
+    try
+      set ar to artist of t
+    end try
+    try
+      set al to album of t
+    end try
+    try
+      set tid to persistent ID of t
+    end try
   end try
+  if nm is "" then
+    try
+      set nm to current stream title
+    end try
+  end if
+  return st & tab & nm & tab & ar & tab & al & tab & tid
 end tell''')
-        parts = out.split('\t')
-        if len(parts) < 5:
-            return {'state': parts[0] or 'stopped', 'playing': False}
-        state, title, artist, album, tid = parts[:5]
+        parts = (out.split('\t') + [''] * 5)[:5]
+        state, title, artist, album, tid = parts
+        state = state or 'stopped'
+        if not title:
+            return {'state': state, 'playing': False}
+        tid = tid or f'{title}|{artist}'
         if tid != self.art_id:
+            print(f'Now playing: {title}' + (f' by {artist}' if artist else ''), flush=True)
             self.load_art(tid)
         return {'state': state, 'playing': state == 'playing', 'fading': self.fading,
                 'title': title, 'artist': artist, 'album': album, 'id': tid, 'art': bool(self.art)}
@@ -187,7 +220,11 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 return self.reply(200, json.dumps(music.now()).encode())
             except Exception as e:
-                return self.reply(200, json.dumps({'state': 'error', 'playing': False, 'error': str(e)}).encode())
+                msg = str(e)
+                if '-1743' in msg or 'not allowed' in msg.lower() or 'not authori' in msg.lower():
+                    msg = 'macOS is blocking Terminal from reading Music. Open System Settings > Privacy & Security > Automation, find Terminal and switch on Music.'
+                report_error(msg)
+                return self.reply(200, json.dumps({'state': 'error', 'playing': False, 'error': msg}).encode())
         if path == '/art':
             return self.reply(200, music.art, music.art_type) if music.art else self.reply(404)
         if path == '/log' and FAKE:
