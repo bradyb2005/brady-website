@@ -1584,12 +1584,30 @@ function showNowPlaying() {
   const id = np?.id ? `${np.id}|${np.title}|${np.art}` : '';
   if (id && el.dataset.id !== id) {
     el.dataset.id = id;
-    el.innerHTML = `${np.art ? `<img class="np-art" src="${HELPER}/art?id=${encodeURIComponent(np.id)}" alt="">` : `<span class="np-art">♪</span>`}
-      <div class="np-text"><span class="np-k"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Now playing</span>
-      <b class="np-line"><span class="np-scroll">${esc(np.title)}</span></b>${np.artist ? `<span class="np-line np-artist"><span class="np-scroll">${esc(np.artist)}</span></span>` : ''}</div>`;
+    if (!el.querySelector('.np-art-box')) el.innerHTML = '<div class="np-art-box"></div><div class="np-text"></div>';
+    el.querySelector('.np-text').innerHTML = `<span class="np-k"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Now playing</span>
+      <b class="np-line"><span class="np-scroll">${esc(np.title)}</span></b>${np.artist ? `<span class="np-line np-artist"><span class="np-scroll">${esc(np.artist)}</span></span>` : ''}`;
+    npArt(el.querySelector('.np-art-box'), np.art ? `${HELPER}/art?id=${encodeURIComponent(np.id)}` : '');
   }
   npFit(el);
   npMarquee(el);
+}
+// A new album cover fades in over the old one, which is removed once it's covered
+function npArt(box, src) {
+  const key = src || 'none';
+  const top = box.lastElementChild;
+  if (top?.dataset.key === key) return;
+  const art = src ? Object.assign(new Image(), { src, alt: '' }) : Object.assign(document.createElement('span'), { textContent: '♪' });
+  art.className = 'np-art';
+  art.dataset.key = key;
+  box.append(art);
+  const show = () => {
+    if (!art.isConnected) return;
+    if (!top) { art.classList.add('in', 'now'); return; } // first cover: no fade
+    requestAnimationFrame(() => art.classList.add('in'));
+    setTimeout(() => { while (art.isConnected && art.previousElementSibling) art.previousElementSibling.remove(); }, 1300);
+  };
+  if (src) art.decode().then(show, show); else show();
 }
 // The card is 1.3x its old size, shrunk step by step (down to 1x) while it would cover a logo, text or the QR code
 const NP_BLOCKERS = '#screen img, #screen h1, #screen h2, #screen p, #screen .slide-follow, #screen .join-box, #screen .break-next, #screen .sound-note';
