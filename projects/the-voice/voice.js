@@ -1,6 +1,6 @@
 // The Voice UBCO 2027: live audience + judge voting.
 //
-// Firestore (rules in /firestore.rules enforce all of this):
+// Firestore (rules in /misc/firestore.rules enforce all of this):
 //   voice/config          { performers: [{id, name, song}], judges: [{name, email, weight}], judgeEmails: [email],
 //                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
 //   voice/live            { current: pid|null, phase: preshow|performing|voting|closed, opened: [pid], endsAt }
