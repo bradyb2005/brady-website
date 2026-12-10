@@ -28,7 +28,7 @@
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 import { isQuotaError, quotaMessage } from '../quota.js?v=2';
-import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText, checkTrackFile, fileSize, TRACK_MAX_MB } from './form-logic.js?v=2';
+import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText, checkTrackFile, fileSize, TRACK_MAX_MB, pickLength, lengthWarning, musicBrainzUrl } from './form-logic.js?v=3';
 
 // The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
 // "Current Version: V58" under Host / Sign out (Setup → Page version) to tell whether the browser has the latest change.
@@ -1927,7 +1927,7 @@ function renderSingerForm() {
     </div>
     ${sq('karafun', 'Would you like to play your song through our service, KaraFun?', radios('karafun', SQ.karafun, v.karafun), { req: true })}
     ${sq('song', 'What song will you be singing?', `<div class="two song-pair"><div class="song-box">${text('song', { max: 80, ph: 'Song' })}<ul class="kf-suggest" id="kfSuggest" role="listbox" hidden></ul></div>${text('artist', { max: 60, ph: 'Original artist' })}</div>
-      <input type="hidden" name="kfFound" value="${esc(v.kfFound ?? '')}"><div class="kf-status" id="kfStatus" role="status"></div>`,
+      <input type="hidden" name="kfFound" value="${esc(v.kfFound ?? '')}"><div class="kf-status" id="kfStatus" role="status"></div><div class="kf-length" id="kfLength" role="status"></div>`,
       { req: true, hint: 'Reminder: It must not contain hateful language and be <b>less than 4 minutes</b>.' })}
     <div class="kf-yes">
       ${sq('key', 'What would you like the key of your song to be?', slider('key', -6, 6, 1, keyNum(v.key), ['−6', 'Original', '+6']),
@@ -2002,7 +2002,41 @@ function loadKaraFun() {
   return kfLoading;
 }
 const CUSTOM_KARAOKE_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSfNx6Iey9J3-B__FzZ6ZHE-TPu_eW8oH0pbSeYwyVjs4jBxHw/viewform';
+// ---- song length: the original recording's length from MusicBrainz, a warning when it's over 4 minutes (KaraFun only)
+const lengthCache = new Map(); // "song|artist" -> seconds or null
+let lengthTimer = 0, lengthLastAt = 0;
+function scheduleLength() {
+  clearTimeout(lengthTimer);
+  const f = $('sform'), out = $('kfLength');
+  if (!out || !f.elements.song) return;
+  const yes = f.querySelector('input[name="karafun"]:checked')?.value === SQ.karafun[0];
+  const song = f.elements.song.value.trim(), artist = f.elements.artist.value.trim(), key = `${song}|${artist}`.toLowerCase();
+  if (!yes || !song || !artist) { out.textContent = ''; return; }
+  if (lengthCache.has(key)) { out.textContent = lengthWarning(lengthCache.get(key)); return; }
+  out.textContent = '';
+  lengthTimer = setTimeout(() => lookUpLength(song, artist, key), 900); // wait until they stop typing
+}
+async function lookUpLength(song, artist, key) {
+  let sec = null;
+  for (let tries = 0; tries < 3; tries++) {
+    const wait = lengthLastAt + 1100 - Date.now(); // MusicBrainz allows about one lookup a second
+    if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+    lengthLastAt = Date.now();
+    try {
+      const res = await fetch(musicBrainzUrl(song, artist), { headers: { Accept: 'application/json' } });
+      if (res.status === 503) { await new Promise((r2) => setTimeout(r2, 1500)); continue; }
+      if (!res.ok) break;
+      sec = pickLength((await res.json()).recordings, song, artist);
+      lengthCache.set(key, sec);
+      break;
+    } catch { break; } // offline or blocked: say nothing
+  }
+  const f = $('sform');
+  if (f.elements.song && `${f.elements.song.value.trim()}|${f.elements.artist.value.trim()}`.toLowerCase() === key) $('kfLength').textContent = lengthWarning(sec);
+}
+
 function checkSong() {
+  scheduleLength();
   const f = $('sform'), box = $('kfStatus');
   if (!box || !f.elements.song) return;
   const yes = f.querySelector('input[name="karafun"]:checked')?.value === SQ.karafun[0];

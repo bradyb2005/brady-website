@@ -144,3 +144,28 @@ test('storage rules match what the form uploads', () => {
   assert.match(rules, /match \/voiceTracks\/\{pid\}\/\{file\}/);
   assert.match(rules, new RegExp(`size < ${TRACK_MAX_MB} \\* 1024 \\* 1024`));
 });
+
+import { pickLength, fmtLength, lengthWarning } from '../projects/the-voice/form-logic.js';
+
+test('song length: middle value of matching studio recordings', () => {
+  const rec = (title, artist, sec, disambiguation = '') => ({ title, length: sec * 1000, disambiguation, 'artist-credit': [{ name: artist }] });
+  const list = [
+    rec('Valerie', 'Amy Winehouse', 230), rec('Valerie', 'Amy Winehouse', 226), rec('Valerie', 'Amy Winehouse', 227),
+    rec('Valerie (Live at BBC)', 'Amy Winehouse', 300), rec('Valerie', 'Amy Winehouse', 400, 'live, 2008'),
+    rec('Valerie', 'The Zutons', 260), rec('Rehab', 'Amy Winehouse', 214), { title: 'Valerie', length: null, 'artist-credit': [{ name: 'Amy Winehouse' }] },
+  ];
+  assert.equal(pickLength(list, 'valerie', 'Amy Winehouse'), 227);
+  assert.equal(pickLength(list, 'Valerie', 'The Zutons'), 260);
+  assert.equal(pickLength(list, 'Unknown Song', 'Nobody'), null);
+  assert.equal(pickLength([rec('A', 'B', 200), rec('A', 'B', 210)], 'A', 'B'), 205);
+});
+
+test('song length: wording and the 4-minute warning', () => {
+  assert.equal(fmtLength(270), '4m 30s');
+  assert.equal(fmtLength(240), '4m');
+  assert.equal(fmtLength(226), '3m 45s');
+  assert.equal(lengthWarning(270), "⚠️ The original recording is about 4m 30s. If the KaraFun version is over 4m, you'll need to pick a different song.");
+  assert.equal(lengthWarning(242), ''); // rounds to 4m: not over
+  assert.equal(lengthWarning(245), "⚠️ The original recording is about 4m 5s. If the KaraFun version is over 4m, you'll need to pick a different song.");
+  assert.equal(lengthWarning(null), '');
+});

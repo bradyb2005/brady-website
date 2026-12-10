@@ -70,3 +70,27 @@ export function checkTrackFile({ name = '', size = 0, type = '' } = {}) {
   return { ok: true, contentType, ext };
 }
 export const fileSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+// Song length: from MusicBrainz recordings, skipping live versions, remixes and the like; the middle value of the rest (seconds)
+const ALT_VERSION = /\b(live|remix|mix|acoustic|demo|instrumental|karaoke|edit|version|session|reprise|cover|unplugged|orchestral)\b/i;
+export function pickLength(recordings, song, artist) {
+  const ns = kfNorm(song), na = kfNorm(artist);
+  const lens = (recordings || []).filter((r) => r.length && !ALT_VERSION.test(r.title || '') && !ALT_VERSION.test(r.disambiguation || '')
+      && kfNorm(r.title) === ns && artistMatch(kfNorm((r['artist-credit'] || []).map((c) => `${c.name}${c.joinphrase || ''}`).join('')), na))
+    .map((r) => r.length / 1000).sort((a, b) => a - b);
+  if (!lens.length) return null;
+  const m = lens.length >> 1;
+  return Math.round(lens.length % 2 ? lens[m] : (lens[m - 1] + lens[m]) / 2);
+}
+// 270 -> "4m 30s", 240 -> "4m" (to the nearest 5 seconds)
+export function fmtLength(sec) {
+  const s = Math.round(sec / 5) * 5, m = Math.floor(s / 60), r = s % 60;
+  return r ? `${m}m ${r}s` : `${m}m`;
+}
+export const SONG_LIMIT = 240;
+export const lengthWarning = (sec) => (sec != null && Math.round(sec / 5) * 5 > SONG_LIMIT
+  ? `⚠️ The original recording is about ${fmtLength(sec)}. If the KaraFun version is over 4m, you'll need to pick a different song.` : '');
+export const musicBrainzUrl = (song, artist) => {
+  const q = (t) => String(t).replace(/["\\]/g, ' ');
+  return `https://musicbrainz.org/ws/2/recording?fmt=json&limit=40&query=${encodeURIComponent(`recording:"${q(song)}" AND artist:"${q(artist)}" AND status:official AND video:false`)}`;
+};

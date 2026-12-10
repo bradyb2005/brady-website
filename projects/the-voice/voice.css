@@ -890,3 +890,5 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .track-status audio, .d-list audio { width: 100%; max-width: 420px; height: 36px; }
 .track-bar { height: 8px; border-radius: 999px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .track-bar span { display: block; height: 100%; background: #ff1f3d; transition: width .2s; }
+.kf-length:empty { display: none; }
+.kf-length { margin: 10px 0 0; font-size: 14px; color: #ffd27a; background: rgba(255, 196, 61, .1); border: 1px solid rgba(255, 196, 61, .4); border-radius: 10px; padding: 10px 12px; }
