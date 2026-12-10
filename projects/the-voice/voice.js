@@ -1362,12 +1362,12 @@ async function resetAll() {
 // ---- test data, for practising the show. Test check-ins, votes and judge scores have ids with "test-" in them:
 // the rules let the host write those (and only those) without being a judge or audience member.
 const TEST_SINGERS = [
-  ['Ava Sinclair', 'Rolling in the Deep', 'Adele', 'Kelowna, BC'], ['Marcus Chen', 'Uptown Funk', 'Bruno Mars', 'Vancouver, BC'],
-  ['Priya Sharma', 'Valerie', 'Amy Winehouse', 'Punjab, India'], ['Jordan Blake', 'Mr. Brightside', 'The Killers', 'Calgary, AB'],
-  ['Sofia Moreno', 'Dreams', 'Fleetwood Mac', 'Mexico City, Mexico'], ['Liam O’Connor', 'Valerie', 'Mark Ronson', 'Dublin, Ireland'],
-  ['Hannah Kim', 'Someone Like You', 'Adele', 'Seoul, South Korea'], ['Noah Tremblay', 'Shallow', 'Lady Gaga & Bradley Cooper', 'Montreal, QC'],
-  ['Zara Ahmed', 'Halo', 'Beyoncé', 'Toronto, ON'], ['Ethan Wright', 'Take On Me', 'a-ha', 'Penticton, BC'],
-  ['Maya Lopez', 'Bohemian Rhapsody', 'Queen', 'Edmonton, AB'], ['Kalani & Rhys', 'Lucky', 'Jason Mraz & Colbie Caillat', 'Honolulu, USA'],
+  ['Singer 1', 'Rolling in the Deep', 'Adele', 'Kelowna, BC'], ['Singer 2', 'Uptown Funk', 'Bruno Mars', 'Vancouver, BC'],
+  ['Singer 3', 'Valerie', 'Amy Winehouse', 'Punjab, India'], ['Singer 4', 'Mr. Brightside', 'The Killers', 'Calgary, AB'],
+  ['Singer 5', 'Dreams', 'Fleetwood Mac', 'Mexico City, Mexico'], ['Singer 6', 'Valerie', 'Mark Ronson', 'Dublin, Ireland'],
+  ['Singer 7', 'Someone Like You', 'Adele', 'Seoul, South Korea'], ['Singer 8', 'Shallow', 'Lady Gaga & Bradley Cooper', 'Montreal, QC'],
+  ['Singer 9', 'Halo', 'Beyoncé', 'Toronto, ON'], ['Singer 10', 'Take On Me', 'a-ha', 'Penticton, BC'],
+  ['Singer 11', 'Bohemian Rhapsody', 'Queen', 'Edmonton, AB'], ['Singer 12', 'Lucky', 'Jason Mraz & Colbie Caillat', 'Honolulu, USA'],
 ];
 const TEST_JUDGES = [['Judge Maya', 'maya.test@example.com'], ['Judge Theo', 'theo.test@example.com'], ['Judge Sam', 'sam.test@example.com'], ['Judge Riley', 'riley.test@example.com']];
 const TEST_OPENED = 10, TEST_FANS = 24;
