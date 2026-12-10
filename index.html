@@ -295,6 +295,11 @@
       ['assets/brady-4.jpg', 'Brady at a Bruno Mars concert'],
       ['assets/brady-5.jpg', 'Brady at night']
     ];
+    // Shuffle every photo after the main one (fresh order on each page load; the main photo stays first)
+    for (var k = photos.length - 1; k > 1; k--) {
+      var j = 1 + Math.floor(Math.random() * k);
+      var t = photos[k]; photos[k] = photos[j]; photos[j] = t;
+    }
     photos.slice(1).forEach(function (p) { new Image().src = p[0]; });
     var btn = document.querySelector('button.photo'), img = btn.querySelector('img.pic'), i = 0;
     btn.addEventListener('click', function () {
