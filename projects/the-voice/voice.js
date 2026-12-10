@@ -2133,9 +2133,9 @@ function readSingerForm() {
 function drawMyPhotos() {
   const box = $('sPhotos');
   if (!box) return;
-  const have = [1, 2, 3].filter((n) => myPhotos[n]);
+  const have = [1, 2, 3].filter((n) => /^data:image\/(jpeg|png|webp);base64,/i.test(myPhotos[n] || ''));
   const free = [1, 2, 3].find((n) => !myPhotos[n]);
-  const html = `${have.map((n) => `<span class="s-photo"><img src="${myPhotos[n]}" alt="Photo ${n}"><button type="button" class="photo-del" data-sphoto-del="${n}" title="Remove photo" aria-label="Remove photo ${n}">✕</button></span>`).join('')}
+  const html = `${have.map((n) => `<span class="s-photo"><img src="${esc(myPhotos[n])}" alt="Photo ${n}"><button type="button" class="photo-del" data-sphoto-del="${n}" title="Remove photo" aria-label="Remove photo ${n}">✕</button></span>`).join('')}
     ${free ? `<button type="button" class="s-photo-add" data-sphoto-add="${free}">${sPhotoBusy ? 'Uploading…' : '+ Add photo'}</button>` : ''}`;
   if (box._html !== html) { box._html = html; box.innerHTML = html; }
 }
@@ -2368,7 +2368,7 @@ async function openDetails(pid) {
   const wrap = document.createElement('div');
   wrap.className = 'crop-modal';
   const rows = Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
-    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${k === 'trackLink'
+    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${k === 'trackLink' && /^https?:\/\//i.test(d[k])
       ? `<audio controls preload="none" src="${esc(d[k])}"></audio><br><a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d.trackName || 'Open the backing track')} ↗</a>`
       : esc(showAnswer(k, d[k]))}</dd></div>`).join('');
   wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Singer details">
@@ -2405,9 +2405,9 @@ async function openDetails(pid) {
     }
   });
   const pics = (await Promise.all([1, 2, 3].map((n) => fs.getDoc(fs.doc(db, 'voiceSingerPhotos', `${pid}-${n}`)).then((s) => s.data()?.data || '').catch(() => ''))))
-    .map((src, k) => [src, k + 1]).filter(([src]) => src);
+    .map((src, k) => [src, k + 1]).filter(([src]) => /^data:image\/(jpeg|png|webp);base64,/i.test(src));
   const box = wrap.querySelector('#dPhotos');
-  if (box) box.innerHTML = pics.length ? pics.map(([src, n]) => `<figure class="d-photo"><a href="${src}" download="${esc(`${d.first || 'singer'}-${d.last || ''}-${n}`.replace(/\s+/g, '-'))}.jpg" title="Download"><img src="${src}" alt="Photo ${n}"></a>
+  if (box) box.innerHTML = pics.length ? pics.map(([src, n]) => `<figure class="d-photo"><a href="${esc(src)}" download="${esc(`${d.first || 'singer'}-${d.last || ''}-${n}`.replace(/\s+/g, '-'))}.jpg" title="Download"><img src="${esc(src)}" alt="Photo ${n}"></a>
       <button class="btn sm" data-use-photo="${n}">Use as profile photo</button></figure>`).join('') : '<p class="muted small">No photos.</p>';
 }
 

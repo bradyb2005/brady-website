@@ -170,6 +170,10 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.loginEmail == request.auth.token.email.lower()
         && request.resource.data.about is string && request.resource.data.about.size() <= 2000
+        && (!('trackLink' in request.resource.data)
+            || (request.resource.data.trackLink is string
+                && request.resource.data.trackLink.size() <= 2000
+                && (request.resource.data.trackLink == '' || request.resource.data.trackLink.matches('^https?://.*'))))
         && request.resource.data.updatedAt == request.time);
       allow delete: if isVoiceHost();
     }
@@ -180,7 +184,9 @@ service cloud.firestore {
       allow create, update: if (isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]')))
         && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
         && request.resource.data.data is string
-        && request.resource.data.data.size() < 1000000;
+        && request.resource.data.data.size() < 1000000
+        && request.resource.data.data.matches('^data:image/(jpeg|png|webp);base64,.*')
+        && request.resource.data.updatedAt == request.time;
     }
   }
 }
