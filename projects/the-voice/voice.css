@@ -341,17 +341,19 @@ body.screen-mode { overflow: hidden; }
   background: radial-gradient(ellipse 60% 55% at 50% 52%, rgba(7, 5, 10, .92), rgba(7, 5, 10, .55) 70%, rgba(7, 5, 10, .25)); }
 .slide-mode { padding: 0; }
 .slide-mode main { place-items: stretch; }
-.slide { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 6vh 6vw 4vh; }
+.slide { height: 100%; display: flex; flex-direction: column; align-items: center; padding: 5.5vh 6vw 3vh; }
 .slide-num { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; font-style: normal; text-transform: uppercase;
-  font-size: 11vh; line-height: 1; letter-spacing: .2em; margin: 0 0 0 .2em; color: #fff; background: none; -webkit-text-fill-color: #fff;
+  font-size: 7vh; line-height: 1; letter-spacing: .2em; margin: 0 0 0 .2em; color: #fff; background: none; -webkit-text-fill-color: #fff;
   text-shadow: 0 0 2.5vh rgba(255, 255, 255, .25); }
+/* keep the singer details clear of the corner logo and check-in box */
+.slide > .slide-num { margin-bottom: 4vh; }
 .slide-num.small { font-size: 5vh; margin-bottom: 2vh; }
 .slide-body { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; gap: 4.5vw; min-height: 0; }
-.slide-photo { width: 52vh; height: 52vh; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
+.slide-photo { width: 62vh; height: 62vh; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: grid; place-items: center;
   background: linear-gradient(135deg, #3a0a14, #140b10); box-shadow: 0 0 0 .6vh rgba(255, 255, 255, .06), 0 0 8vh rgba(255, 31, 61, .45); }
 .slide-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .slide-photo span { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; font-size: 16vh; color: rgba(255, 255, 255, .25); }
-.slide-info { min-width: 0; max-width: calc(88vw - 52vh - 4.5vw); --fit: 1; }
+.slide-info { min-width: 0; max-width: calc(90vw - 62vh - 4.5vw); --fit: 1; }
 .slide-name { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .1em;
   line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; margin-bottom: 2.5vh; padding: 0 .15em .12em 0;
   /* Chrome letters like the logo: a polished silver-pink face, a dark 3D edge below, then a red glow */
@@ -362,7 +364,7 @@ body.screen-mode { overflow: hidden; }
     drop-shadow(0 0 1.2vh rgba(255, 36, 64, .75)) drop-shadow(0 0 3vh rgba(255, 36, 64, .35)); }
 .slide-info ul { list-style: none; margin: 0; padding: 0; }
 .slide-info li { display: flex; align-items: flex-start; gap: .23em; font-family: 'Montserrat', sans-serif; font-weight: 400;
-  font-size: calc(7vh * var(--fit)); line-height: 1.2; color: #fff; overflow-wrap: anywhere; text-wrap: balance;
+  font-size: calc(8.2vh * var(--fit)); line-height: 1.2; color: #fff; overflow-wrap: anywhere; text-wrap: balance;
   text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
 .slide-info li + li { margin-top: .12em; }
 /* Long lines wrap; the icon stays beside the first line */
@@ -398,8 +400,7 @@ body.screen-mode { overflow: hidden; }
 .photo-btn.logo img { object-fit: contain; padding: 4px; }
 
 /* leave room for the check-in box in the corner (also on squarer projectors and for #10 and up) */
-.slide-mode:has(.join-box.corner) .slide-num { font-size: min(9.5vh, 4.4vw); margin-right: 12vh; }
-.slide-mode:has(.join-box.corner) .slide { padding-top: 5vh; }
+.slide-mode:has(.join-box.corner) .slide-num { font-size: min(7vh, 3.4vw); }
 .chip .avatar.chip-pic.initials { font-size: 15px; }
 .screen .chip .avatar.chip-pic.initials { font-size: 3.4vh; }
 .aud-pic svg { width: 58%; height: 58%; fill: #ff8a9a; }

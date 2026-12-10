@@ -978,7 +978,7 @@ function singerSlide(cur, phase) {
     cur.artist && ['person', cur.artist],
     cur.hometown && ['pin', placeWithFlag(cur.hometown)],
   ].filter(Boolean);
-  const nameSize = Math.min(9, Math.max(6, 125 / Math.max(8, cur.name.length))); // long names start smaller; fitSlide() does the rest
+  const nameSize = Math.min(10.5, Math.max(7, 145 / Math.max(8, cur.name.length))); // long names start smaller; fitSlide() does the rest
   const pic = photo(cur.id);
   let foot;
   if (phase === 'voting') {
