@@ -389,8 +389,9 @@ function renderReview() {
     const n = new Map(counts);
     const options = [...approvedFor(q.id)].sort((x, y) => (n.get(y) || 0) - (n.get(x) || 0))
       .map((a) => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+    const answered = answeredCount(q.id), lim = limitOf();
     return `<article class="card qcard">
-      <h3>${esc(q.text)}</h3>
+      <h3>${esc(q.text)}<span class="q-total" title="People who answered this question"><b>${answered}${lim?.per === 'question' ? `<span class="of">/${lim.n}</span>` : ''}</b> response${answered === 1 ? '' : 's'}</span></h3>
       ${pend.length ? `<p class="sub">New answers to check</p>
       <ul class="pending">${pend.map((g) => `
         <li data-q="${esc(q.id)}" data-key="${esc(g.key)}">

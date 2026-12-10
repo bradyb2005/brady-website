@@ -228,12 +228,12 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 
 /* Results: how many people answered each question, top right of its card */
 #tab-results .qcard h3 { display: flex; align-items: center; gap: 10px; }
-#tab-results .q-total { margin-left: auto; padding-left: 12px; white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--muted); }
+.q-total { margin-left: auto; padding-left: 12px; white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--muted); }
 #tab-results .r-total { margin: 14px 0 2px; font-size: 14px; font-weight: 500; color: var(--muted); }
 #tab-results .r-total b { font-size: 20px; font-weight: 800; color: var(--text); margin-right: 3px; }
 #tab-results .r-note { margin-top: 0; }
-#tab-results .q-total b .of, #tab-results .r-total b .of { font-weight: 600; color: var(--muted); }
-#tab-results .q-total b { font-size: 20px; font-weight: 800; color: var(--text); margin-right: 3px; }
+.q-total b .of, #tab-results .r-total b .of { font-weight: 600; color: var(--muted); }
+.q-total b { font-size: 20px; font-weight: 800; color: var(--text); margin-right: 3px; }
 
 /* a message that just appeared pulses once */
 .notice.notice-pulse { animation: notice-pulse .9s ease; }
