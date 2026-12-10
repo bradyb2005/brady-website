@@ -389,7 +389,11 @@ body.screen-mode { overflow: hidden; }
 .aud-pic svg { width: 58%; height: 58%; fill: #ff8a9a; }
 
 /* ---------- intermission */
-.break-group { display: inline-flex; gap: 6px; align-items: center; }
+.break-group { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.break-len { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.break-len input { width: 4.2em; text-align: center; font: inherit; font-weight: 700; color: var(--text); background: var(--card2);
+  border: 1px solid var(--line, rgba(255, 255, 255, .15)); border-radius: 10px; padding: 9px 6px; }
+.break-ends { color: var(--muted); font-size: .92em; }
 .phase-intermission { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 .up-next { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--muted); margin-top: 14px; }
 .up-next b { color: var(--text); }

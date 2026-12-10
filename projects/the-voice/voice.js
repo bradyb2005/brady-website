@@ -55,7 +55,10 @@ const fail = (what) => (err) => notice(`${what}: ${esc(err.code || err.message)}
 function setHtml(el, html) {
   if (el._html === html) return;
   el._html = html;
+  // If you're typing in a box that gets redrawn, keep the cursor in it
+  const a = document.activeElement, keep = a && a.id && el.contains(a) ? a.id : null;
   el.innerHTML = html;
+  if (keep) document.getElementById(keep)?.focus();
 }
 const performers = () => config.performers || [];
 const judges = () => config.judges || [];
@@ -155,8 +158,10 @@ const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `
 const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
 
 const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission' };
-const BREAK_MINS = [5, 10, 15, 20];
-let breakMins = Number(localStorage.getItem('voice-break-mins') || 5);
+const cleanBreakMins = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 90 ? n : null; };
+let breakMins = cleanBreakMins(localStorage.getItem('voice-break-mins')) || 5;
+const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const breakEndsText = () => { const n = cleanBreakMins($('breakMins')?.value ?? breakMins); return n ? `ends at ${clockAt(Date.now() + n * 60000)}` : 'enter 1–90 minutes'; };
 // Intermission: "We'll resume the show in about 5 minutes!", counting down by itself
 const resumeLeftMs = () => (live.phase === 'intermission' && live.resumeAt ? Math.max(0, live.resumeAt.toMillis() - Date.now()) : null);
 function resumeText() {
@@ -262,7 +267,8 @@ function renderLive() {
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
   const toPreshow = cur || onBreak() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : 'Clear stage'}</button>` : '';
   const breakBtn = onBreak() || phase === 'voting' || !performers().length ? '' : `<span class="break-group"><button class="btn" data-act="intermission">Intermission ☕</button>
-      <select id="breakMins" aria-label="Intermission length">${BREAK_MINS.map((m) => `<option value="${m}"${m === breakMins ? ' selected' : ''}>${m} min</option>`).join('')}</select></span>`;
+      <label class="break-len"><input id="breakMins" type="number" inputmode="numeric" min="1" max="90" step="1" value="${breakMins}" aria-label="Intermission length in minutes"> min</label>
+      <span class="break-ends" data-break-ends>${breakEndsText()}</span></span>`;
 
   setHtml($('liveNow'), `<article class="card now">
       <div class="now-head">
@@ -334,10 +340,21 @@ $('tab-live').addEventListener('click', (e) => {
     setLive({ resumeAt: fs.Timestamp.fromMillis(base + 60000) });
   }
 });
+$('tab-live').addEventListener('input', (e) => {
+  if (e.target.id !== 'breakMins') return;
+  const n = cleanBreakMins(e.target.value);
+  if (n) { breakMins = n; localStorage.setItem('voice-break-mins', n); }
+  for (const el of document.querySelectorAll('[data-break-ends]')) el.textContent = breakEndsText();
+});
+$('tab-live').addEventListener('keydown', (e) => {
+  if (e.target.id === 'breakMins' && e.key === 'Enter') document.querySelector('[data-act="intermission"]')?.click();
+});
 $('tab-live').addEventListener('change', (e) => {
   if (e.target.id === 'breakMins') {
-    breakMins = Number(e.target.value);
-    localStorage.setItem('voice-break-mins', breakMins);
+    const n = cleanBreakMins(e.target.value);
+    if (n) e.target.value = n;
+    else e.target.value = breakMins;
+    for (const el of document.querySelectorAll('[data-break-ends]')) el.textContent = breakEndsText();
     return;
   }
   if (e.target.id !== 'voteSeconds') return;
@@ -1079,6 +1096,7 @@ async function rotateCode(force = false) {
 
 let closing = false;
 function tick() {
+  for (const el of document.querySelectorAll('[data-break-ends]')) { const t = breakEndsText(); if (el.textContent !== t) el.textContent = t; }
   if (live.phase === 'intermission') {
     const t = resumeText(), c = resumeClock();
     for (const el of document.querySelectorAll('[data-resume]')) if (el.textContent !== t) el.textContent = t;
