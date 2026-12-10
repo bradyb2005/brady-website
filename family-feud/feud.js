@@ -60,6 +60,21 @@ function canonicalFor(qid, raw) {
 // ---------------------------------------------------------------- public survey
 // Answers in progress are kept in this browser, so a reload doesn't lose them. Cleared once submitted.
 const DRAFT_KEY = 'feud-draft';
+// Web3Forms emails Brady when a response comes in. This key is public by design: it can only send mail to him.
+const NOTIFY_KEY = 'ea8cdc97-08e4-4901-82ea-15febb297aac';
+function notifyNewResponse() {
+  // Just a heads-up, no answers included. Fire and forget: a failure here never affects the person submitting.
+  fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({
+      access_key: NOTIFY_KEY,
+      subject: 'New Christmas Family Feud survey response',
+      from_name: 'Brady Bracken website',
+      message: 'Someone just submitted the Christmas Family Feud survey. Open the survey page and sign in to review it: https://bradyb2005.github.io/brady-website/family-feud/',
+    }),
+  }).catch(() => {});
+}
 function loadDraft() {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch { return {}; }
 }
@@ -187,6 +202,7 @@ $('form').addEventListener('submit', async (e) => {
     await fs.addDoc(fs.collection(db, 'feudResponses'), { groups, answers, createdAt: fs.serverTimestamp() });
     localStorage.setItem('feud-submitted', '1');
     localStorage.removeItem(DRAFT_KEY);
+    notifyNewResponse();
     $('form').reset();
     notice('');
     renderSurvey();
