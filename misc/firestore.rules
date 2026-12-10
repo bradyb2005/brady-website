@@ -49,7 +49,8 @@ service cloud.firestore {
     // voice/config   { performers, judges, judgeEmails, audienceWeight, joinOpen, judgingLocked }  public read
     // voice/live     { current, phase, opened, endsAt }  what's on stage right now                    public read
     // voice/results  { revealed: {pid: {...}}, leaderboard }  scores the host has revealed           public read
-    // voice/secret   { code, codeSetAt, prevCode, prevUntil, rotate, banned }  venue code (changes every minute)  owner only
+    // voice/secret   { code, codeSetAt, prevCode, prevUntil, rotate, banned }  venue code (changes every minute)  hosts only
+    // voice/hosts    { emails }  extra hosts                                                           hosts read, owner writes
     function voiceDoc(name) { return get(/databases/$(database)/documents/voice/$(name)).data; }
     function signedInEmail() {
       return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string;
@@ -57,20 +58,27 @@ service cloud.firestore {
     function isVoiceJudge() {
       return signedInEmail() && request.auth.token.email.lower() in voiceDoc('config').get('judgeEmails', []);
     }
+    // Hosts: the owner, plus the verified Google emails the owner lists in voice/hosts { emails }
+    function isVoiceHost() {
+      return isOwner() || (signedInEmail()
+        && exists(/databases/$(database)/documents/voice/hosts)
+        && request.auth.token.email.lower() in voiceDoc('hosts').get('emails', []));
+    }
     function isVoiceAudience() {
       return request.auth != null && exists(/databases/$(database)/documents/voiceAudience/$(request.auth.uid));
     }
 
+    // voice/secret and voice/hosts are hosts-only; only the owner changes who the hosts are
     match /voice/{docId} {
-      allow read: if docId != 'secret' || isOwner();
-      allow write: if isOwner();
+      allow read: if (docId != 'secret' && docId != 'hosts') || isVoiceHost();
+      allow write: if docId == 'hosts' ? isOwner() : isVoiceHost();
     }
 
     // Photos of singers and judges (shrunk JPEGs stored as data URLs). Anyone can see them; only the host changes them.
     match /voicePhotos/{photoId} {
       allow read: if true;
-      allow delete: if isOwner();
-      allow create, update: if isOwner()
+      allow delete: if isVoiceHost();
+      allow create, update: if isVoiceHost()
         && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
         && request.resource.data.data is string
         && request.resource.data.data.size() < 1000000;
@@ -78,9 +86,9 @@ service cloud.firestore {
 
     // Audience check-in: join with the code from the venue screen. Judges and the host can't join as audience.
     match /voiceAudience/{uid} {
-      allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow read: if isVoiceHost() || (request.auth != null && request.auth.uid == uid);
       allow create: if signedInEmail() && request.auth.uid == uid
-        && !isOwner() && !isVoiceJudge()
+        && !isVoiceHost() && !isVoiceJudge()
         && voiceDoc('config').get('joinOpen', false) == true
         && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'joinedAt'])
         && request.resource.data.name is string
@@ -94,15 +102,15 @@ service cloud.firestore {
         && !(uid in voiceDoc('secret').get('banned', []))
         && request.resource.data.joinedAt == request.time;
       // Test data (Setup > Load test data): the host may add pretend check-ins whose id starts with "test-"
-      allow create, update: if isOwner() && uid.matches('^test-[a-z0-9-]+$');
-      allow delete: if isOwner();
+      allow create, update: if isVoiceHost() && uid.matches('^test-[a-z0-9-]+$');
+      allow delete: if isVoiceHost();
     }
 
     // Audience votes, id "<performerId>_<uid>": a whole number 1 to 10, only while the host has voting open
     // for that performer. You can change your vote until voting closes.
     match /voiceVotes/{voteId} {
-      allow get: if isOwner() || (request.auth != null && voteId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
-      allow list: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow get: if isVoiceHost() || (request.auth != null && voteId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
+      allow list: if isVoiceHost() || (request.auth != null && resource.data.uid == request.auth.uid);
       allow create, update: if isVoiceAudience()
         && voteId == request.resource.data.pid + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['pid', 'uid', 'score', 'at'])
@@ -114,15 +122,15 @@ service cloud.firestore {
         && voiceDoc('live').phase == 'voting'
         && (voiceDoc('live').get('endsAt', null) == null || request.time < voiceDoc('live').endsAt + duration.value(3, 's'));
       // Test data: the host may add pretend votes from "test-" check-ins
-      allow create, update: if isOwner() && voteId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
-      allow delete: if isOwner();
+      allow create, update: if isVoiceHost() && voteId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
+      allow delete: if isVoiceHost();
     }
 
     // Judge scores, id "<performerId>_<uid>": 0 to 10, for any performer who has gone on stage.
     // Judges can change them any time until the host locks scoring.
     match /voiceJudgeScores/{scoreId} {
-      allow get: if isOwner() || (request.auth != null && scoreId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
-      allow list: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow get: if isVoiceHost() || (request.auth != null && scoreId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
+      allow list: if isVoiceHost() || (request.auth != null && resource.data.uid == request.auth.uid);
       allow create, update: if isVoiceJudge()
         && scoreId == request.resource.data.pid + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['pid', 'uid', 'email', 'score', 'note', 'at'])
@@ -135,8 +143,8 @@ service cloud.firestore {
         && request.resource.data.pid in voiceDoc('live').get('opened', [])
         && voiceDoc('config').get('judgingLocked', false) != true;
       // Test data: the host may add pretend scores from "test-" judges
-      allow create, update: if isOwner() && scoreId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
-      allow delete: if isOwner()
+      allow create, update: if isVoiceHost() && scoreId.matches('^[A-Za-z0-9]+_test-[a-z0-9-]+$');
+      allow delete: if isVoiceHost()
         || (isVoiceJudge() && resource.data.uid == request.auth.uid && voiceDoc('config').get('judgingLocked', false) != true);
     }
   }

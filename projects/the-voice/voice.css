@@ -704,3 +704,10 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .tumble-out { animation: tumble-out .45s cubic-bezier(.55, 0, .8, .2) both; animation-delay: calc(var(--k) * 110ms); }
 .tumble-out.tl { --rot: -16deg; } .tumble-out.tr { --rot: 16deg; }
 @keyframes tumble-out { to { opacity: 0; transform: rotate(var(--rot)) scale(.3); filter: blur(.3vh); } }
+
+/* Setup → Hosts */
+.host-list { list-style: none; padding: 0; margin: 0 0 10px; }
+.host-list li { display: flex; align-items: center; gap: 8px; }
+.host-email { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.host-add { display: flex; gap: 8px; max-width: 520px; }
+.host-add input { flex: 1; min-width: 0; }

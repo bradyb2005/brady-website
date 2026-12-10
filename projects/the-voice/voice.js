@@ -115,7 +115,11 @@ function judgeId(j) {
   return 'j' + h.toString(36);
 }
 const perfById = (id) => performers().find((p) => p.id === id);
-const isOwner = () => !!user && user.uid === OWNER_UID;
+// The main host (the site owner) plus anyone they add in Setup → Hosts. Everything host-only checks isOwner();
+// only the main host can change who the hosts are.
+const isMainHost = () => !!user && user.uid === OWNER_UID;
+let hostEmails = null, hostOk = false, hostStop = null; // voice/hosts { emails }, readable by hosts only
+const isOwner = () => isMainHost() || (!!user && hostOk);
 const myEmail = () => (user?.email || '').toLowerCase();
 const isJudge = () => !!user && !isOwner() && (config.judgeEmails || []).includes(myEmail());
 const fmt = (n, d = 2) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
@@ -755,6 +759,32 @@ function draftFromConfig() {
     prizes: [0, 1, 2].map((k) => ({ name: config.prizes?.[k]?.name || '' })),
   };
 }
+// ---- hosts (main host only): saved straight away, not with Save setup
+let hostStatus = '';
+async function setHosts(emails, msg) {
+  try {
+    await fs.setDoc(fs.doc(db, 'voice', 'hosts'), { emails }, { merge: true });
+    hostStatus = msg;
+  } catch (err) { hostStatus = `Couldn't save hosts: ${err.code || err.message}`; }
+  redrawSetup(); render();
+}
+$('tab-setup').addEventListener('submit', (e) => {
+  if (!e.target.matches('[data-host-add]')) return;
+  e.preventDefault();
+  const em = $('hostEmail').value.trim().toLowerCase();
+  const list = hostEmails || [];
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { hostStatus = 'That doesn\'t look like an email.'; return redrawSetup(), render(); }
+  if (em === myEmail() || list.includes(em)) { hostStatus = `${em} is already a host.`; return redrawSetup(), render(); }
+  if ((config.judgeEmails || []).includes(em)) { hostStatus = `${em} is a judge. Remove them from the judges first.`; return redrawSetup(), render(); }
+  setHosts([...list, em], `✓ ${em} is now a host`);
+});
+$('tab-setup').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-host-del]');
+  if (!b) return;
+  const em = b.dataset.hostDel;
+  if (confirm(`Remove ${em} as a host?`)) setHosts((hostEmails || []).filter((x) => x !== em), `✓ ${em} is no longer a host`);
+});
+
 // ---- performers: drag the grip to change the running order (mouse or touch), or focus it and use the arrow keys
 const GRIP = '<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true">' + [3, 9].flatMap((x) => [3, 9, 15].map((y) => `<circle cx="${x}" cy="${y}" r="1.6"/>`)).join('') + '</svg>';
 const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
@@ -872,6 +902,15 @@ function renderSetup() {
     </article>
     ${saveBar}`);
   setHtml($('tab-setup'), `
+    ${isMainHost() ? `<article class="card">
+      <h3>Hosts</h3>
+      <p class="hint">People who can run the show with you: everything you can do here, from the Live tab to the big screen, except change this list. They sign in with Google using this email.</p>
+      <ul class="edit-list host-list">${(hostEmails || []).map((em) => `<li><span class="host-email">${esc(em)}</span>
+        <button class="btn sm ghost trash" data-host-del="${esc(em)}" title="Remove host" aria-label="Remove ${esc(em)} as a host">${TRASH}</button></li>`).join('')
+        || '<li class="muted small">No other hosts yet.</li>'}</ul>
+      <form class="host-add" data-host-add><input type="email" id="hostEmail" placeholder="name@gmail.com" maxlength="120" aria-label="New host's email"><button class="btn">+ Add host</button></form>
+      ${hostStatus ? `<p class="small muted">${esc(hostStatus)}</p>` : ''}
+    </article>` : ''}
     <article class="card">
       <h3>Big screen</h3>
       <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The SUO Karaoke Club logo is built in; upload a different one here only if you want to replace it.</p>
@@ -2064,6 +2103,13 @@ function listenForRole() {
   auth.onAuthStateChanged(authObj, (u) => {
     user = u;
     notice('');
+    hostStop?.(); hostStop = null; hostEmails = null; hostOk = false;
+    // Is this person one of the extra hosts? Anyone else is refused the list, which simply means "no".
+    if (u) hostStop = fs.onSnapshot(fs.doc(db, 'voice', 'hosts'), (s) => {
+      hostEmails = s.data()?.emails || [];
+      hostOk = !isMainHost() && hostEmails.includes(myEmail());
+      listenForRole(); if (isOwner()) redrawSetup(); render();
+    }, () => { hostEmails = null; hostOk = false; listenForRole(); render(); });
     listenForRole();
     render();
   });
