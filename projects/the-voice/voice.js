@@ -1463,9 +1463,23 @@ function showNowPlaying() {
     el.dataset.id = id;
     el.innerHTML = `${np.art ? `<img class="np-art" src="${HELPER}/art?id=${encodeURIComponent(np.id)}" alt="">` : `<span class="np-art">♪</span>`}
       <div class="np-text"><span class="np-k"><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Now playing</span>
-      <b>${esc(np.title)}</b>${np.artist ? `<span>${esc(np.artist)}</span>` : ''}</div>`;
+      <b class="np-line"><span class="np-scroll">${esc(np.title)}</span></b>${np.artist ? `<span class="np-line np-artist"><span class="np-scroll">${esc(np.artist)}</span></span>` : ''}</div>`;
+  }
+  npMarquee(el);
+}
+// Text too long for the card slides left and back, like Apple Music
+function npMarquee(el) {
+  for (const line of el.querySelectorAll('.np-line')) {
+    const inner = line.firstElementChild;
+    const dist = Math.max(0, Math.ceil(inner.scrollWidth - line.clientWidth));
+    if (String(dist) === line.dataset.dist) continue;
+    line.dataset.dist = dist;
+    line.classList.toggle('marq', dist > 2);
+    line.style.setProperty('--dist', `${-dist}px`);
+    line.style.setProperty('--dur', `${(6 + dist / 25).toFixed(1)}s`);
   }
 }
+addEventListener('resize', () => { const el = $('nowPlaying'); if (el) npMarquee(el); });
 async function pollNowPlaying() {
   if (npBusy) return;
   npBusy = true;
