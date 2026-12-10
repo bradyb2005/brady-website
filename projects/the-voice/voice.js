@@ -1685,19 +1685,25 @@ function prizesSlide() {
   return `<div class="slide prz" style="--n:${list.length}">
     <h1 class="prz-title">${esc(prizeTitle())}</h1>
     <ul class="prz-list">${list.map((p, i) => `<li class="prz-row place-${p.n}" style="--i:${i}">
-      <span class="prz-text"><span class="prz-place">${PLACE[p.n]}:</span> ${esc(p.name)}</span>
+      <span class="prz-place">${PLACE[p.n]}:</span>${p.name ? `<span class="prz-name">${esc(p.name)}</span>` : ''}
       ${p.pic ? `<img class="prz-pic" src="${p.pic}" alt="">` : ''}</li>`).join('')}</ul>
     <div class="slide-foot">${followFoot()}</div>
   </div>`;
 }
-// Long prize names shrink the lines (all together) until every one fits across the screen
+// Long prize names wrap onto more lines. Only if the prizes then don't fit the screen does the longest name get smaller,
+// a step at a time; the others, and the "1ST:" labels, keep their size.
 function fitPrizes() {
   const list = document.querySelector('#screen .prz-list');
   if (!list) return;
-  let f = 1;
-  list.style.setProperty('--pf', f);
-  const tooWide = () => [...list.children].some((li) => li.scrollWidth > list.clientWidth + 1) || list.scrollHeight > list.clientHeight + 1;
-  while (tooWide() && f > 0.3) { f -= 0.04; list.style.setProperty('--pf', f.toFixed(2)); }
+  const rows = [...list.children];
+  rows.forEach((r) => r.style.setProperty('--pf', 1));
+  const pf = (r) => Number(r.style.getPropertyValue('--pf'));
+  const over = () => list.scrollHeight > list.clientHeight + 1 || rows.some((r) => r.scrollWidth > r.clientWidth + 1);
+  for (let n = 0; n < 60 && over(); n++) {
+    const tallest = rows.filter((r) => pf(r) > 0.35).sort((a, b) => b.getBoundingClientRect().height - a.getBoundingClientRect().height)[0];
+    if (!tallest) break;
+    tallest.style.setProperty('--pf', (pf(tallest) - 0.05).toFixed(2));
+  }
 }
 if (SCREEN) addEventListener('resize', fitPrizes);
 

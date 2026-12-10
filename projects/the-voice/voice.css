@@ -641,22 +641,24 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 /* ---------- prize pool slide (big screen): neon title, then a line per place with its picture */
 .prizes-mode { padding: 0; }
 .prizes-mode main { place-items: stretch; grid-template-columns: minmax(0, 1fr); } /* long names mustn't widen the slide */
-.prz { padding: 6vh 6vw 2vh; min-width: 0; width: 100%; }
+.prz { padding: 6vh 6vw 4.5vh; min-width: 0; width: 100%; } /* bottom: lifts the FOLLOW line a little */
 .prz-title { margin: 0 0 3vh; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase;
   letter-spacing: .12em; font-size: 13vh; line-height: 1; color: #fff8c4;
   text-shadow: 0 0 .04em #fff, 0 0 .12em #ffd60a, 0 0 .3em #ff9f0a, 0 0 .6em rgba(255, 140, 0, .55);
   animation: prz-flicker 1.1s steps(1) both; }
 .prz-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column;
-  justify-content: space-evenly; --pf: 1; }
-.prz-row { display: flex; align-items: center; gap: 3vw; min-width: 0; height: calc(100% / max(var(--n), 2)); max-height: 22vh;
+  justify-content: space-evenly; }
+/* One line per place: "3RD:" (always the same size, centred on the name), the name (wraps when long), then its picture */
+.prz-row { --pf: 1; display: flex; align-items: center; gap: 3vw; min-width: 0;
+  font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; text-transform: uppercase;
+  letter-spacing: .14em; line-height: 1.05; color: #fff; -webkit-text-stroke: .012em currentColor;
   opacity: 0; animation: prz-in .6s cubic-bezier(.2, .8, .3, 1) both; animation-delay: calc(.5s + var(--i) * .35s); }
-.prz-text { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; text-transform: uppercase;
-  letter-spacing: .14em; font-size: calc(11vh * var(--pf)); line-height: 1; white-space: nowrap; color: #fff;
-  -webkit-text-stroke: .012em currentColor; }
-.prz-row.place-1 .prz-text { color: #ffe066; text-shadow: 0 0 .05em #fff3b0, 0 0 .2em #ffb300, 0 0 .5em rgba(255, 120, 0, .6); }
-.prz-row.place-2 .prz-text { text-shadow: 0 0 .05em #fff, 0 0 .2em rgba(255, 255, 255, .7), 0 0 .5em rgba(200, 220, 255, .4); }
-.prz-row.place-3 .prz-text { color: #f0a464; text-shadow: 0 0 .05em #ffd2a8, 0 0 .2em #cd7f32, 0 0 .5em rgba(205, 110, 40, .6); } /* bronze */
-.prz-pic { height: 100%; max-width: 30vw; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 1.5vh 2.5vh rgba(0, 0, 0, .6));
+.prz-place { flex-shrink: 0; font-size: 9vh; white-space: nowrap; margin-right: -1.6vw; }
+.prz-name { flex: 0 1 auto; min-width: 0; font-size: calc(9vh * var(--pf)); text-wrap: balance; overflow-wrap: break-word; }
+.prz-row.place-1 { color: #ffe066; text-shadow: 0 0 .05em #fff3b0, 0 0 .2em #ffb300, 0 0 .5em rgba(255, 120, 0, .6); }
+.prz-row.place-2 { text-shadow: 0 0 .05em #fff, 0 0 .2em rgba(255, 255, 255, .7), 0 0 .5em rgba(200, 220, 255, .4); }
+.prz-row.place-3 { color: #f0a464; text-shadow: 0 0 .05em #ffd2a8, 0 0 .2em #cd7f32, 0 0 .5em rgba(205, 110, 40, .6); } /* bronze */
+.prz-pic { flex-shrink: 0; height: min(19vh, calc(54vh / var(--n))); max-width: 26vw; object-fit: contain; filter: drop-shadow(0 1.5vh 2.5vh rgba(0, 0, 0, .6));
   animation: prz-pop .7s cubic-bezier(.3, 1.5, .5, 1) both; animation-delay: calc(.75s + var(--i) * .35s); }
 .prz .slide-foot { animation: sing-fade .6s ease both; animation-delay: calc(.9s + var(--n) * .35s); }
 @keyframes prz-in { from { opacity: 0; transform: translateX(-6vw); filter: blur(.6vh); } to { opacity: 1; transform: none; filter: blur(0); } }
