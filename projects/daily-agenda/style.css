@@ -61,7 +61,7 @@ main.wrap { padding-bottom: calc(40px + env(safe-area-inset-bottom)); } /* room 
 .filters button.on[data-f="all"]{color:var(--bg)}
 .filters button.on[data-f="other"]{color:var(--text)}
 h1 { display: flex; align-items: center; gap: 8px; }
-h1 .home img { width: 30px; height: 30px; display: block; }
+h1 .home img { width: 30px; height: 30px; display: block; object-fit: contain; }
 .cal { font-size: 13px; color: var(--text); text-decoration: none; border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; background: var(--card); }
 .short { display: none; }
 

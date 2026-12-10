@@ -37,7 +37,7 @@ a { color: var(--gold); }
 
 nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 20px; font-weight: 700; }
-.brand .home img { width: 30px; height: 30px; display: block; }
+.brand .home img { width: 30px; height: 30px; display: block; object-fit: contain; }
 .brand .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .brand .title-logo { display: block; min-width: 0; }
 .brand .title-logo img { display: block; height: 60px; width: auto; max-width: 100%; margin: -14px 0 -14px 2px; }
