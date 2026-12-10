@@ -736,10 +736,10 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .judges-mode main { place-items: stretch; grid-template-columns: minmax(0, 1fr); }
 .jin { padding: 7vh 6vw 4.5vh; min-width: 0; width: 100%; }
 .jin-head { margin: 0; font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; text-transform: uppercase;
-  font-style: normal; letter-spacing: .28em; padding-left: .28em; font-size: 9vh; line-height: 1; color: #fff; white-space: nowrap;
+  font-style: normal; letter-spacing: .28em; padding-left: .28em; font-size: min(9vh, 5vw); line-height: 1; color: #fff; white-space: nowrap;
   text-shadow: 0 0 .25em rgba(255, 255, 255, .35); }
 .jin-intro { justify-content: center; }
-.jin-intro .jin-head { flex: 1; display: grid; place-items: center; font-size: 12vh; animation: jin-head-in 1s cubic-bezier(.2, .8, .3, 1) both; }
+.jin-intro .jin-head { flex: 1; display: grid; place-items: center; font-size: min(12vh, 5.1vw); animation: jin-head-in 1s cubic-bezier(.2, .8, .3, 1) both; }
 .jin-intro .slide-foot { animation: sing-fade .6s ease both .8s; }
 .jin-card { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3vw; }
 .jin-pic-wrap { flex-shrink: 0; display: block; animation: jin-pic-in .8s cubic-bezier(.2, .9, .3, 1.2) both .1s; }
