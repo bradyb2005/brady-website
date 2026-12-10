@@ -1358,6 +1358,14 @@ function followFoot() {
       ${handle ? `: <span class="ig">${ICON.camera}${esc(handle)}</span>` : ''}</div>`;
 }
 
+// "Vote now on your phone" as a wave of hopping letters; the phase is set from the clock so a re-render doesn't restart it
+const WAVE_MS = 2200;
+function voteWave(text) {
+  const t = (Date.now() % WAVE_MS) / 1000;
+  return [...text].map((ch, i) => ch === ' ' ? '<span class="sp"> </span>'
+    : `<span aria-hidden="true" style="animation-delay:${(i * 0.045 - t).toFixed(3)}s">${esc(ch)}</span>`).join('');
+}
+
 function singerSlide(cur, phase) {
   const s = scoreFor(cur.id);
   const lines = [
@@ -1369,7 +1377,7 @@ function singerSlide(cur, phase) {
   const pic = photo(cur.id);
   let foot;
   if (phase === 'voting') {
-    foot = `<div class="slide-vote"><span class="pulse">Vote now on your phone</span>
+    foot = `<div class="slide-vote"><span class="pulse vote-wave" aria-label="Vote now on your phone">${voteWave('Vote now on your phone')}</span>
       ${live.endsAt ? '<span class="countdown" data-countdown></span>' : ''}
       <span class="votes-in">${s.audienceVotes} vote${s.audienceVotes === 1 ? '' : 's'} in</span></div>`;
   } else if (phase === 'closed') {

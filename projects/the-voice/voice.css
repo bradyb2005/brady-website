@@ -382,6 +382,15 @@ body.screen-mode { overflow: hidden; }
 .slide-vote { display: flex; align-items: center; gap: 3vh; font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic;
   text-transform: uppercase; letter-spacing: .14em; font-size: 4.6vh; color: #fff; }
 .slide-vote .pulse { color: #ff2440; text-shadow: 0 0 2vh rgba(255, 36, 64, .9); }
+/* Letters hop in a wave, and the whole line throbs and glows */
+.slide-vote .vote-wave { display: inline-flex; animation: vote-throb 1.1s ease-in-out infinite; transform-origin: center; }
+.vote-wave > span { display: inline-block; animation: vote-hop 2.2s cubic-bezier(.3, 0, .3, 1) infinite; }
+.vote-wave > .sp { width: .35em; animation: none; }
+@keyframes vote-hop { 0%, 30%, 100% { transform: translateY(0) scale(1); color: #ff2440; }
+  12% { transform: translateY(-2.2vh) scale(1.25) rotate(-4deg); color: #fff; text-shadow: 0 0 2vh #ff2440, 0 0 5vh rgba(255, 36, 64, .9); }
+  22% { transform: translateY(.4vh) scale(.95); } }
+@keyframes vote-throb { 0%, 100% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.07); filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .vote-wave, .vote-wave > span { animation: none; } }
 .slide-vote .countdown { color: var(--gold); font-size: 6vh; }
 .slide-vote .votes-in { font-weight: 400; font-style: normal; font-size: 3.4vh; letter-spacing: .2em; color: var(--muted); }
 .slide-vote.quiet { font-weight: 400; font-style: normal; font-size: 3.6vh; letter-spacing: .25em; color: var(--muted); }
