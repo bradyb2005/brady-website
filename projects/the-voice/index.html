@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Voice UBCO 2027 | Live Voting</title>
+<meta name="description" content="Live audience and judge voting for The Voice UBCO 2027.">
+<meta name="theme-color" content="#0b0a12">
+<link rel="icon" href="../../assets/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../../assets/app-icon-180.png">
+<link rel="stylesheet" href="../../assets/layout.css">
+<link rel="stylesheet" href="voice.css?v=1">
+</head>
+<body>
+<div class="spot"></div>
+<div class="wrap">
+  <nav>
+    <div class="brand">
+      <a class="home" href="../../" title="Home"><img src="../../assets/logo.svg" alt="Home"></a>
+      <span class="title">The Voice UBCO 2027</span>
+      <span class="pill building"><span class="pill-label">Under construction</span></span>
+    </div>
+    <div class="links">
+      <span id="who" class="who" hidden></span>
+      <button id="signOut" class="linkbtn" hidden>Sign out</button>
+    </div>
+  </nav>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <!-- Not signed in -->
+  <section id="welcome" hidden>
+    <header class="hero">
+      <p class="presents">SUO Karaoke Club presents</p>
+      <h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
+      <p class="eyebrow">Live voting · April 2027</p>
+      <p class="lede">At the show? Sign in and enter the code on the big screen. After each singer finishes, you vote from 1 to 10. Your votes count as one of the judges.</p>
+      <button class="btn primary big-btn" id="signIn">Sign in with Google to vote</button>
+      <p class="hint">Judges: sign in with the Google account the host added.</p>
+    </header>
+  </section>
+
+  <!-- Audience: check in with the venue code -->
+  <section id="join" class="card narrow" hidden>
+    <h2>Check in</h2>
+    <p class="muted">Enter the code on the big screen at the venue. This keeps voting to people who are actually there.</p>
+    <form id="joinForm" autocomplete="off">
+      <label class="field"><span>Your name</span>
+        <input id="joinName" maxlength="40" required placeholder="First and last name"></label>
+      <label class="field"><span>Code on the screen</span>
+        <input id="joinCode" maxlength="12" required placeholder="e.g. K7Q2" autocapitalize="characters" class="code-input"></label>
+      <button class="btn primary" id="joinBtn">Check in</button>
+    </form>
+  </section>
+
+  <!-- Audience: voting -->
+  <section id="audience" hidden>
+    <div id="stage" class="card stage"></div>
+    <div id="myResults"></div>
+  </section>
+
+  <!-- Judges -->
+  <section id="judge" hidden>
+    <div class="section-head">
+      <h2>Judge scoring</h2>
+      <p class="hint">Score each singer from 0 to 10. It saves as you go, and you can change any score until the host locks scoring. Only the host sees your scores and notes.</p>
+    </div>
+    <div id="judgeList"></div>
+  </section>
+
+  <!-- Host -->
+  <section id="host" hidden>
+    <div class="tabs" role="tablist">
+      <button data-tab="live" class="on">Live</button>
+      <button data-tab="results">Results</button>
+      <button data-tab="audience">Audience <span id="audCount" class="count"></span></button>
+      <button data-tab="setup">Setup</button>
+      <a class="tablink" href="?screen" target="_blank">Open big screen ↗</a>
+    </div>
+    <div id="tab-live" class="tab"></div>
+    <div id="tab-results" class="tab" hidden></div>
+    <div id="tab-audience" class="tab" hidden></div>
+    <div id="tab-setup" class="tab" hidden></div>
+  </section>
+
+  <footer>
+    <span>© 2026 Brady Bracken · <a href="../../misc/privacy/#voice">Privacy</a></span>
+    <span id="uidHint" class="muted"></span>
+  </footer>
+</div>
+
+<!-- Big screen for the projector (?screen), host only -->
+<div id="screen" class="screen" hidden></div>
+
+<script type="module" src="voice.js?v=1"></script>
+</body>
+</html>

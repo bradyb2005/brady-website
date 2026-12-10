@@ -1,0 +1,831 @@
+// The Voice UBCO 2027: live audience + judge voting.
+//
+// Firestore (rules in /firestore.rules enforce all of this):
+//   voice/config          { performers: [{id, name, song}], judges: [{name, email, weight}], judgeEmails: [email],
+//                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
+//   voice/live            { current: pid|null, phase: preshow|performing|voting|closed, opened: [pid], endsAt }
+//                                                                                          public read, host write
+//   voice/results         { revealed: {pid: {final, audienceAvg, audienceVotes, judges: [{name, score}]}}, leaderboard }
+//                         Scores the host has revealed. Written by the host's page.        public read, host write
+//   voice/secret          { code, banned: [uid] }  venue code for checking in             host only
+//   voiceAudience/{uid}   { name, email, code, joinedAt }  checked-in audience members    self + host read
+//   voiceVotes/{pid_uid}  { pid, uid, score 1-10, at }  only while voting is open        self + host read
+//   voiceJudgeScores/{pid_uid} { pid, uid, email, score 0-10, note, at }                  self + host read
+//
+// Final score = weighted average of each judge's score and the audience's average (which counts as one judge).
+// With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
+import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
+const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const params = new URLSearchParams(location.search);
+const SCREEN = params.has('screen');
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
+const VOTE_TIMES = [0, 30, 45, 60, 90, 120]; // seconds; 0 = no timer, host closes it
+
+let fs, db, authApi, authObj;
+let user = null;
+let config = {}, live = {}, results = {}, secret = null;
+// Host only
+let audience = [], votes = [], jscores = [];
+// Judge / audience: their own docs
+let myJoin = undefined; // undefined = loading, null = not checked in
+let myVotes = {}; // pid -> score
+let myScores = {}; // pid -> {score, note}
+let stops = []; // listeners for the signed-in role
+
+let tab = 'live';
+let voteSeconds = Number(localStorage.getItem('voice-vote-seconds') ?? 60);
+
+// ---------------------------------------------------------------- helpers
+function notice(html, kind = '') {
+  $('notice').hidden = !html;
+  $('notice').className = 'notice ' + kind;
+  $('notice').innerHTML = html || '';
+}
+const fail = (what) => (err) => notice(`${what}: ${esc(err.code || err.message)}`, 'err');
+// Only touch the DOM when the markup actually changed, so buttons aren't swapped out under someone's finger.
+function setHtml(el, html) {
+  if (el._html === html) return;
+  el._html = html;
+  el.innerHTML = html;
+}
+const performers = () => config.performers || [];
+const judges = () => config.judges || [];
+const perfById = (id) => performers().find((p) => p.id === id);
+const isOwner = () => !!user && user.uid === OWNER_UID;
+const myEmail = () => (user?.email || '').toLowerCase();
+const isJudge = () => !!user && !isOwner() && (config.judgeEmails || []).includes(myEmail());
+const fmt = (n, d = 2) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
+const fmtScore = (n) => (n == null ? '–' : Number.isInteger(n) ? String(n) : n.toFixed(1));
+const newId = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x');
+const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
+const joinUrl = (code) => `${location.origin}${location.pathname}?code=${encodeURIComponent(code || '')}`;
+const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, Math.ceil((live.endsAt.toMillis() - Date.now()) / 1000)) : null);
+const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
+
+const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed' };
+
+// ---------------------------------------------------------------- scoring (host)
+function scoreFor(pid) {
+  const members = new Set(audience.map((a) => a.id));
+  const vs = votes.filter((v) => v.pid === pid && members.has(v.uid)); // removed members' votes don't count
+  const audienceAvg = vs.length ? vs.reduce((s, v) => s + v.score, 0) / vs.length : null;
+  const js = judges().map((j) => {
+    const s = jscores.find((x) => x.pid === pid && x.email === j.email);
+    return { name: j.name, email: j.email, weight: Number(j.weight ?? 1), score: s ? s.score : null, note: s?.note || '' };
+  });
+  const aw = Number(config.audienceWeight ?? 1);
+  let num = 0, den = 0;
+  for (const j of js) if (j.score != null && j.weight > 0) { num += j.weight * j.score; den += j.weight; }
+  if (audienceAvg != null && aw > 0) { num += aw * audienceAvg; den += aw; }
+  const final = den ? num / den : null;
+  const complete = js.every((j) => j.score != null || j.weight === 0) && (audienceAvg != null || aw === 0);
+  return { pid, audienceAvg, audienceVotes: vs.length, judges: js, final, complete };
+}
+
+function publicResult(s) {
+  return {
+    final: r2(s.final), audienceAvg: r2(s.audienceAvg), audienceVotes: s.audienceVotes, complete: s.complete,
+    judges: s.judges.map((j) => ({ name: j.name, score: j.score })),
+  };
+}
+
+// Keep revealed scores up to date as judges change them. Debounced so a burst of edits is one write.
+let publishTimer = 0;
+function syncRevealed() {
+  if (!isOwner() || SCREEN) return; // the host page does this; the big screen only reads
+  const revealed = results.revealed || {};
+  const next = {};
+  for (const pid of Object.keys(revealed)) if (perfById(pid)) next[pid] = publicResult(scoreFor(pid));
+  if (JSON.stringify(next) === JSON.stringify(revealed)) return;
+  clearTimeout(publishTimer);
+  publishTimer = setTimeout(() => fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: next }, { merge: true })
+    .catch(fail("Couldn't update revealed scores")), 800);
+}
+
+// ---------------------------------------------------------------- host actions
+const setLive = (data) => fs.setDoc(fs.doc(db, 'voice', 'live'), data, { merge: true }).catch(fail("Couldn't update the stage"));
+const setConfig = (data) => fs.setDoc(fs.doc(db, 'voice', 'config'), data, { merge: true }).catch(fail("Couldn't save"));
+const setResults = (data) => fs.setDoc(fs.doc(db, 'voice', 'results'), data, { merge: true }).catch(fail("Couldn't save"));
+
+function startPerformer(pid) {
+  const opened = [...new Set([...(live.opened || []), pid])];
+  return setLive({ current: pid, phase: 'performing', opened, endsAt: null });
+}
+function openVoting() {
+  return setLive({ phase: 'voting', endsAt: voteSeconds ? fs.Timestamp.fromMillis(Date.now() + voteSeconds * 1000) : null });
+}
+const closeVoting = () => setLive({ phase: 'closed', endsAt: null });
+async function reveal(pid, on) {
+  const revealed = { ...(results.revealed || {}) };
+  if (on) revealed[pid] = publicResult(scoreFor(pid)); else delete revealed[pid];
+  // Replace the whole map so un-revealing removes the entry.
+  await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed, leaderboard: !!results.leaderboard }).catch(fail("Couldn't save"));
+}
+function nextPerformer() {
+  const list = performers();
+  const i = list.findIndex((p) => p.id === live.current);
+  return list.slice(i + 1).find((p) => !(live.opened || []).includes(p.id)) || list.find((p) => !(live.opened || []).includes(p.id));
+}
+
+// ---------------------------------------------------------------- host: Live tab
+function renderLive() {
+  const el = $('tab-live');
+  if (!el.querySelector('#liveNow')) el.innerHTML = '<div id="liveNow"></div><div id="liveStats"></div><div id="liveOrder"></div>';
+  const cur = perfById(live.current);
+  const phase = live.phase || 'preshow';
+  const next = nextPerformer();
+  const isRevealed = cur && results.revealed && cur.id in results.revealed;
+
+  let controls = '';
+  if (!cur) {
+    controls = performers().length
+      ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
+      : `<p class="muted">Add your performers in <b>Setup</b> first.</p>`;
+  } else if (phase === 'performing') {
+    controls = `<button class="btn primary big-btn" data-act="open">Song's over: open audience voting</button>
+      <label class="inline">Timer <select id="voteSeconds">${VOTE_TIMES.map((s) => `<option value="${s}"${s === voteSeconds ? ' selected' : ''}>${s ? `${s} seconds` : 'None (I close it)'}</option>`).join('')}</select></label>`;
+  } else if (phase === 'voting') {
+    controls = `<button class="btn danger big-btn" data-act="close">Close voting</button>
+      ${live.endsAt ? '<span class="countdown big-count" data-countdown></span>' : ''}`;
+  } else if (phase === 'closed') {
+    controls = `<button class="btn ${isRevealed ? '' : 'primary'}" data-act="reveal" data-pid="${cur.id}">${isRevealed ? 'Hide score from audience' : 'Reveal score to audience'}</button>
+      <button class="btn" data-act="open">Reopen voting</button>`;
+  }
+  const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
+  const toPreshow = cur ? `<button class="btn ghost" data-act="preshow" title="Clears the stage, e.g. for intermission">Clear stage</button>` : '';
+
+  setHtml($('liveNow'), `<article class="card now">
+      <div class="now-head">
+        <span class="phase phase-${phase}">${cur ? PHASE_LABEL[phase] : 'Stage empty'}</span>
+      </div>
+      <h2 class="now-name">${cur ? esc(cur.name) : '—'}</h2>
+      ${cur?.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
+      <div class="actions">${controls}</div>
+      <div class="actions sub-actions">${nextBtn}${toPreshow}</div>
+    </article>`);
+
+  // Live numbers for whoever's on stage
+  if (cur) {
+    const s = scoreFor(cur.id);
+    setHtml($('liveStats'), `<article class="card">
+      <div class="stats">
+        <div class="stat"><span class="k">Audience</span><span class="v">${fmt(s.audienceAvg)}</span><span class="d">${s.audienceVotes} of ${audience.length} voted</span></div>
+        ${s.judges.map((j) => `<div class="stat"><span class="k">${esc(j.name)}</span><span class="v">${fmtScore(j.score)}</span><span class="d">${j.score == null ? 'not scored yet' : `weight ${j.weight}`}</span></div>`).join('')}
+        <div class="stat total"><span class="k">Final</span><span class="v">${fmt(s.final)}</span><span class="d">${s.complete ? 'all in' : 'so far'}</span></div>
+      </div>
+      ${histogram(cur.id)}
+    </article>`);
+  } else setHtml($('liveStats'), '');
+
+  setHtml($('liveOrder'), `<article class="card">
+    <h3>Running order</h3>
+    <ol class="order">${performers().map((p) => {
+      const done = (live.opened || []).includes(p.id);
+      const now = p.id === live.current;
+      const s = done ? scoreFor(p.id) : null;
+      return `<li class="${now ? 'now' : done ? 'done' : ''}">
+        <span class="who-name"><b>${esc(p.name)}</b>${p.song ? `<span class="muted"> · ${esc(p.song)}</span>` : ''}</span>
+        <span class="mini">${now ? 'On stage' : done ? `${fmt(s.final)}${s.complete ? '' : '*'}` : ''}</span>
+        ${now ? '' : `<button class="btn sm" data-act="start" data-pid="${p.id}">${done ? 'Bring back' : 'Start'}</button>`}
+      </li>`;
+    }).join('')}</ol>
+    <p class="hint">* still waiting on a judge or the audience.</p>
+  </article>`);
+}
+
+function histogram(pid) {
+  const members = new Set(audience.map((a) => a.id));
+  const counts = Array(11).fill(0);
+  for (const v of votes) if (v.pid === pid && members.has(v.uid)) counts[v.score]++;
+  const max = Math.max(1, ...counts);
+  return `<div class="hist" aria-label="Audience votes by score">${counts.slice(1).map((c, i) =>
+    `<div class="bar" title="${c} voted ${i + 1}"><span style="height:${(c / max) * 100}%"></span><em>${i + 1}</em></div>`).join('')}</div>`;
+}
+
+$('tab-live').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'start') {
+    if (live.phase === 'voting' && !confirm('Voting is still open for the current singer. Close it and move on?')) return;
+    startPerformer(b.dataset.pid);
+  } else if (act === 'open') openVoting();
+  else if (act === 'close') closeVoting();
+  else if (act === 'reveal') reveal(b.dataset.pid, !(results.revealed && b.dataset.pid in results.revealed));
+  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null });
+});
+$('tab-live').addEventListener('change', (e) => {
+  if (e.target.id !== 'voteSeconds') return;
+  voteSeconds = Number(e.target.value);
+  localStorage.setItem('voice-vote-seconds', voteSeconds);
+});
+
+// ---------------------------------------------------------------- host: Results tab
+function renderResults() {
+  const rows = performers().map((p) => ({ p, s: scoreFor(p.id), opened: (live.opened || []).includes(p.id) }))
+    .filter((r) => r.opened)
+    .sort((a, b) => (b.s.final ?? -1) - (a.s.final ?? -1));
+  const revealed = results.revealed || {};
+  setHtml($('tab-results'), `
+    <article class="card">
+      <div class="toggles">
+        <label class="switch"><input type="checkbox" id="leaderboardToggle"${results.leaderboard ? ' checked' : ''}> Show leaderboard to everyone <span class="hint">(revealed scores only)</span></label>
+        <label class="switch"><input type="checkbox" id="lockToggle"${config.judgingLocked ? ' checked' : ''}> Lock judges' scores</label>
+      </div>
+      <p class="hint">Final = weighted average of each judge and the audience average (the audience counts as one judge, weight ${esc(config.audienceWeight ?? 1)}). Change weights in Setup.</p>
+    </article>
+    ${rows.length ? `<div class="table-wrap"><table class="results">
+      <thead><tr><th>#</th><th>Singer</th><th>Final</th><th>Audience</th>${judges().map((j) => `<th>${esc(j.name)}</th>`).join('')}<th>Revealed</th></tr></thead>
+      <tbody>${rows.map(({ p, s }, i) => `<tr>
+        <td>${i + 1}</td><td><b>${esc(p.name)}</b>${p.song ? `<div class="muted small">${esc(p.song)}</div>` : ''}</td>
+        <td class="num strong">${fmt(s.final)}${s.complete ? '' : '*'}</td>
+        <td class="num">${fmt(s.audienceAvg)} <span class="muted small">(${s.audienceVotes})</span></td>
+        ${s.judges.map((j) => `<td class="num" title="${esc(j.note)}">${fmtScore(j.score)}${j.note ? ' 📝' : ''}</td>`).join('')}
+        <td><input type="checkbox" data-reveal="${p.id}"${p.id in revealed ? ' checked' : ''} aria-label="Reveal ${esc(p.name)}'s score"></td>
+      </tr>`).join('')}</tbody></table></div>
+      <p class="hint">* still waiting on a judge or the audience. Hover a judge's score to see their note.</p>
+      <button class="btn" id="csv">Download CSV</button>`
+    : '<p class="hint">Scores show up here once singers have been on stage.</p>'}`);
+}
+
+$('tab-results').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.id === 'leaderboardToggle') setResults({ leaderboard: t.checked });
+  else if (t.id === 'lockToggle') setConfig({ judgingLocked: t.checked });
+  else if (t.dataset.reveal) reveal(t.dataset.reveal, t.checked);
+});
+$('tab-results').addEventListener('click', (e) => {
+  if (e.target.id !== 'csv') return;
+  const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const head = ['Singer', 'Song', 'Final', 'Audience average', 'Audience votes', ...judges().flatMap((j) => [j.name, `${j.name} note`])];
+  const lines = performers().filter((p) => (live.opened || []).includes(p.id)).map((p) => {
+    const s = scoreFor(p.id);
+    return [p.name, p.song, r2(s.final), r2(s.audienceAvg), s.audienceVotes, ...s.judges.flatMap((j) => [j.score, j.note])].map(q).join(',');
+  });
+  const blob = new Blob([[head.map(q).join(','), ...lines].join('\n')], { type: 'text/csv' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'the-voice-ubco-results.csv' });
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// ---------------------------------------------------------------- host: Audience tab
+let audFilter = '';
+function renderAudience() {
+  $('audCount').textContent = audience.length || '';
+  const code = secret?.code || '';
+  const list = audience
+    .filter((a) => !audFilter || `${a.name} ${a.email}`.toLowerCase().includes(audFilter))
+    .sort((a, b) => (b.joinedAt?.toMillis?.() || 0) - (a.joinedAt?.toMillis?.() || 0));
+  const voteCount = (uid) => votes.filter((v) => v.uid === uid).length;
+  const top = `<article class="card">
+      <div class="code-row">
+        <div><span class="k">Venue code</span><div class="code">${esc(code || '····')}</div></div>
+        <div class="actions">
+          <button class="btn" id="newCode">New code</button>
+          <label class="switch"><input type="checkbox" id="joinToggle"${config.joinOpen ? ' checked' : ''}> Check-in open</label>
+        </div>
+      </div>
+      <p class="hint">The code is only shown on the big screen and here. People who already checked in stay in when you change it, so a new code mid-show only stops people from joining with an old one.
+      Close check-in once the show is underway if you don't expect latecomers.</p>
+      <p class="hint">Check-in link (it fills in the code): <a href="${esc(joinUrl(code))}" target="_blank">${esc(joinUrl(code))}</a></p>
+    </article>`;
+  const body = `${list.length ? `<ul class="people">${list.map((a) => `<li>
+        <span class="who-name"><b>${esc(a.name)}</b> <span class="muted small">${esc(a.email)}</span></span>
+        <span class="muted small">${voteCount(a.id)} vote${voteCount(a.id) === 1 ? '' : 's'}</span>
+        <button class="btn sm ghost" data-remove="${a.id}" title="Their votes stop counting and they can't check in again">Remove</button>
+      </li>`).join('')}</ul>` : `<p class="hint">${audience.length ? 'Nobody matches.' : 'Nobody has checked in yet.'}</p>`}`;
+  if (!$('audTop')) {
+    $('tab-audience').innerHTML = `<div id="audTop"></div><article class="card">
+      <div class="filter"><input id="audSearch" placeholder="Search by name or email"></div><div id="audBody"></div></article>`;
+  }
+  setHtml($('audTop'), top);
+  setHtml($('audBody'), body);
+}
+
+$('tab-audience').addEventListener('click', async (e) => {
+  if (e.target.id === 'newCode') {
+    if (secret?.code && !confirm('Make a new venue code? The old one stops working right away (people already checked in stay in).')) return;
+    fs.setDoc(fs.doc(db, 'voice', 'secret'), { code: newCode() }, { merge: true }).catch(fail("Couldn't change the code"));
+  }
+  const uid = e.target.dataset?.remove;
+  if (uid) {
+    const a = audience.find((x) => x.id === uid);
+    if (!confirm(`Remove ${a?.name || 'this person'}? Their votes stop counting and they can't check in again.`)) return;
+    try {
+      await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: fs.arrayUnion(uid) }, { merge: true });
+      await fs.deleteDoc(fs.doc(db, 'voiceAudience', uid));
+    } catch (err) { fail("Couldn't remove them")(err); }
+  }
+});
+$('tab-audience').addEventListener('change', (e) => {
+  if (e.target.id === 'joinToggle') setConfig({ joinOpen: e.target.checked });
+});
+$('tab-audience').addEventListener('input', (e) => {
+  if (e.target.id !== 'audSearch') return;
+  audFilter = e.target.value.trim().toLowerCase();
+  renderAudience();
+});
+
+// ---------------------------------------------------------------- host: Setup tab
+let draft = null, draftDirty = false, setupStatus = '';
+function draftFromConfig() {
+  return {
+    performers: performers().map((p) => ({ ...p })),
+    judges: judges().length ? judges().map((j) => ({ ...j })) : [1, 2, 3, 4].map((n) => ({ name: `Judge ${n}`, email: '', weight: 1 })),
+    audienceWeight: config.audienceWeight ?? 1,
+  };
+}
+function renderSetup() {
+  if (!draft || !draftDirty) draft = draftFromConfig();
+  const totalW = draft.judges.reduce((s, j) => s + (Number(j.weight) || 0), 0) + (Number(draft.audienceWeight) || 0);
+  const pct = (w) => (totalW ? `${Math.round(((Number(w) || 0) / totalW) * 100)}%` : '–');
+  setHtml($('tab-setup'), `
+    <article class="card">
+      <h3>Performers <span class="muted small">in running order</span></h3>
+      <ol class="edit-list">${draft.performers.map((p, i) => `<li>
+        <input data-k="performers" data-i="${i}" data-f="name" value="${esc(p.name)}" placeholder="Singer's name" maxlength="60">
+        <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song (optional)" maxlength="80">
+        <span class="row-btns">
+          <button class="btn sm ghost" data-move="${i}" data-d="-1" title="Move up"${i ? '' : ' disabled'}>↑</button>
+          <button class="btn sm ghost" data-move="${i}" data-d="1" title="Move down"${i < draft.performers.length - 1 ? '' : ' disabled'}>↓</button>
+          <button class="btn sm ghost" data-del="performers" data-i="${i}" title="Delete">✕</button>
+        </span>
+      </li>`).join('')}</ol>
+      <button class="btn" data-add="performers">+ Add performer</button>
+    </article>
+    <article class="card">
+      <h3>Judges and weights</h3>
+      <p class="hint">Judges sign in with Google using the email you put here. Weight is how much each one counts. The audience's average counts as one more judge.</p>
+      <ol class="edit-list judges">${draft.judges.map((j, i) => `<li>
+        <input data-k="judges" data-i="${i}" data-f="name" value="${esc(j.name)}" placeholder="Name" maxlength="40">
+        <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120">
+        <label class="w">Weight <input data-k="judges" data-i="${i}" data-f="weight" value="${esc(j.weight)}" type="number" min="0" step="0.5"></label>
+        <span class="pct">${pct(j.weight)}</span>
+        <button class="btn sm ghost" data-del="judges" data-i="${i}" title="Remove">✕</button>
+      </li>`).join('')}
+      <li class="aud-row"><span class="who-name"><b>Audience</b> <span class="muted small">average of every vote</span></span>
+        <label class="w">Weight <input data-k="audienceWeight" value="${esc(draft.audienceWeight)}" type="number" min="0" step="0.5"></label>
+        <span class="pct">${pct(draft.audienceWeight)}</span><span class="spacer"></span></li>
+      </ol>
+      <button class="btn" data-add="judges">+ Add judge</button>
+    </article>
+    <div class="actions sticky-save">
+      <button class="btn primary" id="saveSetup">Save setup</button>
+      ${draftDirty ? '<button class="btn ghost" id="discardSetup">Discard changes</button>' : ''}
+      <span class="save-status" role="status">${esc(setupStatus)}</span>
+    </div>
+    <article class="card danger-zone">
+      <h3>Reset</h3>
+      <p class="hint">Use this after a rehearsal. It deletes every audience vote and judge score, clears the stage and the revealed scores. Performers and judges stay.</p>
+      <label class="switch"><input type="checkbox" id="resetAudience"> Also remove everyone who checked in</label>
+      <div class="actions"><button class="btn danger" id="resetAll">Reset votes and scores</button></div>
+    </article>`);
+}
+
+$('tab-setup').addEventListener('input', (e) => {
+  const t = e.target;
+  if (!t.dataset.k) return;
+  if (t.dataset.k === 'audienceWeight') draft.audienceWeight = t.value;
+  else draft[t.dataset.k][t.dataset.i][t.dataset.f] = t.value;
+  draftDirty = true;
+  setupStatus = '';
+  if (t.dataset.f === 'weight' || t.dataset.k === 'audienceWeight') { // refresh the % column without losing focus
+    const totalW = draft.judges.reduce((s, j) => s + (Number(j.weight) || 0), 0) + (Number(draft.audienceWeight) || 0);
+    const pcts = $('tab-setup').querySelectorAll('.judges .pct');
+    [...draft.judges.map((j) => j.weight), draft.audienceWeight].forEach((w, i) => {
+      if (pcts[i]) pcts[i].textContent = totalW ? `${Math.round(((Number(w) || 0) / totalW) * 100)}%` : '–';
+    });
+  }
+});
+$('tab-setup').addEventListener('click', async (e) => {
+  const t = e.target.closest('button');
+  if (!t) return;
+  if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', song: '' }); draftDirty = true; renderSetup(); $('tab-setup').querySelector('.edit-list li:last-child input')?.focus(); }
+  else if (t.dataset.add === 'judges') { draft.judges.push({ name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
+  else if (t.dataset.del) {
+    const item = draft[t.dataset.del][t.dataset.i];
+    if (t.dataset.del === 'performers' && (live.opened || []).includes(item.id) && !confirm(`${item.name} has already been on stage. Delete them and hide their scores?`)) return;
+    draft[t.dataset.del].splice(Number(t.dataset.i), 1); draftDirty = true; renderSetup();
+  } else if (t.dataset.move) {
+    const i = Number(t.dataset.move), j = i + Number(t.dataset.d);
+    [draft.performers[i], draft.performers[j]] = [draft.performers[j], draft.performers[i]];
+    draftDirty = true; renderSetup();
+  } else if (t.id === 'discardSetup') { draftDirty = false; setupStatus = ''; renderSetup(); }
+  else if (t.id === 'saveSetup') saveSetup();
+  else if (t.id === 'resetAll') resetAll();
+});
+
+async function saveSetup() {
+  const ps = draft.performers.map((p) => ({ id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim() })).filter((p) => p.name);
+  const js = draft.judges.map((j) => ({ name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
+    .filter((j) => j.name || j.email);
+  const bad = js.find((j) => !j.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(j.email));
+  if (bad) { setupStatus = `Each judge needs a name and a valid email (check "${bad.name || bad.email}").`; return renderSetup(); }
+  const emails = js.map((j) => j.email);
+  if (new Set(emails).size !== emails.length) { setupStatus = 'Two judges have the same email.'; return renderSetup(); }
+  const clash = audience.find((a) => emails.includes(a.email));
+  if (clash && !confirm(`${clash.name} (${clash.email}) is checked in as an audience member. Their audience votes stop counting once they're a judge. Continue?`)) return;
+  setupStatus = 'Saving…'; renderSetup();
+  try {
+    await fs.setDoc(fs.doc(db, 'voice', 'config'), {
+      performers: ps, judges: js, judgeEmails: emails, audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
+    }, { merge: true });
+    if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
+    draftDirty = false; setupStatus = '✓ Saved';
+  } catch (err) { setupStatus = `Couldn't save: ${err.code || err.message}`; }
+  renderSetup();
+}
+
+async function resetAll() {
+  const alsoAud = $('resetAudience').checked;
+  if (!confirm(`Delete all ${votes.length} audience votes and ${jscores.length} judge scores${alsoAud ? `, and remove all ${audience.length} checked-in people` : ''}? This can't be undone.`)) return;
+  try {
+    const cols = ['voiceVotes', 'voiceJudgeScores', ...(alsoAud ? ['voiceAudience'] : [])];
+    for (const c of cols) {
+      const snap = await fs.getDocs(fs.collection(db, c));
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const b = fs.writeBatch(db);
+        snap.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+        await b.commit();
+      }
+    }
+    await fs.setDoc(fs.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', opened: [], endsAt: null });
+    await fs.setDoc(fs.doc(db, 'voice', 'results'), { revealed: {}, leaderboard: false });
+    if (alsoAud) await fs.setDoc(fs.doc(db, 'voice', 'secret'), { banned: [] }, { merge: true });
+    setupStatus = '✓ Reset done';
+  } catch (err) { setupStatus = `Reset failed partway: ${err.code || err.message}`; }
+  renderSetup();
+}
+
+$('host').querySelector('.tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tab]');
+  if (!b) return;
+  tab = b.dataset.tab;
+  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x === b);
+  for (const t of ['live', 'results', 'audience', 'setup']) $(`tab-${t}`).hidden = t !== tab;
+  render();
+});
+
+function renderHost() {
+  renderLive();
+  renderResults();
+  renderAudience();
+  // Don't rebuild the setup form while someone is typing in it
+  if (!$('tab-setup').contains(document.activeElement)) renderSetup();
+  syncRevealed();
+}
+
+// ---------------------------------------------------------------- judges
+const saveTimers = {};
+const dirtyScores = new Set();
+function renderJudge() {
+  const opened = performers().filter((p) => (live.opened || []).includes(p.id));
+  // Newest first, with whoever's on stage at the top
+  const order = [...opened].reverse().sort((a, b) => (b.id === live.current) - (a.id === live.current));
+  const upcoming = performers().length - opened.length;
+  const locked = !!config.judgingLocked;
+  const sig = JSON.stringify([order.map((p) => [p.id, p.name, p.song]), live.current, locked]);
+  const list = $('judgeList');
+  if (list._sig !== sig) {
+    list._sig = sig;
+    list.innerHTML = `${locked ? '<p class="notice">The host has locked scoring. Your scores are final.</p>' : ''}
+      ${order.length ? '' : '<article class="card center"><h3>Nobody has performed yet.</h3><p class="muted">Each singer appears here as they take the stage.</p></article>'}
+      ${order.map((p) => `<article class="card jcard${p.id === live.current ? ' live' : ''}" data-pid="${p.id}">
+        <div class="jhead"><div><h3>${esc(p.name)}</h3>${p.song ? `<p class="muted">“${esc(p.song)}”</p>` : ''}</div>
+          ${p.id === live.current ? '<span class="phase phase-performing">On stage</span>' : ''}</div>
+        <div class="slider-row">
+          <button class="btn sm step" data-step="-0.5"${locked ? ' disabled' : ''} aria-label="Lower">−</button>
+          <input type="range" min="0" max="10" step="0.5" aria-label="Score for ${esc(p.name)}"${locked ? ' disabled' : ''}>
+          <button class="btn sm step" data-step="0.5"${locked ? ' disabled' : ''} aria-label="Higher">+</button>
+          <output class="jscore">–</output>
+        </div>
+        <textarea maxlength="500" rows="2" placeholder="Private notes (optional)"${locked ? ' disabled' : ''}></textarea>
+        <span class="save-status" role="status"></span>
+      </article>`).join('')}
+      ${upcoming ? `<p class="hint center-text">${upcoming} more singer${upcoming === 1 ? '' : 's'} to come.</p>` : ''}`;
+  }
+  // Fill in saved values, except in cards with an unsaved edit
+  for (const card of list.querySelectorAll('.jcard')) {
+    const pid = card.dataset.pid;
+    if (dirtyScores.has(pid)) continue;
+    const s = myScores[pid];
+    const range = card.querySelector('input[type=range]');
+    range.value = s ? s.score : 5;
+    card.classList.toggle('unscored', !s);
+    card.querySelector('.jscore').textContent = s ? fmtScore(s.score) : '–';
+    const ta = card.querySelector('textarea');
+    if (document.activeElement !== ta) ta.value = s?.note || '';
+  }
+}
+
+function queueScore(card) {
+  const pid = card.dataset.pid;
+  dirtyScores.add(pid);
+  const score = Number(card.querySelector('input[type=range]').value);
+  card.querySelector('.jscore').textContent = fmtScore(score);
+  card.classList.remove('unscored');
+  card.querySelector('.save-status').textContent = 'Saving…';
+  clearTimeout(saveTimers[pid]);
+  saveTimers[pid] = setTimeout(async () => {
+    const note = card.querySelector('textarea').value.slice(0, 500);
+    try {
+      await fs.setDoc(fs.doc(db, 'voiceJudgeScores', `${pid}_${user.uid}`),
+        { pid, uid: user.uid, email: myEmail(), score, note, at: fs.serverTimestamp() });
+      card.querySelector('.save-status').textContent = '✓ Saved';
+    } catch (err) {
+      card.querySelector('.save-status').textContent = `Not saved: ${err.code === 'permission-denied' ? 'scoring is locked or you are not a judge' : err.code || err.message}`;
+    }
+    dirtyScores.delete(pid);
+  }, 500);
+}
+$('judgeList').addEventListener('input', (e) => {
+  const card = e.target.closest('.jcard');
+  if (card && (e.target.type === 'range' || e.target.tagName === 'TEXTAREA')) queueScore(card);
+});
+$('judgeList').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-step]');
+  if (!b) return;
+  const card = b.closest('.jcard');
+  const range = card.querySelector('input[type=range]');
+  // First tap on an unscored card starts from the middle
+  if (card.classList.contains('unscored')) range.value = 5;
+  else range.value = Math.min(10, Math.max(0, Number(range.value) + Number(b.dataset.step)));
+  queueScore(card);
+});
+
+// ---------------------------------------------------------------- audience
+let pendingVote = null; // optimistic score while saving
+function renderAudienceStage() {
+  const cur = perfById(live.current);
+  const phase = cur ? live.phase : 'preshow';
+  const mine = cur ? (pendingVote?.pid === cur.id ? pendingVote.score : myVotes[cur.id]) : null;
+  const rev = cur && results.revealed?.[cur.id];
+  let html;
+  if (!cur) {
+    html = `<p class="eyebrow">You're checked in${myJoin?.name ? `, ${esc(myJoin.name.split(' ')[0])}` : ''} 🎤</p>
+      <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
+      <p class="muted">Keep this page open. Voting shows up here as soon as each song ends.</p>`;
+  } else if (phase === 'performing') {
+    html = `<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
+      ${cur.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
+      <p class="muted">Enjoy the song! Voting opens when it ends.</p>`;
+  } else if (phase === 'voting') {
+    const timeUp = secondsLeft() === 0;
+    html = `<p class="eyebrow">Vote now${live.endsAt ? ` · <span data-countdown></span>` : ''}</p>
+      <h2 class="stage-name">${esc(cur.name)}</h2>
+      ${cur.song ? `<p class="now-song">“${esc(cur.song)}”</p>` : ''}
+      <div class="vote-grid" role="group" aria-label="Your score from 1 to 10">
+        ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="vote${mine === n ? ' on' : ''}" data-vote="${n}"${timeUp ? ' disabled' : ''}>${n}</button>`).join('')}
+      </div>
+      <p class="muted vote-msg">${mine ? `You gave <b>${mine}</b>. Tap another number to change it until voting closes.` : 'Tap a number. 10 is amazing.'}</p>`;
+  } else {
+    html = `<p class="eyebrow">Voting closed</p><h2 class="stage-name">${esc(cur.name)}</h2>
+      <p class="muted">${mine ? `You gave <b>${mine}</b>.` : "You didn't vote for this one."} ${rev ? '' : 'Watch the big screen for the score.'}</p>
+      ${rev ? resultCard(rev) : ''}`;
+  }
+  setHtml($('stage'), html);
+  tick();
+
+  // Leaderboard, once the host turns it on
+  setHtml($('myResults'), results.leaderboard ? leaderboardHtml() : '');
+}
+
+function resultCard(r) {
+  return `<div class="reveal-card">
+    <div class="final"><span class="k">Final score</span><span class="v">${fmt(r.final)}</span></div>
+    <div class="chips">${(r.judges || []).map((j) => `<span class="chip"><em>${esc(j.name)}</em>${fmtScore(j.score)}</span>`).join('')}
+      <span class="chip aud"><em>Audience</em>${fmt(r.audienceAvg)}</span></div>
+  </div>`;
+}
+function leaderboardHtml(limit = 50) {
+  const rows = Object.entries(results.revealed || {}).map(([pid, r]) => ({ p: perfById(pid), r }))
+    .filter((x) => x.p && x.r.final != null).sort((a, b) => b.r.final - a.r.final).slice(0, limit);
+  if (!rows.length) return '';
+  return `<article class="card board"><h3>Leaderboard</h3><ol>${rows.map(({ p, r }, i) =>
+    `<li><span class="rank">${i + 1}</span><span class="who-name">${esc(p.name)}</span><span class="pts">${fmt(r.final)}</span></li>`).join('')}</ol></article>`;
+}
+
+$('stage').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-vote]');
+  if (!b || !live.current) return;
+  const score = Number(b.dataset.vote);
+  const pid = live.current;
+  pendingVote = { pid, score };
+  renderAudienceStage();
+  try {
+    await fs.setDoc(fs.doc(db, 'voiceVotes', `${pid}_${user.uid}`), { pid, uid: user.uid, score, at: fs.serverTimestamp() });
+    myVotes[pid] = score;
+    notice('');
+  } catch (err) {
+    notice(err.code === 'permission-denied' ? "That vote didn't count: voting for this singer has closed." : `Your vote didn't go through: ${esc(err.code || err.message)}. Try again.`, 'err');
+  }
+  if (pendingVote?.pid === pid && pendingVote.score === score) pendingVote = null;
+  renderAudienceStage();
+});
+
+$('joinForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('joinName').value.trim().replace(/\s+/g, ' ').slice(0, 40);
+  const code = $('joinCode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!name || !code) return;
+  $('joinBtn').disabled = true;
+  try {
+    await fs.setDoc(fs.doc(db, 'voiceAudience', user.uid), { name, email: myEmail(), code, joinedAt: fs.serverTimestamp() });
+    localStorage.setItem('voice-name', name);
+    notice('');
+    history.replaceState(null, '', location.pathname);
+  } catch (err) {
+    notice(err.code === 'permission-denied'
+      ? (config.joinOpen ? "That code didn't work. Check the big screen and try again. If it keeps happening, find the host." : 'Check-in is closed right now.')
+      : `Couldn't check in: ${esc(err.code || err.message)}`, 'err');
+  }
+  $('joinBtn').disabled = false;
+});
+
+// ---------------------------------------------------------------- big screen (?screen)
+let qrReady = null;
+function loadQr() {
+  qrReady ||= new Promise((res) => {
+    const s = Object.assign(document.createElement('script'), { src: QR_LIB, onload: () => res(true), onerror: () => res(false) });
+    document.head.append(s);
+  });
+  return qrReady;
+}
+function qrSvg(text) {
+  if (!window.qrcode) return '';
+  const q = window.qrcode(0, 'M');
+  q.addData(text);
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+function renderScreen() {
+  const el = $('screen');
+  if (!isOwner()) {
+    setHtml(el, `<div class="screen-center"><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
+      <p class="muted">The big screen needs the host account.</p>
+      ${user ? `<p class="muted">Signed in as ${esc(user.email)}.</p>` : '<button class="btn primary big-btn" id="screenSignIn">Host sign in</button>'}</div>`);
+    return;
+  }
+  const cur = perfById(live.current);
+  const phase = cur ? live.phase : 'preshow';
+  const code = secret?.code || '';
+  const rev = cur && results.revealed?.[cur.id];
+  // The check-in box steps aside while a score or the leaderboard is up
+  const join = config.joinOpen && code && !results.leaderboard && !(phase === 'closed' && rev) ? `<aside class="join-box ${phase === 'preshow' && !results.leaderboard ? 'big' : ''}">
+      <div class="qr">${qrSvg(joinUrl(code))}</div>
+      <div><span class="k">Vote at</span><div class="url">${esc(location.host + location.pathname.replace(/index\.html$/, ''))}</div>
+      <span class="k">Code</span><div class="code">${esc(code)}</div></div>
+    </aside>` : '';
+  let main;
+  if (results.leaderboard) {
+    main = `<div class="screen-board"><h2>Leaderboard</h2>${leaderboardHtml(10).replace(/<\/?article[^>]*>|<h3>Leaderboard<\/h3>/g, '')}</div>`;
+  } else if (!cur) {
+    main = `<div class="screen-center"><p class="presents">SUO Karaoke Club presents</p><h1><span class="the">The</span>Voice <span class="mic">UBCO</span></h1>
+      <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
+      <p class="muted">${audience.length} checked in</p></div>`;
+  } else if (phase === 'performing') {
+    main = `<div class="screen-center"><p class="eyebrow">Now performing</p><h1>${esc(cur.name)}</h1>${cur.song ? `<p class="song">“${esc(cur.song)}”</p>` : ''}</div>`;
+  } else if (phase === 'voting') {
+    const s = scoreFor(cur.id);
+    main = `<div class="screen-center"><p class="eyebrow pulse">Vote now on your phone</p><h1>${esc(cur.name)}</h1>
+      ${live.endsAt ? '<div class="countdown giant" data-countdown></div>' : ''}
+      <p class="lede">${s.audienceVotes} vote${s.audienceVotes === 1 ? '' : 's'} in</p></div>`;
+  } else {
+    main = `<div class="screen-center"><p class="eyebrow">Voting closed</p><h1>${esc(cur.name)}</h1>
+      ${rev ? resultCard(rev) : '<p class="lede">Scores coming up…</p>'}</div>`;
+  }
+  setHtml(el, `<div class="screen-inner"><header class="screen-top"><span class="brandmark caps">The Voice <b>UBCO</b> 2027</span></header>
+    <main>${main}</main>${join}</div>`);
+  tick();
+}
+$('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
+
+// ---------------------------------------------------------------- render + timer
+function render() {
+  document.body.classList.toggle('screen-mode', SCREEN);
+  if (SCREEN) {
+    $('screen').hidden = false;
+    document.querySelector('.wrap').hidden = true;
+    return renderScreen();
+  }
+  const signedIn = !!user;
+  $('who').hidden = !signedIn;
+  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : myJoin?.name || user.email) : '';
+  $('signOut').hidden = !signedIn;
+  $('welcome').hidden = signedIn;
+  $('host').hidden = !isOwner();
+  $('judge').hidden = !isJudge();
+  const audienceRole = signedIn && !isOwner() && !isJudge();
+  $('join').hidden = !(audienceRole && myJoin === null);
+  $('audience').hidden = !(audienceRole && myJoin);
+  if (isOwner()) renderHost();
+  else if (isJudge()) renderJudge();
+  else if (audienceRole && myJoin) renderAudienceStage();
+  if (audienceRole && myJoin === null && !config.joinOpen && config.performers) notice('Check-in is closed right now. If you just arrived, find the host.');
+}
+
+// Render at most a few times a second while votes pour in
+let renderQueued = false;
+function scheduleRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  setTimeout(() => { renderQueued = false; render(); }, 150);
+}
+
+let closing = false;
+function tick() {
+  const t = countdownText();
+  for (const el of document.querySelectorAll('[data-countdown]')) el.textContent = t;
+  if (live.phase === 'voting' && live.endsAt && secondsLeft() === 0) {
+    // The host's control page closes voting when the timer runs out
+    if (isOwner() && !SCREEN && !closing) { closing = true; closeVoting().finally(() => { closing = false; }); }
+    for (const b of document.querySelectorAll('button[data-vote]')) b.disabled = true;
+  }
+}
+setInterval(tick, 250);
+
+// ---------------------------------------------------------------- sign-in + listeners
+function signIn() {
+  authApi.signInWithPopup(authObj, new authApi.GoogleAuthProvider()).catch((e) => {
+    if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {
+      return authApi.signInWithRedirect(authObj, new authApi.GoogleAuthProvider());
+    }
+    if (e.code !== 'auth/popup-closed-by-user') notice(esc(e.message), 'err');
+  });
+}
+
+let role = null;
+function listenForRole() {
+  const next = !user ? null : isOwner() ? 'owner' : isJudge() ? 'judge' : 'audience';
+  if (next === role) return;
+  role = next;
+  stops.forEach((s) => s());
+  stops = [];
+  audience = []; votes = []; jscores = []; secret = null; myJoin = undefined; myVotes = {}; myScores = {};
+  const on = (ref, fn, what) => stops.push(fs.onSnapshot(ref, fn, fail(`Couldn't load ${what}`)));
+  if (role === 'owner') {
+    on(fs.doc(db, 'voice', 'secret'), (s) => {
+      secret = s.data() || null;
+      // First time: make a venue code
+      if (!secret?.code && !SCREEN) fs.setDoc(fs.doc(db, 'voice', 'secret'), { code: newCode(), banned: secret?.banned || [] }, { merge: true });
+      scheduleRender();
+    }, 'the venue code');
+    on(fs.collection(db, 'voiceAudience'), (s) => { audience = s.docs.map((d) => ({ id: d.id, ...d.data() })); scheduleRender(); }, 'the audience');
+    on(fs.collection(db, 'voiceVotes'), (s) => { votes = s.docs.map((d) => d.data()); scheduleRender(); }, 'votes');
+    on(fs.collection(db, 'voiceJudgeScores'), (s) => { jscores = s.docs.map((d) => d.data()); scheduleRender(); }, 'judge scores');
+    if (SCREEN) loadQr().then(() => { $('screen')._html = null; render(); });
+  } else if (role === 'judge') {
+    on(fs.query(fs.collection(db, 'voiceJudgeScores'), fs.where('uid', '==', user.uid)), (s) => {
+      myScores = Object.fromEntries(s.docs.map((d) => [d.data().pid, d.data()]));
+      scheduleRender();
+    }, 'your scores');
+  } else if (role === 'audience') {
+    on(fs.doc(db, 'voiceAudience', user.uid), (s) => {
+      myJoin = s.exists() ? s.data() : null;
+      if (myJoin === null) {
+        $('joinName').value ||= localStorage.getItem('voice-name') || user.displayName || '';
+        $('joinCode').value ||= (params.get('code') || '').toUpperCase();
+      }
+      scheduleRender();
+    }, 'your check-in');
+    on(fs.query(fs.collection(db, 'voiceVotes'), fs.where('uid', '==', user.uid)), (s) => {
+      myVotes = Object.fromEntries(s.docs.map((d) => [d.data().pid, d.data().score]));
+      scheduleRender();
+    }, 'your votes');
+  }
+}
+
+(async () => {
+  const [{ initializeApp }, firestore, auth] = await Promise.all([
+    import(`${SDK}/firebase-app.js`), import(`${SDK}/firebase-firestore.js`), import(`${SDK}/firebase-auth.js`)]);
+  fs = firestore;
+  authApi = auth;
+  const app = initializeApp(firebaseConfig);
+  db = fs.getFirestore(app);
+  authObj = auth.getAuth(app);
+  // Local testing against the Firebase emulators: add ?emulator to the URL
+  if (params.has('emulator')) {
+    fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    auth.connectAuthEmulator(authObj, 'http://127.0.0.1:9099', { disableWarnings: true });
+    window.voiceTestSignIn = (email, password) => auth.signInWithEmailAndPassword(authObj, email, password);
+  }
+
+  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); scheduleRender(); }, fail("Couldn't load the show"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; scheduleRender(); }, fail("Couldn't load the stage"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'results'), (s) => { results = s.data() || {}; scheduleRender(); }, () => {});
+
+  auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));
+  $('signIn').onclick = signIn;
+  $('signOut').onclick = () => { if (confirm('Sign out?')) auth.signOut(authObj); };
+  auth.onAuthStateChanged(authObj, (u) => {
+    user = u;
+    notice('');
+    listenForRole();
+    render();
+  });
+})().catch((e) => notice(`Couldn't load: ${esc(e.message)}`, 'err'));

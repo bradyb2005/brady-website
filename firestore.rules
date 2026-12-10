@@ -44,5 +44,80 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time;
       allow read, update, delete: if isOwner();
     }
+
+    // ---------------------------------------------------------------- The Voice UBCO live voting
+    // voice/config   { performers, judges, judgeEmails, audienceWeight, joinOpen, judgingLocked }  public read
+    // voice/live     { current, phase, opened, endsAt }  what's on stage right now                    public read
+    // voice/results  { revealed: {pid: {...}}, leaderboard }  scores the host has revealed           public read
+    // voice/secret   { code, banned }  the venue code shown on the big screen                         owner only
+    function voiceDoc(name) { return get(/databases/$(database)/documents/voice/$(name)).data; }
+    function signedInEmail() {
+      return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email is string;
+    }
+    function isVoiceJudge() {
+      return signedInEmail() && request.auth.token.email.lower() in voiceDoc('config').get('judgeEmails', []);
+    }
+    function isVoiceAudience() {
+      return request.auth != null && exists(/databases/$(database)/documents/voiceAudience/$(request.auth.uid));
+    }
+
+    match /voice/{docId} {
+      allow read: if docId != 'secret' || isOwner();
+      allow write: if isOwner();
+    }
+
+    // Audience check-in: join with the code from the venue screen. Judges and the host can't join as audience.
+    match /voiceAudience/{uid} {
+      allow read: if isOwner() || (request.auth != null && request.auth.uid == uid);
+      allow create: if signedInEmail() && request.auth.uid == uid
+        && !isOwner() && !isVoiceJudge()
+        && voiceDoc('config').get('joinOpen', false) == true
+        && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'joinedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.code == voiceDoc('secret').code
+        && !(uid in voiceDoc('secret').get('banned', []))
+        && request.resource.data.joinedAt == request.time;
+      allow delete: if isOwner();
+    }
+
+    // Audience votes, id "<performerId>_<uid>": a whole number 1 to 10, only while the host has voting open
+    // for that performer. You can change your vote until voting closes.
+    match /voiceVotes/{voteId} {
+      allow get: if isOwner() || (request.auth != null && voteId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
+      allow list: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create, update: if isVoiceAudience()
+        && voteId == request.resource.data.pid + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['pid', 'uid', 'score', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.score is int
+        && request.resource.data.score >= 1 && request.resource.data.score <= 10
+        && request.resource.data.at == request.time
+        && voiceDoc('live').current == request.resource.data.pid
+        && voiceDoc('live').phase == 'voting'
+        && (voiceDoc('live').get('endsAt', null) == null || request.time < voiceDoc('live').endsAt + duration.value(3, 's'));
+      allow delete: if isOwner();
+    }
+
+    // Judge scores, id "<performerId>_<uid>": 0 to 10, for any performer who has gone on stage.
+    // Judges can change them any time until the host locks scoring.
+    match /voiceJudgeScores/{scoreId} {
+      allow get: if isOwner() || (request.auth != null && scoreId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
+      allow list: if isOwner() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create, update: if isVoiceJudge()
+        && scoreId == request.resource.data.pid + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['pid', 'uid', 'email', 'score', 'note', 'at'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email.lower()
+        && request.resource.data.score is number
+        && request.resource.data.score >= 0 && request.resource.data.score <= 10
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 500))
+        && request.resource.data.at == request.time
+        && request.resource.data.pid in voiceDoc('live').get('opened', [])
+        && voiceDoc('config').get('judgingLocked', false) != true;
+      allow delete: if isOwner()
+        || (isVoiceJudge() && resource.data.uid == request.auth.uid && voiceDoc('config').get('judgingLocked', false) != true);
+    }
   }
 }
