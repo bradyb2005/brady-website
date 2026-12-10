@@ -1181,6 +1181,8 @@ $('host').querySelector('.tabs').addEventListener('click', (e) => {
 });
 
 function renderHost() {
+  $('singCount').textContent = performers().length || ''; // saved singers and judges, like the audience count
+  $('judgeCount').textContent = judges().length || '';
   renderLive();
   renderResults();
   renderAudience();
