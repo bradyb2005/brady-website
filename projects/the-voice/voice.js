@@ -1028,7 +1028,7 @@ function renderScreen() {
   if (onBreak()) {
     const upNext = nextPerformer();
     main = `<div class="screen-center intermission">
-      <h1 class="break-title">Intermission <span>Time</span></h1>
+      <h1 class="break-title"><img src="img/intermission-time.png" alt="Intermission time"></h1>
       <p class="break-sub">We'll resume the show <span data-resume>${resumeText()}</span>!</p>
       ${upNext ? `<div class="break-next"><span class="k">Up next</span>${avatar(upNext.id, upNext.name, 'next-pic')}<b>${esc(upNext.name)}</b></div>` : ''}
     </div>`;

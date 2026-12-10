@@ -226,7 +226,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.screenshot({ path: `${OUT}/16b-host-break-minutes.png` });
   await host.click('button[data-act=intermission]'); await sleep(1500);
   const brk = await screen.textContent('#screen');
-  check(/intermission/i.test(brk) && brk.includes("We'll resume the show in about 10 minutes!"), 'big screen shows INTERMISSION TIME, 10 minutes');
+  const brkImg = await screen.evaluate(() => { const i = document.querySelector('#screen .break-title img'); return !!i && i.complete && i.naturalWidth > 0; });
+  check(brkImg && brk.includes("We'll resume the show in about 10 minutes!"), 'big screen shows INTERMISSION TIME, 10 minutes');
   check(brk.includes('Jordan Lee'), 'intermission shows who is up next');
   check((await screen.evaluate(() => window.__plays)).some((src) => src.endsWith('intermission-time.mp3')), 'intermission sound played on the big screen');
   check((await fan1.textContent('#stage')).includes('about 10 minutes'), 'audience phones show the intermission');

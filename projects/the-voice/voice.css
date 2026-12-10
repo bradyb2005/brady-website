@@ -417,7 +417,8 @@ body.screen-mode { overflow: hidden; }
 .screen-center.intermission { padding-top: 6vh; }
 .break-title { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; font-weight: 400; font-style: italic;
   font-size: 17vh; line-height: 1; letter-spacing: .01em; margin: 0 0 3vh; transform: skewX(-6deg); }
-.break-title span { display: inline; }
+.break-title img { display: block; width: min(88vw, 150vh); height: auto; margin: 0 auto; filter: drop-shadow(0 0 2.5vh rgba(255, 255, 255, .18)); }
+.screen-center .break-title:has(img) { transform: none; font-size: 0; margin: 0 0 6vh; }
 .break-sub { font-family: 'Montserrat', sans-serif; font-size: 4.6vh; color: #fff; margin: 0 0 4vh; text-shadow: 0 0 2vh rgba(255, 255, 255, .25); }
 .break-next { display: inline-flex; align-items: center; gap: 2vh; font-family: 'Montserrat', sans-serif; font-size: 4vh; color: #fff; }
 .break-next .k { font-size: 2.2vh; letter-spacing: .3em; }
