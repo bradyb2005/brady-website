@@ -96,6 +96,32 @@
   .card .live::before { content: "● "; color: #3a8566; }
   .card .building::before { content: "● "; color: #e8892b; }
 
+  /* Decorative doodles along the left and right edges */
+  .doodles { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; color: var(--muted); }
+  .doodle {
+    position: absolute; width: 50px; height: 50px; opacity: .09;
+    --gutter: clamp(6px, calc((100vw - 1280px) / 4 - 27px), 360px);
+    transform: rotate(var(--r, 0deg));
+  }
+  .doodle svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .doodle.tall { height: 76px; width: 40px; }
+  .doodle.l { left: calc(var(--gutter) + var(--x, 0px)); }
+  .doodle.r { right: calc(var(--gutter) + var(--x, 0px)); }
+  @media (min-width: 1440px) { .doodle { opacity: .3; width: 62px; height: 62px; } .doodle.tall { width: 44px; height: 84px; } }
+  @media (max-width: 680px) {
+    .doodle { opacity: .07; width: 34px; height: 34px; }
+    .doodle.tall { width: 24px; height: 46px; }
+    .doodle.l { left: calc(-8px + var(--x, 0px) / 3); }
+    .doodle.r { right: calc(-8px + var(--x, 0px) / 3); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .doodle { animation: bob 7s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+  }
+  @keyframes bob {
+    from { transform: translateY(0) rotate(var(--r, 0deg)); }
+    to   { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 6deg)); }
+  }
+
   /* Motion: only for people who haven't asked for reduced motion */
   @media (prefers-reduced-motion: no-preference) {
     .glow { animation: drift 28s ease-in-out infinite alternate; }
@@ -126,6 +152,43 @@
 <body>
 <div class="glow"></div>
 <div class="glow two"></div>
+<div class="doodles" aria-hidden="true">
+  <!-- left edge -->
+  <span class="doodle l" style="top:9%; --r:-20deg; --d:-1s">
+    <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>
+  </span>
+  <span class="doodle l tall" style="top:25%; --x:28px; --r:-12deg; --d:-3s">
+    <svg viewBox="0 0 24 48"><path d="M18 2h-6C6.5 2 2 6.5 2 12v24c0 5.5 4.5 10 10 10h6z"/><rect x="18" y="2" width="4" height="44" rx="1" fill="#1fb6e8" stroke="#1fb6e8"/><circle cx="10.5" cy="13" r="4.2" stroke="#1fb6e8"/><circle cx="10.5" cy="13" r="2.4"/><circle cx="10.5" cy="23" r="1.3"/><circle cx="10.5" cy="31" r="1.3"/><circle cx="6.5" cy="27" r="1.3"/><circle cx="14.5" cy="27" r="1.3"/><rect x="9" y="37" width="3" height="3" rx=".5"/><path d="M13.5 5.5h3"/></svg>
+  </span>
+  <span class="doodle l" style="top:43%; --r:4deg; --d:-5s">
+    <svg viewBox="0 0 24 24"><path d="M2 20 9 8l4 6 3-4 6 10z"/><path d="m7.3 10.8 1.7 1 1.6-1.2"/></svg>
+  </span>
+  <span class="doodle l" style="top:58%; --x:32px; --r:14deg; --d:-2s">
+    <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/></svg>
+  </span>
+  <span class="doodle l" style="top:73%; --r:-8deg; --d:-6s">
+    <svg viewBox="0 0 24 24"><path d="M4 21 15.5 3.5c.6-.9 1.8-1 2.3-.3M8.5 22.5 20 5c.6-.9 1.8-1 2.3-.3"/><path d="m8.4 14 2.4-3.6M12.9 15.5l2.4-3.6" stroke-width="3.2"/></svg>
+  </span>
+  <span class="doodle l" style="top:87%; --x:26px; --r:6deg; --d:-4s">
+    <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="m6 9 3 3-3 3M11 15h6"/></svg>
+  </span>
+  <!-- right edge -->
+  <span class="doodle r" style="top:12%; --x:24px; --r:12deg; --d:-2s">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+  </span>
+  <span class="doodle r tall" style="top:28%; --r:12deg; --d:-5s">
+    <svg viewBox="0 0 24 48"><path d="M6 2h6c5.5 0 10 4.5 10 10v24c0 5.5-4.5 10-10 10H6z"/><rect x="2" y="2" width="4" height="44" rx="1" fill="#ff5a4e" stroke="#ff5a4e"/><circle cx="13.5" cy="8.5" r="1.3"/><circle cx="13.5" cy="16.5" r="1.3"/><circle cx="9.5" cy="12.5" r="1.3"/><circle cx="17.5" cy="12.5" r="1.3"/><circle cx="13.5" cy="26" r="4.2" stroke="#ff5a4e"/><circle cx="13.5" cy="26" r="2.4"/><circle cx="13.5" cy="37" r="1.6"/><path d="M8 5.5h3M9.5 4v3"/></svg>
+  </span>
+  <span class="doodle r" style="top:46%; --x:30px; --r:-6deg; --d:-1s">
+    <svg viewBox="0 0 24 24"><path d="M12 3 7.5 11h9zM7.5 11 3 19h9zM16.5 11 12 19h9z" fill="color-mix(in srgb, #e6b422 35%, transparent)" stroke="#e6b422"/></svg>
+  </span>
+  <span class="doodle r" style="top:63%; --r:-10deg; --d:-6s">
+    <svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="19" r="2"/><path d="M6 7v10M18 17V9a3 3 0 0 0-3-3h-4"/><path d="m13 4-2 2 2 2"/></svg>
+  </span>
+  <span class="doodle r" style="top:80%; --x:22px; --r:10deg; --d:-3s">
+    <svg viewBox="0 0 24 24"><path d="M12 2l1.5 4 2-1-.5 4.5 3-2 1 2 2.5-.5-1 3 1.5 1-4.5 3.5.5 1.5-5-.7-.5 4.7h-1l-.5-4.7-5 .7.5-1.5L2 13l1.5-1-1-3 2.5.5 1-2 3 2L8.5 5l2 1z" fill="color-mix(in srgb, #e5484d 30%, transparent)" stroke="#e5484d"/></svg>
+  </span>
+</div>
 <div class="wrap">
   <nav>
     <a class="brand" href="./"><img src="assets/logo.svg" alt="">Brady Bracken</a>
