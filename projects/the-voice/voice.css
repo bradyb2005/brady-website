@@ -227,6 +227,17 @@ table.results { width: 100%; border-collapse: collapse; font-size: 14px; }
 .edit-list li { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .edit-list li > input { flex: 1; min-width: 0; }
 .row-btns { display: flex; gap: 2px; }
+/* Performers: grip to drag, running-order number, trash */
+.drag-handle { flex-shrink: 0; display: grid; place-items: center; width: 26px; height: 46px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--muted); cursor: grab; touch-action: none; }
+.drag-handle svg { fill: currentColor; }
+.drag-handle:hover, .drag-handle:focus-visible { color: var(--text); background: rgba(255, 255, 255, .06); }
+.perf-list li.dragging .drag-handle { cursor: grabbing; }
+.order-num { flex-shrink: 0; width: 22px; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--muted); }
+.perf-list li { position: relative; transition: transform .18s ease; }
+.perf-list li.dragging { z-index: 5; transition: none; background: var(--card2); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .55); }
+.btn.trash { display: grid; place-items: center; }
+.btn.trash:hover { color: var(--red); }
 .flag-btn { flex-shrink: 0; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: inherit; font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
 .flag-btn:hover, .flag-btn:focus-visible { border-color: var(--red); }
 .flag-btn.auto { opacity: .6; }

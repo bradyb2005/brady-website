@@ -486,7 +486,7 @@ function renderLive() {
   } else if (!cur) {
     controls = performers().length
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
-      : `<p class="muted">Add your performers in <b>Singers</b> first.</p>`;
+      : `<p class="muted">Add your performers in <b>Performers</b> first.</p>`;
   } else if (phase === 'performing') {
     controls = `<button class="btn primary big-btn" data-act="open">Song's over: open audience voting</button>${timerPick()}`;
   } else if (phase === 'voting') {
@@ -744,6 +744,71 @@ function draftFromConfig() {
     instagram: config.instagram ?? 'karaokeclub_suo',
   };
 }
+// ---- performers: drag the grip to change the running order (mouse or touch), or focus it and use the arrow keys
+const GRIP = '<svg viewBox="0 0 12 18" width="12" height="18" aria-hidden="true">' + [3, 9].flatMap((x) => [3, 9, 15].map((y) => `<circle cx="${x}" cy="${y}" r="1.6"/>`)).join('') + '</svg>';
+const TRASH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+let dragRow = null; // set while a row is being dragged, so redraws wait
+function movePerformer(from, to) {
+  if (from === to || to < 0 || to >= draft.performers.length) return;
+  const [p] = draft.performers.splice(from, 1);
+  draft.performers.splice(to, 0, p);
+  draftDirty = true; setupStatus = '';
+  redrawSetup();
+  $('tab-singers').querySelector(`[data-drag="${to}"]`)?.focus();
+}
+function renumberRows(list) { [...list.children].forEach((li, k) => { const n = li.querySelector('.order-num'); if (n) n.textContent = k + 1; }); }
+function startRowDrag(e, handle) {
+  const li = handle.closest('li'), list = li.parentElement;
+  const from = [...list.children].indexOf(li);
+  const startY = e.clientY;
+  const rows = [...list.children];
+  const rects = rows.map((r) => r.getBoundingClientRect());
+  let to = from;
+  dragRow = li;
+  li.classList.add('dragging');
+  handle.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const dy = ev.clientY - startY;
+    li.style.transform = `translateY(${dy}px)`;
+    // Where the row's centre now sits among the others
+    const mid = rects[from].top + rects[from].height / 2 + dy;
+    to = rects.filter((rc, k) => k !== from && mid > rc.top + rc.height / 2).length;
+    const h = rects[from].height + 8;
+    rows.forEach((r, k) => {
+      if (k === from) return;
+      const shift = from < to && k > from && k <= to ? -h : from > to && k >= to && k < from ? h : 0;
+      r.style.transform = shift ? `translateY(${shift}px)` : '';
+    });
+    rows.forEach((r, k) => { const n = r.querySelector('.order-num'); if (!n) return;
+      n.textContent = k === from ? to + 1 : (from < to && k > from && k <= to ? k : from > to && k >= to && k < from ? k + 2 : k + 1); });
+  };
+  const end = () => {
+    handle.removeEventListener('pointermove', move);
+    handle.removeEventListener('pointerup', end);
+    handle.removeEventListener('pointercancel', end);
+    rows.forEach((r) => { r.style.transform = ''; });
+    li.classList.remove('dragging');
+    dragRow = null;
+    if (to !== from) movePerformer(from, to); else renumberRows(list);
+  };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', end);
+  handle.addEventListener('pointercancel', end);
+}
+$('tab-singers').addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('[data-drag]');
+  if (!h || e.button !== 0) return;
+  e.preventDefault();
+  startRowDrag(e, h);
+});
+$('tab-singers').addEventListener('keydown', (e) => {
+  const h = e.target.closest('[data-drag]');
+  if (!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault();
+  const i = Number(h.dataset.drag);
+  movePerformer(i, i + (e.key === 'ArrowUp' ? -1 : 1));
+});
+
 function flagButton(p, i) {
   const f = performerFlag(p);
   const tip = p.flag === 'none' ? 'No flag' : p.flag ? countries().find((c) => c.code === p.flag)?.name || p.flag : f ? 'Flag guessed from the hometown' : 'Pick a flag';
@@ -762,18 +827,16 @@ function renderSetup() {
     <article class="card">
       <h3>Performers <span class="muted small">in running order</span></h3>
       <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.</p>
-      <ol class="edit-list">${draft.performers.map((p, i) => `<li>
+      <ol class="edit-list perf-list">${draft.performers.map((p, i) => `<li data-row="${i}">
+        <button class="drag-handle" data-drag="${i}" title="Drag to reorder (or use the arrow keys)" aria-label="Move ${esc(p.name || 'performer')}: drag, or press the up and down arrow keys">${GRIP}</button>
+        <span class="order-num" aria-hidden="true">${i + 1}</span>
         <span class="photo-slot"><button class="photo-btn" data-photo="${p.id}" title="${photo(p.id) ? 'Change photo' : 'Add a photo'}">${photo(p.id) ? `<img src="${photo(p.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(p.id) ? `<button class="photo-del" data-photo-del="${p.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
         <input data-k="performers" data-i="${i}" data-f="name" value="${esc(p.name)}" placeholder="Singer's name" maxlength="60">
         <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song" maxlength="80">
         <input data-k="performers" data-i="${i}" data-f="artist" value="${esc(p.artist || '')}" placeholder="Original artist" maxlength="60">
         <input data-k="performers" data-i="${i}" data-f="hometown" value="${esc(p.hometown || '')}" placeholder="Hometown, e.g. Penticton, BC" maxlength="60">
         ${flagButton(p, i)}
-        <span class="row-btns">
-          <button class="btn sm ghost" data-move="${i}" data-d="-1" title="Move up"${i ? '' : ' disabled'}>↑</button>
-          <button class="btn sm ghost" data-move="${i}" data-d="1" title="Move down"${i < draft.performers.length - 1 ? '' : ' disabled'}>↓</button>
-          <button class="btn sm ghost" data-del="performers" data-i="${i}" title="Delete">✕</button>
-        </span>
+        <button class="btn sm ghost trash" data-del="performers" data-i="${i}" title="Delete" aria-label="Delete ${esc(p.name || 'performer')}">${TRASH}</button>
       </li>`).join('')}</ol>
       <button class="btn" data-add="performers">+ Add performer</button>
     </article>
@@ -879,10 +942,6 @@ onSetup('click', async (e) => {
     const item = draft[t.dataset.del][t.dataset.i];
     if (t.dataset.del === 'performers' && (live.opened || []).includes(item.id) && !confirm(`${item.name} has already been on stage. Delete them and hide their scores?`)) return;
     draft[t.dataset.del].splice(Number(t.dataset.i), 1); draftDirty = true; renderSetup();
-  } else if (t.dataset.move) {
-    const i = Number(t.dataset.move), j = i + Number(t.dataset.d);
-    [draft.performers[i], draft.performers[j]] = [draft.performers[j], draft.performers[i]];
-    draftDirty = true; renderSetup();
   } else if (t.dataset.setup === 'discard') { draftDirty = false; setupStatus = ''; renderSetup(); }
   else if (t.dataset.setup === 'save') saveSetup();
   else if (t.id === 'resetAll') resetAll();
@@ -1211,7 +1270,7 @@ function renderHost() {
   renderAudience();
   // Don't rebuild the setup form while someone is typing in it (a focused button, like a photo's ✕, doesn't count)
   const a = document.activeElement;
-  if (!(inSetup(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderSetup();
+  if (!dragRow && !(inSetup(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderSetup();
 }
 
 // ---------------------------------------------------------------- judges
