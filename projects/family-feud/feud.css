@@ -150,3 +150,10 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 @media (max-width: 360px) {
   .brand { font-size: 14.5px; }
 }
+
+/* Results → Download for famf.app */
+.export .export-top { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; }
+.final-pick { list-style: none; margin: 0 0 10px; padding: 0; columns: 2 320px; }
+.final-pick li { break-inside: avoid; padding: 3px 0; }
+.final-pick label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.final-pick .qn { flex-shrink: 0; }

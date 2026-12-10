@@ -33,6 +33,9 @@ let responses = []; // owner only
 let stopResponses = null;
 let tab = 'review';
 let resultsFilter = ''; // '' = everyone, else a GROUPS id
+// Export for famf.app: how many top answers per question, and which questions go in the final round
+let exportTop = Number(localStorage.getItem('feud-export-top')) || 6;
+let finalQs = new Set(JSON.parse(localStorage.getItem('feud-export-final') || '[]'));
 
 // The "which of these describe you" checkboxes at the top of the survey.
 const GROUPS = { student: 'Students', 'not-student': 'Not students', friend: "Brady's friends" };
@@ -367,13 +370,58 @@ function renderResults() {
           : '<p class="sub">No approved answers yet.</p>'}
         ${pending ? `<p class="sub">${pending} answer${pending === 1 ? '' : 's'} waiting for review.</p>` : ''}
       </article>`;
-    }).join('');
+    }).join('') + exportCard(list);
+}
+
+// ---- export a game file for famf.app (Load Game → upload game)
+// Points are each answer's share of the people whose answer to that question was counted, out of 100, like the TV show.
+function feudGame(list) {
+  const top = (q) => {
+    const { counts } = tally(q.id, list);
+    const total = counts.reduce((s, [, n]) => s + n, 0);
+    return counts.filter(([, n]) => n > 0).slice(0, exportTop).map(([a, n]) => [a, Math.max(1, Math.round((n / total) * 100))]);
+  };
+  const qs = questions().map((q) => ({ q, answers: top(q) })).filter((x) => x.answers.length);
+  return {
+    settings: { theme: 'default' },
+    rounds: qs.filter((x) => !finalQs.has(x.q.id)).map((x) => ({ question: x.q.text, answers: x.answers.map(([ans, pnt]) => ({ ans, pnt })), multiply: 1 })),
+    final_round: qs.filter((x) => finalQs.has(x.q.id)).map((x) => ({ question: x.q.text, answers: x.answers })),
+    final_round_timers: [20, 25],
+  };
+}
+function exportCard(list) {
+  if (!questions().length) return '';
+  const game = feudGame(list);
+  return `<article class="card export">
+    <h3>Download for famf.app</h3>
+    <p class="hint">Makes a game file from ${resultsFilter ? `the answers from ${esc(GROUPS[resultsFilter].toLowerCase())}` : 'everyone\'s answers'}. In famf.app, use <b>upload game</b> next to Load Game. Points are each answer's share of the people who gave a counted answer, out of 100.</p>
+    <label class="export-top">Top answers per question
+      <select id="exportTop">${[4, 5, 6, 7, 8].map((n) => `<option${n === exportTop ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+    <p class="sub">Final round questions <span class="hint">(the rest are normal rounds)</span></p>
+    <ul class="final-pick">${questions().map((q, i) => `<li><label><input type="checkbox" data-final="${esc(q.id)}"${finalQs.has(q.id) ? ' checked' : ''}> <span class="qn">${i + 1}</span>${esc(q.text)}</label></li>`).join('')}</ul>
+    <p class="hint">${game.rounds.length} round${game.rounds.length === 1 ? '' : 's'}, ${game.final_round.length} final round question${game.final_round.length === 1 ? '' : 's'}${questions().length > game.rounds.length + game.final_round.length ? ` (questions with no approved answers are left out)` : ''}.</p>
+    <button class="btn primary" id="exportGame"${game.rounds.length + game.final_round.length ? '' : ' disabled'}>Download game file</button>
+  </article>`;
 }
 
 $('tab-results').addEventListener('change', (e) => {
+  if (e.target.id === 'exportTop') { exportTop = Number(e.target.value); localStorage.setItem('feud-export-top', exportTop); return renderResults(); }
+  if (e.target.dataset.final) {
+    e.target.checked ? finalQs.add(e.target.dataset.final) : finalQs.delete(e.target.dataset.final);
+    localStorage.setItem('feud-export-final', JSON.stringify([...finalQs]));
+    return renderResults();
+  }
   if (e.target.id !== 'resultsFilter') return;
   resultsFilter = e.target.value;
   renderResults();
+});
+$('tab-results').addEventListener('click', (e) => {
+  if (e.target.id !== 'exportGame') return;
+  const list = resultsFilter ? responses.filter((r) => (r.groups || []).includes(resultsFilter)) : responses;
+  const blob = new Blob([JSON.stringify(feudGame(list))], { type: 'application/json' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `christmas-feud${resultsFilter ? `-${resultsFilter}` : ''}.json` });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
 // ---------------------------------------------------------------- organizer: questions
