@@ -19,8 +19,7 @@ body {
 [hidden] { display: none !important; }
 
 nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
-.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-weight: 700; }
-.brand { gap: 8px; min-width: 0; font-size: 20px; }
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; color: inherit; text-decoration: none; font-weight: 700; font-size: 20px; }
 .brand .home img { width: 30px; height: 30px; display: block; object-fit: contain; }
 .brand .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Computers: the top bar matches the home page's (60px icon, 24px title) */
@@ -32,7 +31,6 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
   .linkbtn { font-size: 18px; }
 }
 .pill { font-size: 12px; color: var(--muted); font-weight: 400; white-space: nowrap; }
-.pill.building::before { content: "\25CF"; color: #e8892b; margin-right: 4px; }
 .pill.live::before { content: "\25CF"; color: #3a8566; margin-right: 4px; }
 .linkbtn { font: inherit; font-size: 14px; color: var(--muted); background: none; border: 0; cursor: pointer; padding: 4px 0; }
 .linkbtn .inline-logo {
@@ -144,7 +142,7 @@ select { width: auto; font-size: 13px; padding: 5px 8px; border-radius: 8px; }
 .approved li span:first-child { flex: 1; }
 .approved .rename { flex: 1; min-width: 0; font: inherit; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 4px 8px; margin-left: -9px; }
 .approved .rename:hover { border-color: var(--line); }
-.approved .rename:focus { border-color: var(--line); background: rgba(255, 255, 255, .05); outline: none; }
+.approved .rename:focus { border-color: var(--accent, var(--line)); background: color-mix(in srgb, var(--line) 35%, transparent); outline: 2px solid var(--accent, var(--line)); outline-offset: -1px; }
 .approved .n { text-align: right; }
 /* Review counts: bold, and bigger the larger the answer's share of the votes */
 #tab-review .approved .n { --share: 0; color: var(--text); font-weight: 800; line-height: 1; min-width: 36px;
@@ -177,7 +175,7 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
   .brand .home img { margin-right: 1px; }
   .brand .home img { width: 24px; height: 24px; }
   /* Just the orange dot on phones; the words stay for screen readers */
-  .pill.building::before, .pill.live::before { margin-right: 0; }
+  .pill.live::before { margin-right: 0; }
   .pill-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .card { padding: 18px; }
   .board { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }

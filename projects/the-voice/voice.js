@@ -778,7 +778,7 @@ function renderAudience() {
     ${blockedList()}`;
   if (!$('audTop')) {
     $('tab-audience').innerHTML = `<div id="audTop"></div><article class="card">
-      <div class="filter"><input id="audSearch" placeholder="Search by name or email"></div><div id="audBody"></div></article>`;
+      <div class="filter"><input id="audSearch" placeholder="Search by name or email" aria-label="Search audience by name or email"></div><div id="audBody"></div></article>`;
   }
   setHtml($('audTop'), top);
   setHtml($('audBody'), body);
@@ -988,9 +988,9 @@ function renderSetup() {
         <button class="drag-handle" data-drag="${i}" data-kind="judges" title="Drag to reorder (or use the arrow keys). This is the order they're introduced in." aria-label="Move ${esc(j.name || 'judge')}: drag, or press the up and down arrow keys">${GRIP}</button>
         <span class="order-num" aria-hidden="true">${i + 1}</span>
         <span class="photo-slot"><button class="photo-btn" data-photo="${j.id}" title="${photo(j.id) ? 'Change photo' : 'Add a photo'}">${photo(j.id) ? `<img src="${photo(j.id)}" alt="">` : '<span>+ Photo</span>'}</button>${photo(j.id) ? `<button class="photo-del" data-photo-del="${j.id}" title="Remove photo" aria-label="Remove photo">✕</button>` : ''}</span>
-        <input data-k="judges" data-i="${i}" data-f="name" value="${esc(j.name)}" placeholder="Name" maxlength="40">
-        <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120">
-        <input data-k="judges" data-i="${i}" data-f="title" value="${esc(j.title || '')}" placeholder="Title, e.g. VP Events, SUO Music Club" maxlength="60" title="Shown under their name when they're introduced">
+        <input data-k="judges" data-i="${i}" data-f="name" value="${esc(j.name)}" placeholder="Name" maxlength="40" aria-label="Judge ${i + 1} name">
+        <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120" aria-label="Judge ${i + 1} email">
+        <input data-k="judges" data-i="${i}" data-f="title" value="${esc(j.title || '')}" placeholder="Title, e.g. VP Events, SUO Music Club" maxlength="60" title="Shown under their name when they're introduced" aria-label="Judge ${i + 1} title">
         <span class="photo-slot"><button class="photo-btn logo jlogo" data-photo="${j.id}-logo" title="${photo(`${j.id}-logo`) ? 'Change logo' : 'Add a logo shown next to their name when they are introduced (optional)'}">${photo(`${j.id}-logo`) ? `<img src="${photo(`${j.id}-logo`)}" alt="">` : '<span>+ Logo</span>'}</button>${photo(`${j.id}-logo`) ? `<button class="photo-del" data-photo-del="${j.id}-logo" title="Remove logo" aria-label="Remove logo">✕</button>` : ''}</span>
         <label class="w">Weight <input data-k="judges" data-i="${i}" data-f="weight" value="${esc(j.weight)}" type="number" min="0" step="0.5"></label>
         <span class="pct">${pct(j.weight)}</span>
@@ -1016,19 +1016,19 @@ function renderSetup() {
     <article class="card">
       <h3>Big screen</h3>
       <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The SUO Karaoke Club logo is built in; upload a different one here only if you want to replace it.</p>
-      <div class="edit-list"><li class="screen-row">
+      <ul class="edit-list"><li class="screen-row">
         <span class="photo-slot"><button class="photo-btn logo" data-photo="logo" title="${photo('logo') ? 'Change logo' : 'Replace the club logo'}">${photo('logo') ? `<img src="${photo('logo')}" alt="">` : '<img src="img/kc-logo-wide-red.png" alt="">'}</button>${photo('logo') ? '<button class="photo-del" data-photo-del="logo" title="Remove logo" aria-label="Remove logo">✕</button>' : ''}</span>
         <label class="w grow">Instagram @<input data-k="instagram" value="${esc(draft.instagram)}" placeholder="karaokeclub_suo" maxlength="40"></label>
-      </li></div>
+      </li></ul>
     </article>
     <article class="card">
       <h3>Prize pool</h3>
       <p class="hint">The prizes for the <b>Prize pool slide</b> (a button on the Live tab), and the pictures on the 3rd, 2nd and 1st place slides of the results finale. Everything is optional: without a trophy picture the screen draws a gold, silver or bronze one. PNGs with see-through backgrounds look best.</p>
       <label class="w prize-title">Slide title<input data-k="prizeTitle" value="${esc(draft.prizeTitle)}" placeholder="Prize pool:" maxlength="40"></label>
-      <div class="edit-list">${[1, 2, 3].map((n) => `<li class="screen-row prize-row"><b class="place-k">${PLACE[n]}</b>
+      <ul class="edit-list">${[1, 2, 3].map((n) => `<li class="screen-row prize-row"><b class="place-k">${PLACE[n]}</b>
         <input data-k="prizes" data-i="${n - 1}" data-f="name" value="${esc(draft.prizes[n - 1].name)}" placeholder="${['Nintendo Switch 2', 'AirPods Pro', 'Soundcore speaker'][n - 1]}" maxlength="50" aria-label="${PLACE[n]} place prize">
         ${[['trophy', 'Trophy'], ['prize', 'Prize']].map(([kind, label]) => { const id = `${kind}${n}`; return `<span class="photo-slot"><button class="photo-btn logo" data-photo="${id}" title="${photo(id) ? `Change ${label.toLowerCase()} picture` : `Add a ${label.toLowerCase()} picture`}">${photo(id) ? `<img src="${photo(id)}" alt="">` : `<span>+ ${label}</span>`}</button>${photo(id) ? `<button class="photo-del" data-photo-del="${id}" title="Remove" aria-label="Remove">✕</button>` : ''}</span>`; }).join('')}
-      </li>`).join('')}</div>
+      </li>`).join('')}</ul>
     </article>
     <article class="card">
       <h3>Singer sign-up form</h3>
@@ -1549,7 +1549,11 @@ const HOST_TABS = ['live', 'results', 'audience', 'singers', 'judges', 'setup'];
 function showTab(name) {
   tab = HOST_TABS.includes(name) ? name : 'live';
   localStorage.setItem('voice-host-tab', tab);
-  for (const x of $('host').querySelectorAll('.tabs button[data-tab]')) x.classList.toggle('on', x.dataset.tab === tab);
+  for (const x of $('host').querySelectorAll('.tabs button[data-tab]')) {
+    const on = x.dataset.tab === tab;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-selected', String(on));
+  }
   for (const t of HOST_TABS) $(`tab-${t}`).hidden = t !== tab;
 }
 showTab(localStorage.getItem('voice-host-tab'));
@@ -2320,7 +2324,7 @@ function openImport() {
   wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Import emails">
     <h3>Import emails</h3>
     <p class="hint">Paste singers' Google emails, one per line. Names are optional: <code>jane@gmail.com</code>, <code>Jane Doe, jane@gmail.com</code> or rows copied from a spreadsheet all work. Each one becomes a performer at the end of the list, and anyone without a name gets theirs from the sign-up form.</p>
-    <textarea id="impText" rows="9" placeholder="Jane Doe, jane@gmail.com&#10;sam.lee@gmail.com"></textarea>
+    <textarea id="impText" rows="9" placeholder="Jane Doe, jane@gmail.com&#10;sam.lee@gmail.com" aria-label="Paste singer names and emails"></textarea>
     <p class="small muted" id="impSum" role="status">Nothing pasted yet.</p>
     <div class="actions"><span class="spacer"></span><button class="btn ghost" data-imp="cancel">Cancel</button><button class="btn primary" data-imp="add" disabled>Add singers</button></div>
   </div>`;

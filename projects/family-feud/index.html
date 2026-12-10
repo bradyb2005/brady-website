@@ -35,7 +35,7 @@
   </header>
 
   <div id="notice" class="notice" hidden></div>
-  <div id="undoBar" class="undo-bar" role="status" hidden></div>
+  <div id="undoBar" class="undo-bar" hidden></div>
 
   <!-- Public survey -->
   <section id="survey" hidden>
@@ -70,13 +70,13 @@
   <!-- Organizer tools (owner only; Firestore rules enforce it) -->
   <section id="admin" hidden>
     <div class="tabs" role="tablist">
-      <button data-tab="review" class="on">Review answers <span id="pendingCount" class="count"></span></button>
-      <button data-tab="results">Results</button>
-      <button data-tab="setup">Questions</button>
+      <button id="feud-tab-review" role="tab" aria-selected="true" aria-controls="tab-review" data-tab="review" class="on">Review answers <span id="pendingCount" class="count"></span></button>
+      <button id="feud-tab-results" role="tab" aria-selected="false" aria-controls="tab-results" data-tab="results">Results</button>
+      <button id="feud-tab-setup" role="tab" aria-selected="false" aria-controls="tab-setup" data-tab="setup">Questions</button>
     </div>
-    <div id="tab-review" class="tab"></div>
-    <div id="tab-results" class="tab" hidden></div>
-    <div id="tab-setup" class="tab" hidden></div>
+    <div id="tab-review" class="tab" role="tabpanel" aria-labelledby="feud-tab-review"></div>
+    <div id="tab-results" class="tab" role="tabpanel" aria-labelledby="feud-tab-results" hidden></div>
+    <div id="tab-setup" class="tab" role="tabpanel" aria-labelledby="feud-tab-setup" hidden></div>
   </section>
 
   <footer>

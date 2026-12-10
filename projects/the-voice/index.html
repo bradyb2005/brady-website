@@ -82,20 +82,20 @@
   <!-- Host -->
   <section id="host" hidden>
     <div class="tabs" role="tablist">
-      <button data-tab="live" class="on">Live</button>
-      <button data-tab="results">Results</button>
-      <button data-tab="audience">Audience <span id="audCount" class="count"></span></button>
-      <button data-tab="singers">Performers <span id="singCount" class="count"></span></button>
-      <button data-tab="judges">Judges <span id="judgeCount" class="count"></span></button>
-      <button data-tab="setup">Setup</button>
+      <button id="host-tab-live" role="tab" aria-selected="true" aria-controls="tab-live" data-tab="live" class="on">Live</button>
+      <button id="host-tab-results" role="tab" aria-selected="false" aria-controls="tab-results" data-tab="results">Results</button>
+      <button id="host-tab-audience" role="tab" aria-selected="false" aria-controls="tab-audience" data-tab="audience">Audience <span id="audCount" class="count"></span></button>
+      <button id="host-tab-singers" role="tab" aria-selected="false" aria-controls="tab-singers" data-tab="singers">Performers <span id="singCount" class="count"></span></button>
+      <button id="host-tab-judges" role="tab" aria-selected="false" aria-controls="tab-judges" data-tab="judges">Judges <span id="judgeCount" class="count"></span></button>
+      <button id="host-tab-setup" role="tab" aria-selected="false" aria-controls="tab-setup" data-tab="setup">Setup</button>
       <a class="tablink" href="?screen" target="_blank">Open big screen ↗</a>
     </div>
-    <div id="tab-live" class="tab"></div>
-    <div id="tab-results" class="tab" hidden></div>
-    <div id="tab-audience" class="tab" hidden></div>
-    <div id="tab-singers" class="tab" hidden></div>
-    <div id="tab-judges" class="tab" hidden></div>
-    <div id="tab-setup" class="tab" hidden></div>
+    <div id="tab-live" class="tab" role="tabpanel" aria-labelledby="host-tab-live"></div>
+    <div id="tab-results" class="tab" role="tabpanel" aria-labelledby="host-tab-results" hidden></div>
+    <div id="tab-audience" class="tab" role="tabpanel" aria-labelledby="host-tab-audience" hidden></div>
+    <div id="tab-singers" class="tab" role="tabpanel" aria-labelledby="host-tab-singers" hidden></div>
+    <div id="tab-judges" class="tab" role="tabpanel" aria-labelledby="host-tab-judges" hidden></div>
+    <div id="tab-setup" class="tab" role="tabpanel" aria-labelledby="host-tab-setup" hidden></div>
   </section>
 
   <footer>

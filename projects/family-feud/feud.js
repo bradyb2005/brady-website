@@ -460,7 +460,15 @@ function showUndo() {
   const bar = $('undoBar'), u = undos[undos.length - 1];
   if (!u) { bar.hidden = true; return; }
   const left = Math.ceil((u.until - Date.now()) / 1000);
-  bar.innerHTML = `<span>Rejected <b>${esc(u.label)}</b></span><button class="btn sm" data-undo>Undo (${left}s)</button>${undos.length > 1 ? `<span class="muted undo-more">${undos.length - 1} more to undo after this</span>` : ''}`;
+  const more = undos.length > 1 ? `<span class="muted undo-more">${undos.length - 1} more to undo after this</span>` : '';
+  if (bar.dataset.key !== u.key || bar.dataset.more !== String(undos.length - 1)) {
+    bar.dataset.key = u.key;
+    bar.dataset.more = String(undos.length - 1);
+    bar.innerHTML = `<span>Rejected <b>${esc(u.label)}</b></span><button class="btn sm" data-undo>Undo (<span class="undo-sec">${left}</span>s)</button>${more}`;
+  } else {
+    const sec = bar.querySelector('.undo-sec');
+    if (sec) sec.textContent = String(left);
+  }
   bar.hidden = false;
   undoTimer = setTimeout(showUndo, 1000 - ((u.until - Date.now()) % 1000 || 0) + 20);
 }
@@ -684,7 +692,7 @@ function renderSetup() {
       <ol class="qedit">${draft.map((q, i) => `
         <li data-i="${i}"><button class="btn sm ghost qgrip" data-grip="${i}" title="Drag to reorder (or focus and use the arrow keys)" aria-label="Move question ${i + 1}">⋮⋮</button><div class="qfields"><input data-i="${i}" value="${esc(q.text)}" maxlength="140" placeholder="Name something…" aria-label="Question ${i + 1}">
           <input class="qnote" data-i="${i}" data-f="note" value="${esc(q.note || '')}" maxlength="200" placeholder="Note under the question (optional)" aria-label="Note for question ${i + 1}"></div>
-          <button class="btn sm ghost" data-del="${i}" title="Delete">✕</button></li>`).join('')}</ol>
+          <button class="btn sm ghost" data-del="${i}" title="Delete" aria-label="Delete question ${i + 1}">✕</button></li>`).join('')}</ol>
       <div class="actions">
         <button class="btn" id="addQ">+ Add question</button>
         <button class="btn primary" id="saveQ"${saveState === 'saving' ? ' disabled' : ''}>${saveState === 'saving' ? 'Saving…' : 'Save questions'}</button>
@@ -818,7 +826,11 @@ $('tab-setup').addEventListener('click', async (e) => {
 function showTab(name) {
   tab = name;
   localStorage.setItem('feud-tab', name);
-  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === name);
+  for (const x of document.querySelectorAll('.tabs button')) {
+    const on = x.dataset.tab === name;
+    x.classList.toggle('on', on);
+    x.setAttribute('aria-selected', String(on));
+  }
   for (const t of ['review', 'results', 'setup']) $(`tab-${t}`).hidden = t !== name;
 }
 showTab(tab);

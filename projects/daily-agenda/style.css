@@ -64,7 +64,8 @@ button:hover { border-color: var(--muted); }
   padding: 6px 14px calc(6px + env(safe-area-inset-bottom)); }
 .foot:empty { display: none; }
 main.wrap { padding-bottom: calc(40px + env(safe-area-inset-bottom)); } /* room so the last item isn't hidden behind the bar */
-.day, .item { scroll-margin-top: calc(var(--hdr, 0px) + 10px); }
+.day { scroll-margin-top: calc(var(--hdr, 0px) + 10px); }
+.item { scroll-margin-top: calc(var(--hdr, 0px) + 46px); }
 .filters button.on[data-f="all"]{color:var(--bg)}
 .filters button.on[data-f="other"]{color:var(--text)}
 h1 { display: flex; align-items: center; gap: 8px; }
@@ -80,9 +81,7 @@ h1 .home img { width: 30px; height: 30px; display: block; object-fit: contain; }
   .top { flex-wrap: nowrap; gap: 8px; }
   h1 { font-size: 17px; line-height: 1.2; gap: 6px; white-space: nowrap; }
   h1 .home img { width: 24px; height: 24px; }
-  .auth { gap: 6px; flex-shrink: 0; }
-  .auth .lbl { display: none; }
-  .auth button, .cal { padding: 5px 9px; font-size: 13px; }
+  .cal { padding: 5px 9px; font-size: 13px; }
 
   .full { display: none; }
   .short { display: inline; }
