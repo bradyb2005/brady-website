@@ -8,7 +8,7 @@
 //   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
-import { isQuotaError, quotaMessage } from '../quota.js?v=1';
+import { isQuotaError, quotaMessage } from '../quota.js?v=2';
 import { moveItem, limitStatus } from './feud-logic.js?v=1';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';

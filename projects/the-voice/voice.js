@@ -27,7 +27,7 @@
 // Final score = weighted average of each judge's score and the audience's average (which counts as one judge).
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
-import { isQuotaError, quotaMessage } from '../quota.js?v=1';
+import { isQuotaError, quotaMessage } from '../quota.js?v=2';
 import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText } from './form-logic.js?v=1';
 
 // The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
