@@ -162,3 +162,10 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 .export-table th:nth-child(n+2), .export-table td:nth-child(n+3) { text-align: center; }
 .export-table th:first-child { text-align: left; padding-left: 0; }
 .export-table input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); cursor: pointer; }
+
+/* Organizer: survey preview folded away (Hide survey preview), and Review answers in two columns */
+.preview-bar { display: flex; justify-content: flex-end; margin: 4px 0 8px; }
+body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #thanks, body.preview-hidden #closed { display: none !important; }
+.review-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.review-grid .qcard { margin-bottom: 0; }
+@media (max-width: 900px) { .review-grid { grid-template-columns: minmax(0, 1fr); } }

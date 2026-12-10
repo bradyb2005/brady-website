@@ -31,7 +31,7 @@ let config = null; // feud/config
 let approved = { answers: {}, aliases: {}, rejected: {} };
 let responses = []; // owner only
 let stopResponses = null;
-let tab = 'review';
+let tab = ['review', 'results', 'setup'].includes(localStorage.getItem('feud-tab')) ? localStorage.getItem('feud-tab') : 'review'; // remembered across reloads
 let resultsFilter = ''; // '' = everyone, else a GROUPS id
 // Export for famf.app: how many top answers each question gets (4 to 8, default 6), and which go in the final round
 let exportTop = JSON.parse(localStorage.getItem('feud-export-tops') || '{}');
@@ -277,7 +277,7 @@ function renderReview() {
   }).join('');
   $('pendingCount').textContent = totalPending || '';
   $('tab-review').innerHTML = questions().length
-    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
+    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p><div class="review-grid">${html}</div>`
     : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
 }
 
@@ -516,15 +516,33 @@ $('tab-setup').addEventListener('click', async (e) => {
   }
 });
 
+function showTab(name) {
+  tab = name;
+  localStorage.setItem('feud-tab', name);
+  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x.dataset.tab === name);
+  for (const t of ['review', 'results', 'setup']) $(`tab-${t}`).hidden = t !== name;
+}
+showTab(tab);
 $('admin').querySelector('.tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
-  if (!b) return;
-  tab = b.dataset.tab;
-  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x === b);
-  for (const t of ['review', 'results', 'setup']) $(`tab-${t}`).hidden = t !== tab;
+  if (b) showTab(b.dataset.tab);
+});
+
+// Organizer only: fold away the logo and the survey above the tools, remembered across reloads
+const previewHidden = () => localStorage.getItem('feud-preview-hidden') === '1';
+function applyPreview() {
+  document.body.classList.toggle('preview-hidden', isOwner && previewHidden());
+  $('previewBar').hidden = !isOwner;
+  $('togglePreview').textContent = previewHidden() ? 'Show survey preview ▾' : 'Hide survey preview ▴';
+  $('togglePreview').setAttribute('aria-expanded', String(!previewHidden()));
+}
+$('togglePreview').addEventListener('click', () => {
+  localStorage.setItem('feud-preview-hidden', previewHidden() ? '0' : '1');
+  applyPreview();
 });
 
 function renderAdmin() {
+  applyPreview();
   $('admin').hidden = !isOwner;
   if (!isOwner) return;
   // Don't wipe a half-typed approval label or question while new data arrives.
