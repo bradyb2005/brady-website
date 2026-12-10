@@ -224,6 +224,18 @@ table.results { width: 100%; border-collapse: collapse; font-size: 14px; }
 .edit-list li { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .edit-list li > input { flex: 1; min-width: 0; }
 .row-btns { display: flex; gap: 2px; }
+.flag-btn { flex-shrink: 0; width: 46px; height: 46px; border-radius: 10px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: inherit; font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.flag-btn:hover, .flag-btn:focus-visible { border-color: var(--red); }
+.flag-btn.auto { opacity: .6; }
+.flag-btn span { font-size: 11px; font-weight: 700; color: var(--muted); }
+.flag-pop { position: absolute; z-index: 1000; width: 260px; background: var(--card2); border: 1px solid rgba(255,255,255,.18); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); padding: 8px; }
+.flag-pop input { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.flag-pop ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.flag-pop li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.flag-pop li .f { font-size: 20px; width: 24px; text-align: center; }
+.flag-pop li.on, .flag-pop li:hover { background: rgba(255,255,255,.1); }
+.flag-pop li[data-cur] { font-weight: 700; }
+.flag-pop li.empty { color: var(--muted); cursor: default; }
 .edit-list .w { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .edit-list .w input { width: 72px; padding: 8px; }
 .pct { width: 42px; text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }

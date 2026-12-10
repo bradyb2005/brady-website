@@ -146,9 +146,41 @@ const hasFlag = (t) => /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(t);
 function flagFor(place) {
   if (!place || hasFlag(place)) return '';
   const code = regionCode(place);
-  return code ? String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65)) : '';
+  return code ? codeToFlag(code) : '';
 }
-const placeWithFlag = (p) => (p ? `${p}${flagFor(p) ? ` ${flagFor(p)}` : ''}` : '');
+const codeToFlag = (code) => String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+// A performer's flag: the country picked in Setup ('none' hides it), else guessed from the hometown
+const performerFlag = (p) => (p?.flag === 'none' ? '' : p?.flag ? codeToFlag(p.flag) : flagFor(p?.hometown));
+const placeWithFlag = (p) => { const f = performerFlag(p); return p?.hometown ? `${p.hometown}${f ? ` ${f}` : ''}` : ''; };
+// Every country for the Setup flag picker: [{ code, name, flag, terms }]
+let countryList = null;
+function countries() {
+  if (countryList) return countryList;
+  const skip = new Set(['EU', 'EZ', 'UN', 'XA', 'XB', 'QO', 'ZZ', 'AC', 'CP', 'CQ', 'DG', 'EA', 'IC', 'TA']);
+  const extra = { US: 'usa america', GB: 'uk england scotland wales britain', KR: 'korea', AE: 'uae emirates', CZ: 'czech republic' };
+  countryList = [];
+  try {
+    const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+    for (let a = 65; a <= 90; a++) for (let b = 65; b <= 90; b++) {
+      const code = String.fromCharCode(a, b);
+      if (skip.has(code)) continue;
+      let name; try { name = dn.of(code); } catch { continue; }
+      if (!name || name === code) continue;
+      countryList.push({ code, name, flag: codeToFlag(code), terms: `${name} ${extra[code] || ''} ${code}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') });
+    }
+  } catch { /* old browser */ }
+  countryList.sort((x, y) => x.name.localeCompare(y.name));
+  return countryList;
+}
+function searchCountries(q) {
+  q = q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (!q) return countries();
+  const rank = (c) => {
+    const words = c.terms.split(/[\s(),.-]+/);
+    return words.includes(q) ? 0 : c.name.toLowerCase().startsWith(q) ? 1 : words.some((w) => w.startsWith(q)) ? 2 : c.terms.includes(q) ? 3 : 9;
+  };
+  return countries().map((c) => [rank(c), c]).filter(([r]) => r < 9).sort((x, y) => x[0] - y[0]).map(([, c]) => c);
+}
 const perfNumber = (id) => performers().findIndex((p) => p.id === id) + 1;
 // "“Song” · Artist" for small spots (phones, judge cards)
 const songLine = (p) => [p.song ? `“${esc(p.song)}”` : '', p.artist ? esc(p.artist) : ''].filter(Boolean).join(' · ');
@@ -675,6 +707,11 @@ function draftFromConfig() {
     instagram: config.instagram ?? 'karaokeclub_suo',
   };
 }
+function flagButton(p, i) {
+  const f = performerFlag(p);
+  const tip = p.flag === 'none' ? 'No flag' : p.flag ? countries().find((c) => c.code === p.flag)?.name || p.flag : f ? 'Flag guessed from the hometown' : 'Pick a flag';
+  return `<button class="flag-btn${p.flag ? '' : ' auto'}" data-flag-pick="${i}" title="${esc(tip)}" aria-label="Flag: ${esc(tip)}">${f || '<span>Flag</span>'}</button>`;
+}
 function renderSetup() {
   if (!draft || !draftDirty) draft = draftFromConfig();
   const totalW = draft.judges.reduce((s, j) => s + (Number(j.weight) || 0), 0) + (Number(draft.audienceWeight) || 0);
@@ -689,6 +726,7 @@ function renderSetup() {
         <input data-k="performers" data-i="${i}" data-f="song" value="${esc(p.song || '')}" placeholder="Song" maxlength="80">
         <input data-k="performers" data-i="${i}" data-f="artist" value="${esc(p.artist || '')}" placeholder="Original artist" maxlength="60">
         <input data-k="performers" data-i="${i}" data-f="hometown" value="${esc(p.hometown || '')}" placeholder="Hometown, e.g. Penticton, BC" maxlength="60">
+        ${flagButton(p, i)}
         <span class="row-btns">
           <button class="btn sm ghost" data-move="${i}" data-d="-1" title="Move up"${i ? '' : ' disabled'}>↑</button>
           <button class="btn sm ghost" data-move="${i}" data-d="1" title="Move down"${i < draft.performers.length - 1 ? '' : ' disabled'}>↓</button>
@@ -772,6 +810,7 @@ $('tab-setup').addEventListener('input', (e) => {
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target.closest('button');
   if (!t) return;
+  if (t.dataset.flagPick) { openFlagPicker(t, Number(t.dataset.flagPick)); return; }
   if (t.dataset.photo) { pickPhoto(t.dataset.photo); return; }
   if (t.dataset.photoDel) {
     if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', t.dataset.photoDel)).catch(fail("Couldn't remove the photo"));
@@ -793,6 +832,51 @@ $('tab-setup').addEventListener('click', async (e) => {
   else if (t.id === 'loadTest') loadTestData();
   else if (t.id === 'restoreSetup') restoreSetup();
 });
+
+// Flag picker: click the flag next to a hometown, type a country, pick it
+function openFlagPicker(btn, i) {
+  document.querySelector('.flag-pop')?.remove();
+  const p = draft.performers[i];
+  const pop = document.createElement('div');
+  pop.className = 'flag-pop';
+  pop.innerHTML = `<input type="text" placeholder="Type a country…" aria-label="Country" autocomplete="off" spellcheck="false"><ul role="listbox"></ul>`;
+  const input = pop.querySelector('input'), list = pop.querySelector('ul');
+  let items = [], sel = 0;
+  const pick = (flag) => {
+    p.flag = flag; draftDirty = true; setupStatus = '';
+    close();
+    btn.outerHTML = flagButton(p, i);
+    $('tab-setup').querySelector(`[data-flag-pick="${i}"]`)?.focus();
+  };
+  const draw = () => {
+    const q = input.value;
+    items = [...(q.trim() ? [] : [{ code: '', name: 'Auto (from the hometown)', flag: flagFor(p.hometown) || '✨' }, { code: 'none', name: 'No flag', flag: '🚫' }]), ...searchCountries(q)];
+    sel = Math.min(sel, Math.max(0, items.length - 1));
+    list.innerHTML = items.length ? items.map((c, k) => `<li role="option" data-k="${k}"${k === sel ? ' class="on" aria-selected="true"' : ''}${c.code === (p.flag || '') && !q ? ' data-cur' : ''}><span class="f">${c.flag}</span>${esc(c.name)}</li>`).join('')
+      : '<li class="empty">No country found</li>';
+    list.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    pop.style.top = `${window.scrollY + r.bottom + 6}px`;
+    pop.style.left = `${Math.max(8, Math.min(window.scrollX + r.right - 260, window.scrollX + document.documentElement.clientWidth - 268))}px`;
+  };
+  const outside = (e) => { if (!pop.contains(e.target) && e.target !== btn) close(); };
+  const close = () => { pop.remove(); document.removeEventListener('mousedown', outside, true); window.removeEventListener('resize', place); };
+  input.addEventListener('input', () => { sel = 0; draw(); });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % Math.max(1, items.length); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (items[sel]) pick(items[sel].code); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+    else if (e.key === 'Tab') close();
+  });
+  list.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the box
+  list.addEventListener('click', (e) => { const li = e.target.closest('li[data-k]'); if (li) pick(items[Number(li.dataset.k)].code); });
+  document.body.append(pop);
+  place(); draw(); input.focus();
+  document.addEventListener('mousedown', outside, true);
+  window.addEventListener('resize', place);
+}
 
 // Photo upload: one hidden file picker, reused for every row
 let photoFor = null;
@@ -926,7 +1010,7 @@ function cropImage(file, { aspect = 1, round = false, alpha = false, shrink = fa
 
 async function saveSetup() {
   const ps = draft.performers.map((p) => ({
-    id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(),
+    id: p.id || newId(), name: p.name.trim(), song: (p.song || '').trim(), artist: (p.artist || '').trim(), hometown: (p.hometown || '').trim(), flag: p.flag || '',
   })).filter((p) => p.name);
   const js = draft.judges.map((j) => ({ id: judgeId(j), name: j.name.trim(), email: j.email.trim().toLowerCase(), weight: Math.max(0, Number(j.weight) || 0) }))
     .filter((j) => j.name || j.email);
@@ -1043,12 +1127,19 @@ async function restoreSetup() {
   renderSetup();
 }
 
+// Host tabs: the open tab is remembered, so a reload comes back to it
+const HOST_TABS = ['live', 'results', 'audience', 'setup'];
+function showTab(name) {
+  tab = HOST_TABS.includes(name) ? name : 'live';
+  localStorage.setItem('voice-host-tab', tab);
+  for (const x of $('host').querySelectorAll('.tabs button[data-tab]')) x.classList.toggle('on', x.dataset.tab === tab);
+  for (const t of HOST_TABS) $(`tab-${t}`).hidden = t !== tab;
+}
+showTab(localStorage.getItem('voice-host-tab'));
 $('host').querySelector('.tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
   if (!b) return;
-  tab = b.dataset.tab;
-  for (const x of document.querySelectorAll('.tabs button')) x.classList.toggle('on', x === b);
-  for (const t of ['live', 'results', 'audience', 'setup']) $(`tab-${t}`).hidden = t !== tab;
+  showTab(b.dataset.tab);
   render();
 });
 
@@ -1246,14 +1337,14 @@ function renderAudienceStage() {
   } else if (phase === 'performing') {
     html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
       ${songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
-      ${cur.hometown ? `<p class="hometown">📍 ${esc(placeWithFlag(cur.hometown))}</p>` : ''}
+      ${cur.hometown ? `<p class="hometown">📍 ${esc(placeWithFlag(cur))}</p>` : ''}
       <p class="muted">Enjoy the song! Voting opens when it ends.</p>`;
   } else if (phase === 'voting') {
     const timeUp = secondsLeft() === 0;
     html = `${avatar(cur.id, cur.name, 'lg')}<p class="eyebrow">Vote now${live.endsAt ? ` · <span data-countdown></span>` : ''}</p>
       <h2 class="stage-name">${esc(cur.name)}</h2>
       ${songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
-      ${cur.hometown ? `<p class="hometown">📍 ${esc(placeWithFlag(cur.hometown))}</p>` : ''}
+      ${cur.hometown ? `<p class="hometown">📍 ${esc(placeWithFlag(cur))}</p>` : ''}
       <div class="vote-grid" role="group" aria-label="Your score from 1 to 10">
         ${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `<button class="vote${mine === n ? ' on' : ''}" data-vote="${n}"${timeUp ? ' disabled' : ''}>${n}</button>`).join('')}
       </div>
@@ -1371,7 +1462,7 @@ function singerSlide(cur, phase) {
   const lines = [
     cur.song && ['note', cur.song],
     cur.artist && ['person', cur.artist],
-    cur.hometown && ['pin', placeWithFlag(cur.hometown)],
+    cur.hometown && ['pin', placeWithFlag(cur)],
   ].filter(Boolean);
   const nameSize = Math.min(9.5, Math.max(7, 145 / Math.max(8, cur.name.length))); // long names start smaller; fitSlide() does the rest
   const pic = photo(cur.id);
