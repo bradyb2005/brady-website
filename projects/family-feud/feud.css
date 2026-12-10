@@ -189,3 +189,12 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
 .repeat-set li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .repeat-set .when { color: var(--muted); font-size: 13px; white-space: nowrap; min-width: 110px; }
 .repeat-set .gist { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* "Rejected X · Undo" bar after a reject */
+.undo-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px;
+  max-width: calc(100vw - 32px); padding: 10px 12px 10px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .5); }
+.undo-bar[hidden] { display: none; }
+.undo-bar > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.undo-bar .btn { white-space: nowrap; }
+.undo-more { font-size: 13px; white-space: nowrap; }

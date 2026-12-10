@@ -362,6 +362,33 @@ function repeatsCard() {
   </article>`;
 }
 
+// ---- Undo a reject: each one can be undone for UNDO_SECS; the bar shows the latest still undoable
+const UNDO_SECS = 15;
+let undos = [], undoTimer = null;
+function offerUndo(qid, key, label) {
+  undos.push({ qid, key, label, until: Date.now() + UNDO_SECS * 1000 });
+  showUndo();
+}
+function showUndo() {
+  clearTimeout(undoTimer);
+  undos = undos.filter((u) => u.until > Date.now());
+  const bar = $('undoBar'), u = undos[undos.length - 1];
+  if (!u) { bar.hidden = true; return; }
+  const left = Math.ceil((u.until - Date.now()) / 1000);
+  bar.innerHTML = `<span>Rejected <b>${esc(u.label)}</b></span><button class="btn sm" data-undo>Undo (${left}s)</button>${undos.length > 1 ? `<span class="muted undo-more">${undos.length - 1} more to undo after this</span>` : ''}`;
+  bar.hidden = false;
+  undoTimer = setTimeout(showUndo, 1000 - ((u.until - Date.now()) % 1000 || 0) + 20);
+}
+function undoReject() {
+  const u = undos.pop();
+  if (!u) return;
+  // Take it off the rejected list as it is now, so anything else changed since is kept
+  const next = clone();
+  next.rejected[u.qid] = (next.rejected[u.qid] || []).filter((k) => k !== u.key);
+  saveApproved(next);
+  showUndo();
+}
+
 async function saveApproved(next) {
   try {
     await fs.setDoc(fs.doc(db, 'feud', 'approved'), next);
@@ -409,6 +436,7 @@ $('tab-review').addEventListener('click', async (e) => {
     next.rejected[qid] = next.rejected[qid].filter((k) => k !== li.dataset.key);
   } else if (b.dataset.act === 'reject') {
     next.rejected[qid].push(li.dataset.key);
+    offerUndo(qid, li.dataset.key, li.querySelector('.label').value);
   } else if (b.dataset.act === 'unapprove') {
     const a = li.dataset.a;
     next.answers[qid] = next.answers[qid].filter((x) => x !== a);
@@ -686,3 +714,5 @@ function render() {
     render();
   });
 })().catch((e) => notice(`Couldn't load the survey: ${esc(e.message)}`));
+
+document.addEventListener('click', (e) => { if (e.target.closest('#undoBar [data-undo]')) undoReject(); });
