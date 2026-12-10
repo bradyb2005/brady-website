@@ -801,6 +801,10 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .details-chip { font-size: 12px; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
 .details-btn { white-space: nowrap; color: #7be3a0; border-color: rgba(123, 227, 160, .4); }
 @media (max-width: 600px) {
+  /* Phones: grip, number, photo and delete on top; the fields underneath at full width */
+  .perf-list:not(.judges) li { flex-wrap: wrap; }
+  .perf-list:not(.judges) li > .trash { margin-left: auto; }
+  .perf-fields { order: 5; flex-basis: 100%; }
   .perf-line { flex-wrap: wrap; }
   .perf-line > input { flex-basis: 40%; }
   .perf-line > .perf-email { flex-basis: 100%; }
