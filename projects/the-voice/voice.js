@@ -2766,6 +2766,9 @@ function musicStatus() {
 // ---------------------------------------------------------------- render + timer
 function render() {
   document.body.classList.toggle('screen-mode', SCREEN);
+  // The host's control page is the Live Dashboard; voters keep "Live Voting"
+  const title = `The Voice UBCO 2027 | ${!SCREEN && isOwner() ? 'Live Dashboard' : 'Live Voting'}`;
+  if (document.title !== title) document.title = title;
   if (SCREEN) {
     $('screen').hidden = false;
     document.querySelector('.wrap').hidden = true;
