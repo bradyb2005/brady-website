@@ -92,7 +92,7 @@ service cloud.firestore {
     match /voiceAudience/{uid} {
       allow read: if isVoiceHost() || (request.auth != null && request.auth.uid == uid);
       allow create: if signedInEmail() && request.auth.uid == uid
-        && !isVoiceHost() && !isVoiceJudge()
+        && !isVoiceHost() && !isVoiceJudge() && !isVoiceSinger()
         && voiceDoc('config').get('joinOpen', false) == true
         && request.resource.data.keys().hasOnly(['name', 'email', 'code', 'joinedAt'])
         && request.resource.data.name is string
@@ -116,7 +116,7 @@ service cloud.firestore {
       allow get: if isVoiceHost() || (request.auth != null && voteId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
       allow list: if isVoiceHost() || (request.auth != null && resource.data.uid == request.auth.uid);
       // Checked-in audience, and singers (on everyone but themselves)
-      allow create, update: if (isVoiceAudience() || (isVoiceSinger() && request.resource.data.pid != singerPid()))
+      allow create, update: if ((isVoiceAudience() && !isVoiceSinger()) || (isVoiceSinger() && request.resource.data.pid != singerPid()))
         && voteId == request.resource.data.pid + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['pid', 'uid', 'score', 'at'])
         && request.resource.data.uid == request.auth.uid
