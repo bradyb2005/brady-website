@@ -5,6 +5,7 @@
 //                           audienceWeight, joinOpen, judgingLocked }                     public read, host write
 //   voice/live            { current: pid|null, phase: preshow|performing|voting|closed|intermission|finale, opened: [pid], endsAt,
 //                           resumeAt (when an intermission should end), soundAt (bumped to play the intermission sound),
+//                           singers = the big screen shows every singer's photo around "N amazing singers"
 //                           step, shown (results finale: which slide, and how many things on it the host has revealed) }
 //                                                                                          public read, host write
 //   voice/secret          { code, codeSetAt, prevCode, prevUntil, rotate, banned: [uid], bannedInfo: {uid: {name, email}},
@@ -191,7 +192,7 @@ const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, 
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
 
-const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale' };
+const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale', singers: 'Singers slide' };
 const cleanBreakMins = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 90 ? n : null; };
 let breakMins = cleanBreakMins(localStorage.getItem('voice-break-mins')) || 5;
 const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -207,6 +208,7 @@ function resumeText() {
 }
 const resumeClock = () => { const ms = resumeLeftMs() ?? 0; const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
 const onBreak = () => !live.current && live.phase === 'intermission';
+const onSingers = () => !live.current && live.phase === 'singers'; // the "31 amazing singers" slide
 
 // ---------------------------------------------------------------- scoring (host)
 function scoreFor(pid) {
@@ -449,6 +451,8 @@ function renderLive() {
     controls = `<span class="countdown big-count" data-resume-clock></span><span class="muted">left on the break</span>
       <button class="btn" data-act="more-break">+1 minute</button>
       <button class="btn" data-act="sound" title="Plays on the big screen">🔊 Play sound again</button>`;
+  } else if (onSingers()) {
+    controls = `<p class="muted">The big screen is showing all ${performers().length} singers.</p>`;
   } else if (!cur) {
     controls = performers().length
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
@@ -462,7 +466,8 @@ function renderLive() {
     controls = `<button class="btn" data-act="open">Reopen voting</button>${timerPick()}`;
   }
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
-  const toPreshow = cur || onBreak() || inFinale() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : inFinale() ? 'End finale' : 'Clear stage'}</button>` : '';
+  const toPreshow = cur || onBreak() || inFinale() || onSingers() ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : inFinale() ? 'End finale' : onSingers() ? 'Back to welcome' : 'Clear stage'}</button>` : '';
+  const singersBtn = !cur && !onBreak() && !inFinale() && !onSingers() && performers().length ? `<button class="btn" data-act="singers" title="Every singer's photo around &quot;${performers().length} amazing singers&quot;">Singers slide 🎤</button>` : '';
   const finaleBtn = inFinale() || phase === 'voting' || !(live.opened || []).length ? '' : '<button class="btn" data-act="finale">Results finale 🏆</button>';
   const breakBtn = onBreak() || inFinale() || phase === 'voting' || !performers().length ? '' : `<span class="break-group"><button class="btn" data-act="intermission">Intermission ☕</button>
       <label class="break-len"><input id="breakMins" type="number" inputmode="numeric" min="1" max="90" step="1" value="${breakMins}" aria-label="Intermission length in minutes"> min</label>
@@ -470,14 +475,14 @@ function renderLive() {
 
   setScene($('liveNow'), `<article class="card now">
       <div class="now-head">
-        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
+        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() || onSingers() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
       </div>
-      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : '—'}</h2></div>
+      <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
-      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
+      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${singersBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
       ${musicRow()}
-    </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : cur?.id || 'empty'}|${phase}`);
+    </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : onSingers() ? 'singers' : cur?.id || 'empty'}|${phase}`);
 
   // Live numbers for whoever's on stage
   if (cur) {
@@ -526,6 +531,7 @@ $('tab-live').addEventListener('click', (e) => {
     startPerformer(b.dataset.pid);
   } else if (act === 'open') openVoting();
   else if (act === 'close') closeVoting();
+  else if (act === 'singers') setLive({ current: null, phase: 'singers', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'finale') startFinale();
   else if (act === 'music-out' || act === 'music-in') setLive({ musicCmd: { cmd: act === 'music-out' ? 'fade-out' : 'fade-in', seconds: FADE_SECONDS, at: fs.Timestamp.now() } });
@@ -1443,6 +1449,67 @@ if (SCREEN) {
   document.fonts?.ready.then(fitSlide);
 }
 
+// "31 AMAZING SINGERS" with every singer's photo around it. layoutSingers() places the photos once it can measure the screen.
+function singersSlide() {
+  const ps = performers();
+  return `<div class="slide sing">
+    <div class="sing-ring">${ps.map((p, i) => `<span class="sing-pic" style="--i:${i}">${avatar(p.id, p.name, 'sing-av')}</span>`).join('')}
+      <h1 class="sing-title"><span class="sing-num">${ps.length} amazing</span><span>singer${ps.length === 1 ? '' : 's'}</span></h1></div>
+    <div class="slide-foot">${followFoot()}</div>
+  </div>`;
+}
+// Photos go in a ring: a full row along the top and bottom and a column down each side, in running order clockwise
+// from the top left. The biggest photo size that still fits everyone wins, so 8 singers get big photos and 40 get small ones.
+function layoutSingers() {
+  const ring = document.querySelector('#screen .sing-ring');
+  if (!ring) return;
+  const pics = [...ring.querySelectorAll('.sing-pic')], n = pics.length;
+  const W = ring.clientWidth, H = ring.clientHeight;
+  if (!n || !W || !H) return;
+  const GAP = 0.14; // space between photos, as a share of a photo
+  let best = null;
+  for (let d = Math.min(H * 0.24, W * 0.16); d > 8; d *= 0.98) { // never so big that the words get squeezed
+    const step = d * (1 + GAP);
+    const across = Math.floor((W + d * GAP) / step); // photos in the top and bottom rows
+    const down = Math.floor((H - 2 * step + d * GAP) / step); // photos in each side column, between those rows
+    if (across < 2 || down < 0) continue;
+    if (2 * across + 2 * down >= n) { best = { d, across, down }; break; }
+  }
+  if (!best) return;
+  const { d } = best;
+  // Share the singers between the rows and the columns in proportion to the room each has, so the ring stays balanced
+  const cap = 2 * best.across + 2 * best.down;
+  // Both side columns get the same number (at least one each from 6 singers up, so the words are surrounded)
+  let perSide = Math.min(best.down, Math.max(n >= 6 && best.down ? 1 : 0, Math.round((n * best.down) / cap)));
+  while (n - 2 * perSide > 2 * best.across) perSide++;
+  const rows = n - 2 * perSide;
+  const count = { top: Math.ceil(rows / 2), bottom: Math.floor(rows / 2), right: perSide, left: perSide };
+  // Evenly spread along each side (centres), then walk clockwise
+  const spots = [];
+  const line = (m, from, to) => Array.from({ length: m }, (_, i) => (m === 1 ? (from + to) / 2 : from + ((to - from) * i) / (m - 1)));
+  const r = d / 2, step = d * (1 + GAP);
+  for (const x of line(count.top, r, W - r)) spots.push([x, r]);
+  const sideFrom = r + step, sideTo = H - r - step;
+  const sideLine = (m) => (m ? Array.from({ length: m }, (_, i) => sideFrom + ((sideTo - sideFrom) * (i + 0.5)) / m) : []);
+  for (const y of sideLine(count.right)) spots.push([W - r, y]);
+  for (const x of line(count.bottom, r, W - r).reverse()) spots.push([x, H - r]);
+  for (const y of sideLine(count.left).reverse()) spots.push([r, y]);
+  pics.forEach((p, i) => {
+    const [x, y] = spots[i];
+    Object.assign(p.style, { width: `${d}px`, height: `${d}px`, left: `${x - r}px`, top: `${y - r}px`, fontSize: `${d * 0.32}px` });
+  });
+  // The title fills the space inside the ring
+  const title = ring.querySelector('.sing-title');
+  const padY = step + d * 0.2, padX = count.left || count.right ? step + d * 0.25 : d * 0.25; // breathing room around the words
+  const innerW = W - 2 * padX, innerH = H - 2 * padY;
+  title.style.inset = `${padY}px ${padX}px`;
+  let fs = Math.min(innerH / 2.6, innerW / 6.5, H * 0.17);
+  title.style.fontSize = `${fs}px`;
+  for (let k = 0; k < 40 && (title.scrollWidth > innerW + 1 || title.scrollHeight > innerH + 1); k++) { fs *= 0.95; title.style.fontSize = `${fs}px`; }
+  ring.classList.add('ready');
+}
+if (SCREEN) addEventListener('resize', layoutSingers);
+
 // "FOLLOW [club logo] : @handle" along the bottom of slides
 function followFoot() {
   const handle = config.instagram ?? 'karaokeclub_suo';
@@ -1502,7 +1569,7 @@ function renderScreen() {
   const code = secret?.code || '';
   const finale = inFinale();
   // The check-in box tucks into the top corner (and steps aside for the results finale)
-  const join = config.joinOpen && code && !finale ? `<aside class="join-box corner">
+  const join = config.joinOpen && code && !finale && !onSingers() ? `<aside class="join-box corner">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Code</span><div class="code">${esc(code)}</div>
       ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
@@ -1517,6 +1584,8 @@ function renderScreen() {
       <p class="break-sub">We'll resume the show <span data-resume>${resumeText()}</span>!</p>
       ${upNext ? `<div class="break-next"><span class="k">Up next</span>${avatar(upNext.id, upNext.name, 'next-pic')}<b>${esc(upNext.name)}</b></div>` : ''}
     </div>`;
+  } else if (onSingers()) {
+    main = singersSlide();
   } else if (!cur) {
     main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
       <p class="lede">${config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : 'The show is about to begin.'}</p>
@@ -1526,10 +1595,10 @@ function renderScreen() {
   }
   const slide = !!cur;
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
-  const preshow = !cur && !onBreak() && !finale;
-  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
-    <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : cur?.id || 'pre'}|${phase}`,
-    () => { fitSlide(); tick(); startConfetti(); });
+  const preshow = !cur && !onBreak() && !finale && !onSingers();
+  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}${onSingers() ? ' singers-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
+    <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : onSingers() ? 'singers' : cur?.id || 'pre'}|${phase}`,
+    () => { fitSlide(); layoutSingers(); tick(); startConfetti(); });
   if (np) showNowPlaying();
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
@@ -1572,10 +1641,10 @@ function showNowPlaying() {
     el = Object.assign(document.createElement('aside'), { id: 'nowPlaying', className: 'np' });
     document.body.append(el);
   }
-  // Only on the title page, the intermission and the finale's thank-you slide: never over a singer or the results
+  // Only on the title page, the intermission and the finale's thank-you slide: never over a singer, the singers slide or the results
   const steps = inFinale() ? finaleSteps() : null;
   const onThanks = !!steps && steps[Math.min(live.step || 0, steps.length - 1)] === 'thanks';
-  const on = !!np?.playing && isOwner() && !live.current && (!inFinale() || onThanks);
+  const on = !!np?.playing && isOwner() && !live.current && !onSingers() && (!inFinale() || onThanks);
   el.classList.toggle('on', on);
   const fadingIn = Date.now() < npFadeInUntil;
   el.classList.toggle('fading', on && !!np?.fading && !fadingIn);
