@@ -25,9 +25,16 @@
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 
-// The ?v= number index.html loads this file with: shown to the host next to "Host", so it's easy to tell whether
-// the browser has picked up the latest change (bumped with every change, CSS-only ones included)
+// The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
+// "Current Version: V58" under Host / Sign out (Setup → Page version) to tell whether the browser has the latest change.
 const PAGE_VERSION = new URL(import.meta.url).searchParams.get('v') || '?';
+const versionOn = () => localStorage.getItem('voice-show-version') === '1';
+function showPageVersion() {
+  const el = $('pageVersion');
+  if (!el) return;
+  el.hidden = !(isOwner() && versionOn());
+  el.textContent = `Current Version: V${PAGE_VERSION}`;
+}
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
 const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
 const $ = (id) => document.getElementById(id);
@@ -807,6 +814,11 @@ function renderSetup() {
       </li>`).join('')}</div>
     </article>
     <article class="card">
+      <h3>Page version</h3>
+      <p class="hint">Shows which version of this page your browser is running, under Host and Sign out. If it's lower than the one Claude says a change is in, reload. Only you see it, and only on this browser.</p>
+      <label class="switch"><input type="checkbox" id="showVersion"${versionOn() ? ' checked' : ''}> Show "Current Version: V${esc(PAGE_VERSION)}"</label>
+    </article>
+    <article class="card">
       <h3>Music on the big screen</h3>
       <p class="hint">Plays from the Music app on the Mac that runs the big screen. While a song is playing, the screen shows a "Now playing" card, and the Live tab gets a <b>Fade out music</b> button. Before the show, open Terminal on that Mac and paste:</p>
       <pre class="cmd"><code>cd ~/Downloads && curl -fsSLO ${esc(`${location.origin}${location.pathname}`)}tools/now-playing.py && python3 now-playing.py</code></pre>
@@ -831,6 +843,11 @@ const SETUP_PANES = ['tab-singers', 'tab-judges', 'tab-setup'];
 const inSetup = (el) => SETUP_PANES.some((id) => $(id).contains(el));
 const redrawSetup = () => { for (const id of SETUP_PANES) $(id)._html = null; renderSetup(); };
 const onSetup = (type, fn) => { for (const id of SETUP_PANES) $(id).addEventListener(type, fn); };
+onSetup('change', (e) => {
+  if (e.target.id !== 'showVersion') return;
+  localStorage.setItem('voice-show-version', e.target.checked ? '1' : '0');
+  showPageVersion();
+});
 onSetup('input', (e) => {
   const t = e.target;
   if (!t.dataset.k) return;
@@ -1800,8 +1817,8 @@ function render() {
   }
   const signedIn = !!user;
   $('who').hidden = !signedIn;
-  $('who').textContent = signedIn ? (isOwner() ? `Host · v${PAGE_VERSION}` : isJudge() ? 'Judge' : myJoin?.name || user.email) : '';
-  if (isOwner()) $('who').title = `Page version ${PAGE_VERSION} (only the host sees this)`;
+  $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : myJoin?.name || user.email) : '';
+  showPageVersion();
   $('signOut').hidden = !signedIn;
   $('welcome').hidden = signedIn;
   $('host').hidden = !isOwner();
