@@ -1186,8 +1186,9 @@ function renderHost() {
   renderLive();
   renderResults();
   renderAudience();
-  // Don't rebuild the setup form while someone is typing in it
-  if (!inSetup(document.activeElement)) renderSetup();
+  // Don't rebuild the setup form while someone is typing in it (a focused button, like a photo's ✕, doesn't count)
+  const a = document.activeElement;
+  if (!(inSetup(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderSetup();
 }
 
 // ---------------------------------------------------------------- judges
