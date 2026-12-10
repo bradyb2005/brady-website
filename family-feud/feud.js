@@ -234,6 +234,7 @@ $('tab-results').addEventListener('change', (e) => {
 
 // ---------------------------------------------------------------- organizer: questions
 let draft = null; // questions being edited
+let draftEdited = false; // true once you've changed the draft; until then it follows what's saved
 // Feedback shown next to the Save button. Kept outside the markup because the tab re-renders when Firestore updates.
 let saveState = null; // null | 'saving' | 'saved' | { error: 'message' }
 let saveTimer = 0;
@@ -255,7 +256,8 @@ function setSaveState(state) {
 }
 
 function renderSetup() {
-  if (!draft) draft = questions().length ? questions().map((q) => ({ ...q })) : SUGGESTED.map((text) => ({ id: newId(), text }));
+  // Until you edit, always mirror the saved questions (they can arrive after this first renders)
+  if (!draft || !draftEdited) draft = questions().length ? questions().map((q) => ({ ...q })) : SUGGESTED.map((text) => ({ id: newId(), text }));
   const open = !!(config && config.open);
   $('tab-setup').innerHTML = `<article class="card qcard">
       <h3>Survey is <span class="${open ? 'on' : 'off'}">${open ? 'open' : 'closed'}</span></h3>
@@ -282,15 +284,17 @@ function newId() {
 }
 
 $('tab-setup').addEventListener('input', (e) => {
-  if (e.target.dataset.i !== undefined) draft[e.target.dataset.i].text = e.target.value;
+  if (e.target.dataset.i !== undefined) { draft[e.target.dataset.i].text = e.target.value; draftEdited = true; }
 });
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target;
   if (t.dataset.del !== undefined) {
     draft.splice(Number(t.dataset.del), 1);
+    draftEdited = true;
     renderSetup();
   } else if (t.id === 'addQ') {
     draft.push({ id: newId(), text: '' });
+    draftEdited = true;
     renderSetup();
     document.querySelector('.qedit li:last-child input')?.focus();
   } else if (t.id === 'saveQ' || t.id === 'toggleOpen') {
@@ -301,6 +305,7 @@ $('tab-setup').addEventListener('click', async (e) => {
     try {
       await fs.setDoc(fs.doc(db, 'feud', 'config'), { open, questions: t.id === 'saveQ' || !questions().length ? qs : questions() });
       draft = null;
+      draftEdited = false;
       notice('');
       if (isSave) { setSaveState('saved'); renderSetup(); }
     } catch (err) {
