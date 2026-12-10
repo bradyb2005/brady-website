@@ -277,7 +277,7 @@ function renderReview() {
   }).join('');
   $('pendingCount').textContent = totalPending || '';
   $('tab-review').innerHTML = questions().length
-    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p><div class="review-grid">${html}</div>`
+    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
     : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
 }
 
