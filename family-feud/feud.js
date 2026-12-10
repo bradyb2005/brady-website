@@ -80,6 +80,73 @@ $('form').addEventListener('change', saveDraft);
   for (const c of document.querySelectorAll('input[name="group"]')) c.checked = groups.includes(c.value);
 }
 
+// Suggestions: a dropdown that opens out of the answer box, filtered as you type.
+let acActive = -1;
+function suggestionsFor(input) {
+  const typed = norm(input.value);
+  const all = approvedFor(input.name);
+  if (!typed) return all.slice(0, 8);
+  const starts = all.filter((a) => norm(a).startsWith(typed) && norm(a) !== typed);
+  const has = all.filter((a) => !norm(a).startsWith(typed) && norm(a).includes(typed));
+  return [...starts, ...has].slice(0, 8);
+}
+function closeSuggestions(input) {
+  const list = input.parentElement.querySelector('.ac-list');
+  list.hidden = true;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  acActive = -1;
+}
+function openSuggestions(input) {
+  const list = input.parentElement.querySelector('.ac-list');
+  const items = suggestionsFor(input);
+  acActive = -1;
+  input.removeAttribute('aria-activedescendant');
+  if (!items.length) return closeSuggestions(input);
+  const typed = input.value.trim();
+  list.innerHTML = items.map((a, k) => {
+    // Bold the part that matches what's been typed
+    const at = typed ? a.toLowerCase().indexOf(typed.toLowerCase()) : -1;
+    const label = at < 0 ? esc(a) : esc(a.slice(0, at)) + '<b>' + esc(a.slice(at, at + typed.length)) + '</b>' + esc(a.slice(at + typed.length));
+    return `<li role="option" id="${list.id}-${k}" data-value="${esc(a)}"><span>${label}</span></li>`;
+  }).join('');
+  list.hidden = false;
+  input.setAttribute('aria-expanded', 'true');
+}
+function highlight(input, k) {
+  const opts = [...input.parentElement.querySelectorAll('.ac-list li')];
+  if (!opts.length) return;
+  acActive = (k + opts.length) % opts.length;
+  opts.forEach((o, n) => o.classList.toggle('on', n === acActive));
+  input.setAttribute('aria-activedescendant', opts[acActive].id);
+  opts[acActive].scrollIntoView({ block: 'nearest' });
+}
+function choose(input, value) {
+  input.value = value;
+  closeSuggestions(input);
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+$('questions').addEventListener('focusin', (e) => { if (e.target.matches('.ac input')) openSuggestions(e.target); });
+$('questions').addEventListener('input', (e) => { if (e.target.matches('.ac input') && e.isTrusted) openSuggestions(e.target); });
+$('questions').addEventListener('focusout', (e) => { if (e.target.matches('.ac input')) closeSuggestions(e.target); });
+$('questions').addEventListener('mousedown', (e) => {
+  const li = e.target.closest('.ac-list li');
+  if (!li) return;
+  e.preventDefault(); // keep focus in the box
+  choose(li.closest('.ac').querySelector('input'), li.dataset.value);
+});
+$('questions').addEventListener('keydown', (e) => {
+  const input = e.target;
+  if (!input.matches('.ac input')) return;
+  const open = !input.parentElement.querySelector('.ac-list').hidden;
+  if (e.key === 'ArrowDown') { e.preventDefault(); if (!open) openSuggestions(input); highlight(input, acActive + 1); }
+  else if (e.key === 'ArrowUp' && open) { e.preventDefault(); highlight(input, acActive - 1); }
+  else if (e.key === 'Enter' && open && acActive >= 0) {
+    e.preventDefault();
+    choose(input, input.parentElement.querySelectorAll('.ac-list li')[acActive].dataset.value);
+  } else if (e.key === 'Escape' && open) { e.preventDefault(); closeSuggestions(input); }
+});
+
 function renderSurvey() {
   const open = config && config.open && questions().length;
   const done = localStorage.getItem('feud-submitted') === '1';
@@ -90,12 +157,19 @@ function renderSurvey() {
   // Keep what people have typed when the approved list updates underneath them.
   const typed = Object.fromEntries([...document.querySelectorAll('#questions input')].map((i) => [i.name, i.value]));
   const saved = loadDraft().answers || {};
+  const focused = document.activeElement?.closest?.('#questions') ? document.activeElement : null;
+  const caret = focused ? [focused.id, focused.selectionStart, focused.selectionEnd] : null;
   $('questions').innerHTML = questions().map((q) => `
     <li class="q">
       <label for="q-${esc(q.id)}">${esc(q.text)}</label>
-      <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" list="dl-${esc(q.id)}" placeholder="Type your answer" value="${esc((q.id in typed ? typed[q.id] : saved[q.id]) || '')}">
-      <datalist id="dl-${esc(q.id)}">${approvedFor(q.id).map((a) => `<option value="${esc(a)}">`).join('')}</datalist>
+      <div class="ac">
+        <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" placeholder="Type your answer" autocomplete="off"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-${esc(q.id)}"
+          value="${esc((q.id in typed ? typed[q.id] : saved[q.id]) || '')}">
+        <ul class="ac-list" id="ac-${esc(q.id)}" role="listbox" hidden></ul>
+      </div>
     </li>`).join('');
+  if (caret) { const el = $(caret[0]); if (el) { el.focus(); el.setSelectionRange(caret[1], caret[2]); openSuggestions(el); } }
 }
 
 $('form').addEventListener('submit', async (e) => {
