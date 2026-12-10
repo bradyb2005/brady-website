@@ -57,3 +57,16 @@ export function parseImport(text, haveEmails = new Set()) {
   }
   return rows;
 }
+
+// Backing track upload: audio only, up to 30 MB. Returns the content type to store it with.
+export const TRACK_MAX_MB = 30;
+const TRACK_TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', wav: 'audio/wav', ogg: 'audio/ogg', flac: 'audio/flac', aiff: 'audio/aiff', aif: 'audio/aiff' };
+export function checkTrackFile({ name = '', size = 0, type = '' } = {}) {
+  const ext = String(name).toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] || '';
+  const contentType = TRACK_TYPES[ext] || (/^audio\//.test(type) ? type : '');
+  if (!contentType) return { ok: false, msg: 'That isn\'t an audio file. Upload an MP3, M4A or WAV of your song.' };
+  if (size > TRACK_MAX_MB * 1024 * 1024) return { ok: false, msg: `That file is ${(size / 1048576).toFixed(0)} MB; the limit is ${TRACK_MAX_MB} MB. An MP3 of your song is usually under 10 MB.` };
+  if (!size) return { ok: false, msg: 'That file is empty.' };
+  return { ok: true, contentType, ext };
+}
+export const fileSize = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);

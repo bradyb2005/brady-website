@@ -28,7 +28,7 @@
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 import { isQuotaError, quotaMessage } from '../quota.js?v=2';
-import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText } from './form-logic.js?v=1';
+import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText, checkTrackFile, fileSize, TRACK_MAX_MB } from './form-logic.js?v=2';
 
 // The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
 // "Current Version: V58" under Host / Sign out (Setup → Page version) to tell whether the browser has the latest change.
@@ -48,7 +48,7 @@ const params = new URLSearchParams(location.search);
 const SCREEN = params.has('screen');
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 
-let fs, db, authApi, authObj;
+let fs, db, authApi, authObj, fbApp;
 let user = null;
 let config = {}, live = {}, secret = null;
 // Host only
@@ -1874,11 +1874,11 @@ const SQ = {
   timing: ['Near the beginning of the event', 'In the middle of the event', 'Near the end of the event', "I don't care"],
 };
 const SFIELDS = ['email', 'groupSize', 'first', 'last', 'pronouns', 'hometown', 'flag', 'studentNumber', 'captain', 'captainName', 'karafun', 'song', 'artist',
-  'kfFound', 'key', 'tempo', 'trackLink', 'about', 'timing', 'instagram', 'consentShare', 'consentRules'];
+  'kfFound', 'key', 'tempo', 'trackLink', 'trackName', 'about', 'timing', 'instagram', 'consentShare', 'consentRules'];
 // Labels for the host's view, in form order
 const SLABELS = { email: 'Email', groupSize: 'How many people are singing?', first: 'First name', last: 'Last name', pronouns: 'Pronouns', hometown: 'Where are you from?',
   flag: 'Flag', studentNumber: 'UBC student number', captain: 'Team captain?', captainName: 'Their team captain', song: 'Song', artist: 'Original artist',
-  karafun: 'KaraFun?', kfFound: 'Song found on KaraFun', key: 'Key', tempo: 'Tempo change', trackLink: 'Backing track link', about: 'About them', timing: 'When they want to perform', instagram: 'Instagram',
+  karafun: 'KaraFun?', kfFound: 'Song found on KaraFun', key: 'Key', tempo: 'Tempo change', trackLink: 'Backing track', trackName: 'Backing track file', about: 'About them', timing: 'When they want to perform', instagram: 'Instagram',
   consentShare: 'OK to share their info', consentRules: 'Read and agreed to the rules' };
 
 const formKey = () => `voice-signup-${myPid()}`;
@@ -1932,7 +1932,9 @@ function renderSingerForm() {
         { hint: 'Leave it in the middle if you don\'t want to change the tempo.' })}
     </div>
     <div class="kf-no">
-      ${sq('trackLink', 'Your backing track', text('trackLink', { max: 300, type: 'url', ph: 'https://drive.google.com/…' }), { req: true, hint: 'Upload the audio file of your song to Google Drive, Dropbox or similar, set it so anyone with the link can open it, and paste the link here.' })}
+      ${sq('trackLink', 'Your backing track', `<div class="track-box"><input type="hidden" name="trackLink" value="${esc(v.trackLink || '')}"><input type="hidden" name="trackName" value="${esc(v.trackName || '')}">
+        <button type="button" class="btn" id="sTrackPick"></button><div id="sTrackStatus" class="track-status" role="status"></div></div>`,
+        { req: true, hint: `Upload the audio file of your song, without vocals: an MP3, M4A or WAV, up to ${TRACK_MAX_MB} MB.` })}
     </div>
     ${sq('about', 'Please tell us something (or things) about yourself that we can use to introduce you.', `<textarea name="about" rows="5" maxlength="2000">${esc(v.about || '')}</textarea>`,
       { req: true, hint: 'We may pick only some of your response to use for your introduction. Some ideas: your singing experience, what you\'re studying, a random fun fact, why you want to win. Please also include why you chose your song!' })}
@@ -1952,6 +1954,7 @@ function renderSingerForm() {
   syncSingerForm();
   drawMyPhotos();
   drawFormFlag();
+  drawTrack();
   checkSong();
   checkInstagram();
   for (const sl of f.querySelectorAll('input[type=range]')) paintSlider(sl);
@@ -2065,7 +2068,7 @@ function readSingerForm() {
   if (!out.groupSize || out.groupSize === SQ.groupSize[0]) { out.captain = ''; out.captainName = ''; }
   if (out.captain !== 'No') out.captainName = '';
   if (out.karafun !== SQ.karafun[0]) { out.key = ''; out.tempo = ''; out.kfFound = ''; }
-  if (out.karafun !== SQ.karafun[1]) out.trackLink = '';
+  if (out.karafun !== SQ.karafun[1]) { out.trackLink = ''; out.trackName = ''; }
   return out;
 }
 
@@ -2096,6 +2099,53 @@ async function shrinkPhoto(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 let sPhotoBusy = false, sPhotoFor = 0;
+// ---- backing track: uploaded to Firebase Storage at voiceTracks/{pid}/track as soon as it's picked
+let trackBusy = false, trackPct = 0, trackErr = '', trackLocal = null, storageMod = null;
+async function storageApi() {
+  storageMod ||= await import(`${SDK}/firebase-storage.js`);
+  return { st: storageMod, bucket: storageMod.getStorage(fbApp) };
+}
+function drawTrack() {
+  const f = $('sform'), btn = $('sTrackPick'), out = $('sTrackStatus');
+  if (!btn) return;
+  const link = f.elements.trackLink.value, name = f.elements.trackName.value;
+  btn.textContent = trackBusy ? 'Uploading…' : link ? 'Replace the file' : 'Choose an audio file';
+  btn.disabled = trackBusy;
+  const src = trackLocal || (link && link !== 'preview' ? link : '');
+  out.innerHTML = trackBusy ? `<div class="track-bar"><span style="width:${trackPct}%"></span></div><span class="muted small">${esc(name)} · ${trackPct}%</span>`
+    : trackErr ? `<span class="bad">${esc(trackErr)}</span>`
+    : link ? `<span class="ok">✓ ${esc(name || 'Uploaded')}</span>${src ? `<audio controls preload="none" src="${esc(src)}"></audio>` : ''}` : '';
+}
+const sTrackInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.aif,.aiff', hidden: true });
+document.body.append(sTrackInput);
+sTrackInput.addEventListener('change', async () => {
+  const file = sTrackInput.files[0], f = $('sform');
+  if (!file || !f.elements.trackLink) return;
+  const c = checkTrackFile(file);
+  trackErr = c.ok ? '' : c.msg;
+  if (!c.ok) return drawTrack();
+  const label = `${file.name} (${fileSize(file.size)})`;
+  if (trackLocal) URL.revokeObjectURL(trackLocal);
+  trackLocal = URL.createObjectURL(file);
+  if (previewing()) { // the preview never uploads
+    f.elements.trackLink.value = 'preview'; f.elements.trackName.value = label; drawTrack(); return;
+  }
+  trackBusy = true; trackPct = 0; f.elements.trackName.value = label; drawTrack();
+  try {
+    const { st, bucket } = await storageApi();
+    const ref = st.ref(bucket, `voiceTracks/${myPid()}/track`);
+    const task = st.uploadBytesResumable(ref, file, { contentType: c.contentType, customMetadata: { name: file.name } });
+    task.on('state_changed', (snap) => { trackPct = Math.floor((snap.bytesTransferred / snap.totalBytes) * 100); drawTrack(); });
+    await task;
+    f.elements.trackLink.value = await st.getDownloadURL(ref);
+    f.dispatchEvent(new Event('input')); // remembered with the rest of their answers
+  } catch (err) {
+    f.elements.trackLink.value = ''; f.elements.trackName.value = '';
+    trackErr = err.code === 'storage/unauthorized' ? "Couldn't upload: you don't have permission yet. Tell the host (the upload rules may not be published)." : `Couldn't upload: ${err.code || err.message}`;
+  }
+  trackBusy = false; drawTrack();
+});
+
 const sPhotoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
 document.body.append(sPhotoInput);
 sPhotoInput.addEventListener('change', async () => {
@@ -2148,6 +2198,7 @@ $('sform').addEventListener('click', (e) => {
     openFlagPicker(b, -1, { target, onPick: () => { f.elements.flag.value = target.flag; drawFormFlag(); b.focus(); f.dispatchEvent(new Event('input')); } });
     return;
   }
+  if (b.id === 'sTrackPick') { if (!trackBusy) { sTrackInput.value = ''; sTrackInput.click(); } return; }
   if (b.dataset.sphotoAdd) { if (sPhotoBusy) return; sPhotoFor = Number(b.dataset.sphotoAdd); sPhotoInput.value = ''; sPhotoInput.click(); }
   else if (b.dataset.sphotoDel && previewing()) { delete myPhotos[b.dataset.sphotoDel]; drawMyPhotos(); }
   else if (b.dataset.sphotoDel) { if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${b.dataset.sphotoDel}`)).catch(fail("Couldn't remove the photo")); }
@@ -2162,7 +2213,7 @@ $('sform').addEventListener('submit', async (e) => {
   need('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email));
   need('groupSize', a.groupSize); need('name', a.first && a.last); need('pronouns', a.pronouns); need('hometown', a.hometown);
   need('studentNumber', a.studentNumber); need('song', a.song); need('karafun', a.karafun);
-  if (a.karafun === SQ.karafun[1]) need('trackLink', /^https?:\/\/\S+$/.test(a.trackLink));
+  if (a.karafun === SQ.karafun[1]) need('trackLink', !trackBusy && (/^https?:\/\/\S+$/.test(a.trackLink) || (previewing() && a.trackLink === 'preview')));
   need('about', a.about); need('photos', [1, 2, 3].some((n) => myPhotos[n])); need('timing', a.timing);
   need('consentShare', a.consentShare); need('consentRules', a.consentRules);
   need('instagram', checkInstagram());
@@ -2254,8 +2305,10 @@ async function openDetails(pid) {
   if (!d) return;
   const wrap = document.createElement('div');
   wrap.className = 'crop-modal';
-  const rows = Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null)
-    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${k === 'trackLink' ? `<a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d[k])}</a>` : esc(showAnswer(k, d[k]))}</dd></div>`).join('');
+  const rows = Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
+    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${k === 'trackLink'
+      ? `<audio controls preload="none" src="${esc(d[k])}"></audio><br><a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d.trackName || 'Open the backing track')} ↗</a>`
+      : esc(showAnswer(k, d[k]))}</dd></div>`).join('');
   wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Singer details">
     <h3>${esc(`${d.first || ''} ${d.last || ''}`.trim() || p?.name || 'Singer')} <span class="muted small">signed in as ${esc(d.loginEmail || '')}</span></h3>
     <div class="d-photos" id="dPhotos"><p class="muted small">Loading photos…</p></div>
@@ -2885,6 +2938,7 @@ function listenForRole() {
   fs = firestore;
   authApi = auth;
   const app = initializeApp(firebaseConfig);
+  fbApp = app;
   db = fs.getFirestore(app);
   authObj = auth.getAuth(app);
   // Local testing against the Firebase emulators: add ?emulator to the URL

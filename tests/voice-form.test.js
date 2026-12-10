@@ -121,3 +121,26 @@ test('Firestore rules allow every field the sign-up form saves', () => {
   const missing = fields.filter((f) => !allowed.includes(f));
   assert.deepEqual(missing, [], `add these to voiceSingers in misc/firestore.rules (then republish): ${missing}`);
 });
+
+import { checkTrackFile, fileSize, TRACK_MAX_MB } from '../projects/the-voice/form-logic.js';
+
+test('backing track: audio files only, up to the size limit', () => {
+  assert.deepEqual(checkTrackFile({ name: 'My Song.MP3', size: 5e6, type: '' }), { ok: true, contentType: 'audio/mpeg', ext: 'mp3' });
+  assert.equal(checkTrackFile({ name: 'song.m4a', size: 1e6 }).contentType, 'audio/mp4');
+  assert.equal(checkTrackFile({ name: 'voice memo', size: 1e6, type: 'audio/webm' }).contentType, 'audio/webm');
+  assert.equal(checkTrackFile({ name: 'photo.jpg', size: 1e6, type: 'image/jpeg' }).ok, false);
+  assert.equal(checkTrackFile({ name: 'song.mp3', size: 0 }).ok, false);
+  const big = checkTrackFile({ name: 'song.wav', size: (TRACK_MAX_MB + 1) * 1048576 });
+  assert.equal(big.ok, false);
+  assert.match(big.msg, /limit is 30 MB/);
+  assert.equal(fileSize(5.3 * 1048576), '5.3 MB');
+  assert.equal(fileSize(300), '1 KB');
+});
+
+test('storage rules match what the form uploads', () => {
+  const rules = readFileSync(new URL('misc/storage.rules', new URL('../', import.meta.url)), 'utf8');
+  const js = readFileSync(new URL('projects/the-voice/voice.js', new URL('../', import.meta.url)), 'utf8');
+  assert.match(js, /`voiceTracks\/\$\{myPid\(\)\}\/track`/);
+  assert.match(rules, /match \/voiceTracks\/\{pid\}\/\{file\}/);
+  assert.match(rules, new RegExp(`size < ${TRACK_MAX_MB} \\* 1024 \\* 1024`));
+});
