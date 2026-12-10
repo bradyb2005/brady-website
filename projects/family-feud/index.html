@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="../../assets/tree-icon-180.png">
 <meta property="og:image" content="feud-logo.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="feud.css?v=29">
+<link rel="stylesheet" href="feud.css?v=30">
 </head>
 <body>
 <div class="glow"></div>
@@ -63,8 +63,8 @@
 
   <section id="closed" class="card center" hidden>
     <div class="big">⛄</div>
-    <h2>The survey isn't open right now.</h2>
-    <p class="muted">Check back soon.</p>
+    <h2 id="closedTitle">The survey isn't open right now.</h2>
+    <p class="muted" id="closedSub">Check back soon.</p>
   </section>
 
   <!-- Organizer tools (owner only; Firestore rules enforce it) -->
@@ -84,6 +84,6 @@
     <button id="signIn" class="linkbtn" hidden>Organizer sign in</button>
   </footer>
 </div>
-<script type="module" src="feud.js?v=28"></script>
+<script type="module" src="feud.js?v=29"></script>
 </body>
 </html>

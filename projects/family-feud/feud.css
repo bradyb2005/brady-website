@@ -254,3 +254,10 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
   .export-table td:nth-child(4)::before { content: "Final round"; }
   .export-table td select { width: auto; }
 }
+
+/* response limit (Questions tab) */
+.limit { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.limit-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.limit-row input[type="number"] { width: 80px; }
+.limit-row input[type="checkbox"] { width: 18px; height: 18px; padding: 0; margin: 0; accent-color: var(--accent); }
+.limit .hint { margin: 10px 0 0; }

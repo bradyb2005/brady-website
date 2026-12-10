@@ -1,6 +1,7 @@
 // Christmas Family Feud Survey.
 // Firestore:
-//   feud/config     { open, questions: [{ id, text }] }                  public read, owner write
+//   feud/config     { open, questions: [{ id, text }], limit: { n, per: 'total' | 'question' }, full: [qid] }
+//                                                                       public read, owner write
 //   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]},
 //                     notRepeats: {fingerprint: how many responses the organizer said were fine} }
 //                                                                       public read (autofill), owner write
@@ -30,7 +31,8 @@ const SUGGESTED = [
 let fs, db, isOwner = false;
 let config = null; // feud/config
 let approved = { answers: {}, aliases: {}, rejected: {} };
-let responses = []; // owner only
+let allResponses = []; // owner only, every response as saved
+let responses = [];    // the same with answers past the response limit left out (see capResponses)
 let stopResponses = null;
 let tab = ['review', 'results', 'setup'].includes(localStorage.getItem('feud-tab')) ? localStorage.getItem('feud-tab') : 'review'; // remembered across reloads
 let resultsFilter = ''; // '' = everyone, else a GROUPS id
@@ -237,19 +239,25 @@ async function fingerprint() {
 }
 const fpOf = (docId) => (/^[a-z0-9]{16}-([0-9a-f]{12})$/.exec(docId || '') || [])[1] || '';
 
+// Questions still taking answers: with a response limit, the organizer's page lists the ones that are full
+const openQuestions = () => questions().filter((q) => !(config?.full || []).includes(q.id));
 function renderSurvey() {
-  const open = config && config.open && questions().length;
+  const open = config && config.open && openQuestions().length;
   const done = device.done;
   $('survey').hidden = !open || done;
   $('thanks').hidden = !open || !done;
   $('closed').hidden = !!open;
+  // Closed after reaching its response limit: say it's over rather than "check back soon"
+  const filled = config && questions().length && (config.limit?.n > 0) && (!config.open || !openQuestions().length);
+  $('closedTitle').textContent = filled ? 'The survey has closed.' : "The survey isn't open right now.";
+  $('closedSub').textContent = filled ? 'It has all the answers it needs. Thanks for stopping by!' : 'Check back soon.';
   if (!open || done) return;
   // Keep what people have typed when the approved list updates underneath them.
   const typed = Object.fromEntries([...document.querySelectorAll('#questions input')].map((i) => [i.name, i.value]));
   const saved = loadDraft().answers || {};
   const focused = document.activeElement?.closest?.('#questions') ? document.activeElement : null;
   const caret = focused ? [focused.id, focused.selectionStart, focused.selectionEnd] : null;
-  $('questions').innerHTML = questions().map((q) => `
+  $('questions').innerHTML = openQuestions().map((q) => `
     <li class="q">
       <label for="q-${esc(q.id)}">${esc(q.text)}</label>
       ${q.note ? `<p class="q-note" id="note-${esc(q.id)}">${esc(q.note)}</p>` : ''}
@@ -299,6 +307,48 @@ $('form').addEventListener('submit', async (e) => {
   }
 });
 
+
+// ---------------------------------------------------------------- organizer: response limit
+// Each question counts at most limit.n answers, the earliest ones. So a response that comes in after the cut-off only
+// counts for the questions that still have fewer than that. "total" closes the survey after n responses; "question"
+// stops showing each question once it has n answers and closes the survey when every question has.
+const limitOf = () => (config?.limit?.n > 0 ? config.limit : null);
+const timeOf = (r) => r.createdAt?.toMillis?.() ?? Infinity; // still saving: newest
+function capResponses(list) {
+  const lim = limitOf();
+  if (!lim) return list;
+  const used = {};
+  const out = [];
+  for (const r of [...list].sort((a, b) => timeOf(a) - timeOf(b))) {
+    const answers = {};
+    for (const [qid, v] of Object.entries(r.answers || {})) {
+      if (!String(v || '').trim() || (used[qid] || 0) >= lim.n) continue;
+      used[qid] = (used[qid] || 0) + 1;
+      answers[qid] = v;
+    }
+    if (Object.keys(answers).length) out.push({ ...r, answers });
+  }
+  return out.reverse(); // newest first, like the snapshot
+}
+const answeredCount = (qid) => responses.filter((r) => String(r.answers?.[qid] || '').trim()).length;
+// Run on the organizer's page when responses or the limit change: mark full questions and close the survey at the limit
+let limitBusy = false;
+async function enforceLimit() {
+  const lim = limitOf();
+  if (!isOwner || !responsesLoaded || !config || limitBusy) return;
+  const full = lim ? questions().filter((q) => answeredCount(q.id) >= lim.n).map((q) => q.id) : [];
+  const reached = lim && (lim.per === 'question' ? full.length === questions().length && full.length > 0 : allResponses.length >= lim.n);
+  const close = config.open && reached && allResponses.length > limitSeen;
+  limitSeen = allResponses.length;
+  if (!close && full.join() === (config.full || []).join()) return;
+  limitBusy = true;
+  try {
+    await fs.setDoc(fs.doc(db, 'feud', 'config'), { ...config, full, open: close ? false : !!config.open });
+    if (close) notice(`Reached ${lim.n} ${lim.per === 'question' ? 'answers on every question' : 'responses'}, so the survey closed itself.`);
+  } catch (err) { notice(`Couldn't update the survey: ${esc(err.message)}`); } finally { limitBusy = false; }
+}
+// Close only when a new response arrives (or the limit is saved), so reopening by hand after the limit isn't undone at once
+let limitSeen = 0, responsesLoaded = false;
 
 // ---------------------------------------------------------------- organizer: review
 // Group every typed answer by its normalized form, with the most common spelling as its label.
@@ -366,7 +416,7 @@ function renderReview() {
 // on the same device, maybe two people with the same model of phone. Only flagged; the organizer decides.
 function repeatsCard() {
   const by = new Map();
-  for (const r of responses) { const fp = fpOf(r._id); if (fp) by.set(fp, [...(by.get(fp) || []), r]); }
+  for (const r of allResponses) { const fp = fpOf(r._id); if (fp) by.set(fp, [...(by.get(fp) || []), r]); }
   // A set marked "Not repeats" stays hidden until another response with that fingerprint arrives
   const ok = approved.notRepeats || {};
   const sets = [...by.entries()].filter(([fp, l]) => l.length > 1 && l.length > (ok[fp] || 0));
@@ -605,6 +655,7 @@ function renderSetup() {
       <h3>Survey is <span class="${open ? 'on' : 'off'}">${open ? 'open' : 'closed'}</span></h3>
       <p class="sub">${open ? 'Anyone with the link can answer.' : 'People see "The survey isn\'t open right now."'}</p>
       <button class="btn ${open ? 'danger' : 'primary'}" id="toggleOpen">${open ? 'Close the survey' : 'Open the survey'}</button>
+      ${limitCard()}
     </article>
     <article class="card qcard">
       <h3>Questions</h3>
@@ -622,6 +673,27 @@ function renderSetup() {
     </article>`;
 }
 
+function limitCard() {
+  const lim = limitOf();
+  const per = lim?.per || 'question';
+  let progress = '';
+  if (lim && per === 'total') progress = `${allResponses.length} of ${lim.n} responses so far.`;
+  else if (lim) {
+    const full = questions().filter((q) => answeredCount(q.id) >= lim.n).length;
+    const least = Math.min(...questions().map((q) => answeredCount(q.id)));
+    progress = `${full} of ${questions().length} questions full · the emptiest has ${Number.isFinite(least) ? least : 0} of ${lim.n}.`;
+  }
+  return `<div class="limit">
+      <label class="limit-row"><input type="checkbox" id="limitOn"${lim ? ' checked' : ''}> Automatically close at
+        <input type="number" id="limitN" min="1" max="10000" value="${lim?.n || 50}" aria-label="Number of responses">
+        <select id="limitPer" aria-label="Count responses"><option value="question"${per === 'question' ? ' selected' : ''}>answers per question</option><option value="total"${per === 'total' ? ' selected' : ''}>responses in total</option></select></label>
+      <button class="btn sm" id="saveLimit">Save limit</button>
+      ${progress ? `<p class="hint">${progress}${responses.length < allResponses.length ? ` ${allResponses.length - responses.length} response${allResponses.length - responses.length === 1 ? '' : 's'} past the limit aren't counted at all.` : ''}</p>` : ''}
+      <p class="hint">${per === 'question' ? 'A question stops showing on the survey once it has this many answers; the survey closes when every question has.' : 'The survey closes after this many responses.'}
+        Answers that come in past the limit (say, from someone who had the survey open) only count for questions that still have fewer than this. This page closes the survey, so keep it open somewhere signed in; the counting holds either way.</p>
+    </div>`;
+}
+
 function newId() {
   return Math.random().toString(36).slice(2, 10);
 }
@@ -631,6 +703,15 @@ $('tab-setup').addEventListener('input', (e) => {
 });
 $('tab-setup').addEventListener('click', async (e) => {
   const t = e.target;
+  if (t.id === 'saveLimit') {
+    const n = Math.floor(Number($('limitN').value));
+    if ($('limitOn').checked && !(n > 0)) return notice('Enter how many responses to close at.');
+    const limit = $('limitOn').checked ? { n, per: $('limitPer').value } : null;
+    limitSeen = -1; // check right away
+    try { await fs.setDoc(fs.doc(db, 'feud', 'config'), { ...config, limit, full: config?.full || [] }); notice(''); }
+    catch (err) { notice(`Couldn't save the limit: ${esc(err.message)}`); }
+    return;
+  }
   if (t.dataset.del !== undefined) {
     draft.splice(Number(t.dataset.del), 1);
     draftEdited = true;
@@ -646,7 +727,7 @@ $('tab-setup').addEventListener('click', async (e) => {
     const isSave = t.id === 'saveQ';
     if (isSave) setSaveState('saving');
     try {
-      await fs.setDoc(fs.doc(db, 'feud', 'config'), { open, questions: t.id === 'saveQ' || !questions().length ? qs : questions() });
+      await fs.setDoc(fs.doc(db, 'feud', 'config'), { ...config, open, questions: t.id === 'saveQ' || !questions().length ? qs : questions() });
       draft = null;
       draftEdited = false;
       notice('');
@@ -697,6 +778,8 @@ function renderAdmin() {
 }
 
 function render() {
+  responses = capResponses(allResponses);
+  enforceLimit();
   renderSurvey();
   renderAdmin();
 }
@@ -736,10 +819,14 @@ function render() {
     $('who').title = user ? `Signed in as ${user.email || user.displayName || ''}` : '';
     $('who').innerHTML = user ? `${user.photoURL ? `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer">` : ''}<span class="who-text"><b>${esc(user.displayName || user.email || 'Signed in')}</b>${user.displayName && user.email ? `<span>${esc(user.email)}</span>` : ''}</span>` : '';
     if (user && !isOwner) notice('Only the organizer has tools here. You can still fill in the survey.');
-    if (stopResponses) { stopResponses(); stopResponses = null; responses = []; }
+    if (stopResponses) { stopResponses(); stopResponses = null; allResponses = []; responsesLoaded = false; }
     if (isOwner) {
       stopResponses = fs.onSnapshot(fs.query(fs.collection(db, 'feudResponses'), fs.orderBy('createdAt', 'desc')),
-        (s) => { responses = s.docs.map((d) => ({ ...d.data(), _id: d.id })); render(); },
+        (s) => {
+          allResponses = s.docs.map((d) => ({ ...d.data(), _id: d.id }));
+          if (!responsesLoaded) { responsesLoaded = true; limitSeen = allResponses.length; } // only close on new ones
+          render();
+        },
         (err) => notice(`Couldn't load responses: ${esc(err.code)}. Have the new Firestore rules been published?`));
     }
     render();
