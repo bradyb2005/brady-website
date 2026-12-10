@@ -1591,7 +1591,7 @@ function showNowPlaying() {
   npFit(el);
   npMarquee(el);
 }
-// The card is 1.75x its old size, shrunk step by step (down to 1x) while it would cover a logo, text or the QR code
+// The card is 1.3x its old size, shrunk step by step (down to 1x) while it would cover a logo, text or the QR code
 const NP_BLOCKERS = '#screen img, #screen h1, #screen h2, #screen p, #screen .slide-follow, #screen .join-box, #screen .break-next, #screen .sound-note';
 function npFit(el = $('nowPlaying')) {
   if (!el?.classList.contains('on')) return;
@@ -1605,7 +1605,7 @@ function npFit(el = $('nowPlaying')) {
     const r = el.getBoundingClientRect();
     return rects.some((o) => o.width && o.height && o.left < r.right && o.right > r.left && o.top < r.bottom && o.bottom > r.top);
   };
-  let sz = 1.75;
+  let sz = 1.3;
   el.style.setProperty('--s', sz);
   while (sz > 1 && hits()) { sz = Math.max(1, +(sz - 0.05).toFixed(2)); el.style.setProperty('--s', sz); }
 }
