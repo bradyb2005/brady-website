@@ -81,7 +81,7 @@ const overlap = (a, b) => a && b && a.left < b.right && b.left < a.right && a.to
       prizes: [{ name: 'Nintendo Switch 2' }, { name: 'AirPods Pro' }, { name: 'Speaker' }],
       sponsors: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }],
       thanks: [{ id: 'x', what: 'Prizes', by: 'X' }, { id: 'y', what: 'Food', by: 'Y' }, { id: 'z', what: 'Drinks', by: 'Z' }],
-      slideSecs: { all: 3 },
+      slideSecs: { all: 4 }, // 2s each at test speed: room for the 1s crossfade
       showAt: f.Timestamp.fromMillis(Date.now() + 2 * 3600e3 + 60e3),
     }, { merge: true });
     await f.setDoc(f.doc(db, 'voice', 'live'), { current: null, phase: 'preshow', preshowAt: f.Timestamp.now() }, { merge: true });
@@ -95,15 +95,16 @@ const overlap = (a, b) => a && b && a.left < b.right && b.left < a.right && a.to
   for (let i = 0; i < 40 && (await slideId()) !== 'welcome'; i++) await sleep(150);
   await sleep(1200); // photos and settings all loaded
   await sdkDo(host, "await f.setDoc(f.doc(db, 'voice', 'live'), { preshowAt: f.Timestamp.now() }, { merge: true });");
-  await sleep(200);
+  // Back to the first slide (the crossfade takes about a second, so wait for it rather than a fixed pause)
+  for (let i = 0; i < 40 && (await slideId()) !== 'welcome'; i++) await sleep(100);
   const seen = [];
   const shots = {};
   const t0 = Date.now();
-  while (Date.now() - t0 < 14000) {
+  while (Date.now() - t0 < 17500) {
     const id = await slideId();
     if (id && seen[seen.length - 1] !== id) {
       seen.push(id);
-      await sleep(500); // let it settle
+      await sleep(1100); // let the crossfade finish
       if (!shots[id]) {
         shots[id] = await screen.evaluate(() => {
           const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom, w: b.width, h: b.height }; };
