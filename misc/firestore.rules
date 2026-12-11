@@ -187,7 +187,10 @@ service cloud.firestore {
             || (request.resource.data.trackLink is string
                 && request.resource.data.trackLink.size() <= 2000
                 && (request.resource.data.trackLink == '' || request.resource.data.trackLink.matches('^https?://.*'))))
-        && request.resource.data.updatedAt == request.time);
+        && request.resource.data.updatedAt == request.time
+        // Once they've agreed to sharing and the rules, they can't take it back themselves (they'd be out of the competition: hosts handle that)
+        && (request.method == 'create' || resource.data.get('consentShare', false) != true || request.resource.data.get('consentShare', false) == true)
+        && (request.method == 'create' || resource.data.get('consentRules', false) != true || request.resource.data.get('consentRules', false) == true));
       allow delete: if isVoiceHost();
     }
 

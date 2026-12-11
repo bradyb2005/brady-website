@@ -117,6 +117,15 @@ const unverHost = env.authenticatedContext('h3', { email: 'host1@example.com', e
 await t('unverified email is not a host', assertFails(getDoc(doc(unverHost, 'voice/secret'))));
 await t('owner removes the host', assertSucceeds(setDoc(doc(owner, 'voice/hosts'), { emails: [] })));
 await t('removed host loses access', assertFails(getDoc(doc(host, 'voice/secret'))));
+// Singer agreements: once agreed, a singer can't take them back (hosts handle withdrawals)
+await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'voiceSingerAccess/singer@example.com'), { pid: 'p9' }));
+const singer = as('s9', 'singer@example.com');
+const form = (extra = {}) => setDoc(doc(singer, 'voiceSingers/p9'), { pid: 'p9', uid: 's9', loginEmail: 'singer@example.com', about: '', song: 'Toes', consentShare: true, consentRules: true, updatedAt: serverTimestamp(), ...extra });
+await t('singer sends their form, agreeing', assertSucceeds(form()));
+await t('singer can still change other answers', assertSucceeds(form({ song: 'Chicken Fried' })));
+await t('singer cannot un-agree to sharing', assertFails(form({ consentShare: false })));
+await t('singer cannot un-agree to the rules', assertFails(form({ consentRules: false })));
+await t('singer cannot drop an agreement field', assertFails(setDoc(doc(singer, 'voiceSingers/p9'), { pid: 'p9', uid: 's9', loginEmail: 'singer@example.com', about: '', consentRules: true, updatedAt: serverTimestamp() })));
 console.log(`${pass} passed, ${failN} failed`);
 await env.cleanup();
 process.exit(failN ? 1 : 0);

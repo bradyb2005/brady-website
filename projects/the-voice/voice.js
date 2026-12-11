@@ -2047,6 +2047,11 @@ function radios(name, opts, val, other) {
 }
 const sq = (id, label, inner, { req = false, hint = '' } = {}) => `<div class="q" data-q="${id}"><p class="q-label">${label}${req ? ' <span class="req" aria-label="required">*</span>' : ''}</p>${hint ? `<p class="hint">${hint}</p>` : ''}${inner}</div>`;
 
+// The two agreements: once a singer has agreed and saved, it's locked (withdrawing means they can't compete)
+const AGREED_NOTE = "You've agreed, so this can't be undone here. If you no longer agree, contact the hosts: you won't be able to compete.";
+const agreeBox = (name, label, on, locked) => locked
+  ? `<label class="opt agreed-lock"><input type="checkbox" name="${name}" checked disabled> <span>${label}</span></label><p class="hint locked-note">🔒 ${AGREED_NOTE}</p>`
+  : `<label class="opt"><input type="checkbox" name="${name}"${on ? ' checked' : ''}> <span>${label}</span></label>`;
 const previewing = () => isOwner() && formPreview;
 function renderSingerForm() {
   const pv = previewing();
@@ -2101,9 +2106,9 @@ function renderSingerForm() {
     ${sq('timing', "What's your preference on when you perform?", radios('timing', SQ.timing, v.timing, true), { req: true })}
     ${sq('instagram', "What's your Instagram?", `<div class="ig-box"><span class="ig-at">@</span>${text('instagram', { max: 31, ph: 'yourname' })}</div><p class="ig-status" id="igStatus" role="status"></p>`,
       { hint: 'We will use this to <b>tag you in a post with our event order</b> before the event starts. This is not required if you don\'t want to share.' })}
-    ${sq('consentShare', 'Sharing your info', `<label class="opt"><input type="checkbox" name="consentShare"${v.consentShare ? ' checked' : ''}> <span>I agree</span></label>`,
+    ${sq('consentShare', 'Sharing your info', agreeBox('consentShare', 'I agree', v.consentShare, details?.consentShare),
       { req: true, hint: 'Your response information will be shared with others through our Social Media and the event itself. By checking this box and submitting this survey, you allow the Karaoke Club to share this information.' })}
-    ${sq('consentRules', 'The rules', `<label class="opt"><input type="checkbox" name="consentRules"${v.consentRules ? ' checked' : ''}> <span>I acknowledge and agree</span></label>`,
+    ${sq('consentRules', 'The rules', agreeBox('consentRules', 'I acknowledge and agree', v.consentRules, details?.consentRules),
       { req: true, hint: 'By submitting this form, you acknowledge that you have read the Competitor Information and Rules and agree to follow them. You also acknowledge that if we have further questions for you, you will respond promptly via email.' })}
     <div class="actions">
       <button class="btn primary big-btn" type="submit" id="sSubmit">${details ? 'Save changes' : 'Submit'}</button>
@@ -2533,7 +2538,7 @@ async function openDetails(pid) {
     .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${answer(k)}</dd></div>`).join('');
   const editRows = () => Object.keys(SLABELS).filter((k) => k !== 'trackName' && !(DETAIL_READONLY.has(k) && (d[k] === '' || d[k] == null)))
     .map((k) => `<div class="d-row" data-row="${k}"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_CONSENT.has(k)
-      ? `<label class="d-locked" title="Only the singer can agree to this"><input type="checkbox" disabled${d[k] ? ' checked' : ''}> <span>${d[k] ? 'Agreed' : 'Not agreed'}</span> <span class="muted small">(only they can change this)</span></label>`
+      ? `<label class="d-locked" title="Locked: only the singer can agree, on their form"><input type="checkbox" disabled${d[k] ? ' checked' : ''}> <span>${d[k] ? 'Agreed' : 'Not agreed'}</span> <span class="muted small">${d[k] ? '(locked once agreed; withdrawing means they can\'t compete)' : '(they must agree on their form to compete)'}</span></label>`
       : DETAIL_READONLY.has(k) ? `${answer(k)} <span class="muted small">${k === 'flag' ? '(change it with the flag button in their row)' : '(only they can upload a new one)'}</span>` : detailField(k, d[k])}</dd></div>`).join('');
   const viewActions = '<button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer\'s row (then Save setup)">Use their name, song and hometown</button><button class="btn" data-d="edit">Edit details</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button>';
   const editActions = '<span class="d-status muted small" role="status"></span><span class="spacer"></span><button class="btn ghost" data-d="cancel">Cancel</button><button class="btn primary" data-d="save">Save changes</button>';

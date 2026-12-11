@@ -121,5 +121,18 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   await host.click('.details-box [data-d=cancel]'); await sleep(200);
   check((await readDetails(host, pid)).song === 'Toes', 'Cancel throws the edit away');
   await host.click('.details-box [data-d=close]');
+  // The singer's own form: once agreed, the two agreements are locked for them too
+  await mkUser('singer-uid', 'brady.singer@example.com');
+  const singer = await page(browser, { viewport: { width: 900, height: 900 } });
+  await signIn(singer, 'brady.singer@example.com'); await sleep(1500);
+  await singer.click('[data-stab=details]', { timeout: 10000 }); await sleep(800);
+  const boxes = await singer.$$eval('#sform input[name=consentShare], #sform input[name=consentRules]', (bs) => bs.map((b) => [b.disabled, b.checked]));
+  check(boxes.length === 2 && boxes.every(([dis, on]) => dis && on), `the singer sees both agreements ticked and locked (${JSON.stringify(boxes)})`);
+  check(/contact the hosts/.test(await singer.textContent('#sform [data-q=consentRules]')), 'it tells them to contact the hosts if they no longer agree');
+  await (await singer.$('#sform [data-q=consentShare]')).scrollIntoViewIfNeeded();
+  await singer.screenshot({ path: `${OUT}/det-03-singer-agreements.png` });
+  await singer.click('#sSubmit'); await sleep(1500);
+  const after = await readDetails(host, pid);
+  check(after.consentShare === true && after.consentRules === true, 'saving their form keeps both agreements');
   await browser.close();
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });
