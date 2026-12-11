@@ -29,3 +29,5 @@ Screenshots of each step go in `shots/` (not committed).
 Needs Node, Python 3, Java (for the Firestore emulator), and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium` if it isn't already there). `fixtures/` holds two made-up photos used for the upload tests.
 
 Speed: `run.sh` starts the emulators once for the whole run and empties the database before each file. Tests that would wait on real timers open the page with `?emulator&fast`, which makes the code rotation (12s instead of 60s) and the pre-show slides run quicker; it only works together with `?emulator`.
+
+`e2e-transitions.cjs` only saves its mid-transition screenshots when asked: `SHOTS=1 ./run.sh e2e-transitions.cjs`.

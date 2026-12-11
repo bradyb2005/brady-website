@@ -70,15 +70,18 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
     if (orig) document.startViewTransition = (cb) => { window.__vt.push(document.documentElement.className);
       return orig(async () => { await cb(); window.__names.push([nameOf('#screen .jin-head'), nameOf('#screen .jin .slide-foot')]); }); };
   });
-  await signIn(screen, 'host@example.com', '&screen'); await sleep(2000);
+  await signIn(screen, 'host@example.com', '&screen'); await sleep(800);
   await screen.click('#soundNote').catch(() => {}); await sleep(500);
   check(await screen.evaluate(() => typeof document.startViewTransition === 'function'), 'browser supports smooth transitions');
   const vt = () => screen.evaluate(() => window.__vt.slice());
   const step = async (label, act) => {
     const before = (await vt()).length;
     await act();
-    for (const ms of [120, 380]) { await sleep(ms === 120 ? 120 : 260); await screen.screenshot({ path: `${OUT}/t-${label}-${ms}.png` }); }
-    await sleep(1400);
+    // Mid-transition screenshots only when asked for (SHOTS=1 ./run.sh e2e-transitions.cjs): they're slow
+    if (process.env.SHOTS) for (const ms of [120, 380]) { await sleep(ms === 120 ? 120 : 260); await screen.screenshot({ path: `${OUT}/t-${label}-${ms}.png` }); }
+    // Done once the transition has started and finished (its class is taken off the page), not after a fixed 1.8s
+    await screen.waitForFunction((n) => window.__vt.length > n && !/\bvt-/.test(document.documentElement.className), before, { timeout: 3000 }).catch(() => {});
+    await sleep(300); // anything that would start a second transition shows up in this time
     const after = await vt();
     return after.slice(before);
   };
@@ -106,7 +109,9 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   t = await step('6b-judge1', () => host.click('button[data-act=judges-next]'));
   check(t.length === 1 && t[0].includes('vt-swap'), `intro to the first judge fades the whole slide (${t})`);
   const before2 = (await vt()).length;
-  await host.click('button[data-act=judges-next]'); await sleep(1500);
+  await host.click('button[data-act=judges-next]');
+  await screen.waitForFunction((n) => window.__vt.length > n && !/\bvt-/.test(document.documentElement.className), before2, { timeout: 3000 }).catch(() => {});
+  await sleep(300);
   t = (await vt()).slice(before2);
   check(t.length === 1 && t[0].includes('vt-judges'), `judge to judge uses the steady transition (${t})`);
   const [head, foot] = await screen.evaluate(() => window.__names.at(-1));
