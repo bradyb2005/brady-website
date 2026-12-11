@@ -57,6 +57,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-tab=setup]'); await sleep(300);
   await host.click('#loadTest');
   await host.waitForFunction(() => /Test data loaded|Couldn't load/.test(document.body.textContent), null, { timeout: 30000 }); await sleep(800); // done loading, not a fixed wait
+  console.log('INFO test data loaded');
   await host.click('button[data-act=preshow]').catch(() => {});
   await host.click('button[data-tab=audience]'); await sleep(500);
   await host.check('#joinToggle'); await sleep(800);
@@ -74,6 +75,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   });
   await signIn(screen, 'host@example.com', '&screen'); await sleep(800);
   await screen.click('#soundNote').catch(() => {}); await sleep(500);
+  console.log('INFO big screen ready');
   check(await screen.evaluate(() => typeof document.startViewTransition === 'function'), 'browser supports smooth transitions');
   const vt = () => screen.evaluate(() => window.__vt.slice());
   const step = async (label, act) => {

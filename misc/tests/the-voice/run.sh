@@ -58,6 +58,8 @@ echo "▶ Running $TOTAL file(s), $JOBS at a time (started $(date +%-I:%M:%S))  
 
 # A queue of files: each run takes the next one (mv is atomic, so two runs never take the same file)
 mkdir "$TMP/queue" "$TMP/taken" "$TMP/done"
+# Every file's full output, each line with the seconds since that file started (to see where the time goes)
+rm -rf logs; mkdir logs
 n=0
 for t in "${TESTS[@]}"; do n=$((n + 1)); echo "$t" > "$TMP/queue/$(printf %03d $n)"; done
 
@@ -80,7 +82,9 @@ worker() {
     done
     # One character per check as it happens: . passed, F failed, E error on the page
     FS_PORT=$fsp AUTH_PORT=$aup FIRESTORE_EMULATOR_HOST=127.0.0.1:$fsp FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:$aup GCLOUD_PROJECT=demo-voice \
-      node "$t" 2>&1 | tee "$TMP/$t.log" | awk -v g="$G" -v r="$R" -v y="$Y" -v n="$N" '
+      node "$t" 2>&1 | tee "$TMP/$t.log" | awk -v g="$G" -v r="$R" -v y="$Y" -v n="$N" -v out="logs/$t.log" '
+        BEGIN { srand(); start = srand() }
+        { srand(); printf "%4ds  %s\n", srand() - start, $0 > out }
         /^PASS/ { printf "%s.%s", g, n; fflush() }
         /^FAIL/ { printf "%sF%s", r, n; fflush() }
         /^PAGEERROR/ { printf "%sE%s", y, n; fflush() }'
@@ -106,7 +110,7 @@ done
 # Details only for what went wrong
 for t in "${TESTS[@]}"; do
   read ok secs np nf code 2>/dev/null < "$TMP/done/$t" || { ok=0; code=?; }
-  errs=$(grep -E '^(FAIL|PAGEERROR)' "$TMP/$t.log" 2>/dev/null)
+  errs=$(grep -E '^(FAIL|PAGEERROR)' "$TMP/$t.log" 2>/dev/null || true)
   [ "$ok" = 1 ] && [ -z "$errs" ] && continue
   echo; echo "── $t"
   [ -z "$errs" ] || echo "$errs"

@@ -30,7 +30,7 @@ Needs Node, Python 3, Java (for the Firestore emulator), and Playwright with Chr
 
 The show's rules (scoring, finale order, timers, slide timing) are checked by the unit tests in `tests/` (`node --test tests/`, under a second). These browser tests check that the screens show it right.
 
-Output: one character per check as it runs (`.` passed, `F` failed, `E` error on the page), then one line per file and details only for what failed.
+Output: one character per check as it runs (`.` passed, `F` failed, `E` error on the page), then one line per file and details only for what failed. Each file's full output is kept in `logs/`, every line marked with the seconds since that file started.
 
 Speed: `run.sh` runs 3 files at a time (`JOBS=1 ./run.sh` for one at a time). Each parallel run has its own emulators on its own ports (passed to the pages as `&fsPort=`/`&authPort=` and to the tests as `FS_PORT`/`AUTH_PORT`), started once and emptied before each file. Tests that would wait on real timers open the page with `?emulator&fast`, which makes the code rotation (12s instead of 60s) and the pre-show slides run quicker; it only works together with `?emulator`.
 
