@@ -195,6 +195,15 @@ $('questions').addEventListener('keydown', (e) => {
     choose(input, input.parentElement.querySelectorAll('.ac-list li')[acActive].dataset.value);
   } else if (e.key === 'Escape' && open) { e.preventDefault(); closeSuggestions(input); }
 });
+// Enter never sends the survey (only the Submit button does): it moves on to the next answer instead
+$('form').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.defaultPrevented || e.isComposing || !e.target.matches('input')) return;
+  e.preventDefault();
+  const boxes = [...$('form').querySelectorAll('input:not([type=hidden]):not([disabled])')];
+  const next = boxes[boxes.indexOf(e.target) + 1];
+  if (e.target.matches('.ac input')) closeSuggestions(e.target);
+  next?.focus();
+});
 
 // ---------------------------------------------------------------- one response per device
 // Each browser gets a random id, kept in localStorage, a cookie and IndexedDB, so clearing one of them doesn't reset it.
