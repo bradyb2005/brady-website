@@ -6,7 +6,7 @@ name: Karaoke Club site
 on:
   push:
     branches: [main]
-    paths: ['karaoke-club/**', 'projects/the-voice/**', 'projects/quota.js', 'projects/daily-agenda/firebase-config.js', 'assets/layout.css', '.github/workflows/karaoke-club-site.yml']
+    paths: ['karaoke-club/**', 'projects/the-voice/**', 'projects/quota.js', 'assets/layout.css', '.github/workflows/karaoke-club-site.yml']
   workflow_dispatch:
 concurrency: { group: karaoke-club-site, cancel-in-progress: false }
 jobs:
@@ -18,13 +18,12 @@ jobs:
       - name: Build the site
         run: |
           set -euo pipefail
-          mkdir -p site/the-voice site/assets site/daily-agenda
+          mkdir -p site/the-voice site/assets
           cp -R karaoke-club/. site/
           cp -R projects/the-voice/. site/the-voice/
           rm -rf site/the-voice/tools/__pycache__
           cp assets/layout.css site/assets/
           cp projects/quota.js site/
-          cp projects/daily-agenda/firebase-config.js site/daily-agenda/
           # The Voice is one folder down here, not two: its links to the shared stylesheet and "Back to home" go up one
           sed -i 's#href="\.\./\.\./assets/layout\.css"#href="../assets/layout.css"#; s#href="\.\./\.\./">Back to home#href="../">Back to home#' site/the-voice/index.html
           grep -q 'href="../assets/layout.css"' site/the-voice/index.html
