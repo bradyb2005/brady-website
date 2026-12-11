@@ -1,0 +1,76 @@
+# Runs the site's tests on GitHub's computers instead of your Mac.
+# Starts on its own when a push changes The Voice, Family Feud, the database rules or their tests,
+# and from the Actions tab: "Voice tests" → "Run workflow".
+# Results: the Actions tab (✓/✗ and the dots summary); screenshots and timed logs are under "Artifacts" on the run.
+name: Voice tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/the-voice/**'
+      - 'projects/family-feud/**'
+      - 'projects/quota.js'
+      - 'projects/daily-agenda/firebase-config.js'
+      - 'misc/firestore.rules'
+      - 'misc/tests/the-voice/**'
+      - 'tests/**'
+      - '.github/workflows/voice-tests.yml'
+
+# A newer push cancels a run that's still going
+concurrency:
+  group: voice-tests
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: misc/tests/the-voice
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: misc/tests/the-voice/package-lock.json
+
+      # The Firestore emulator runs on Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Unit tests (under a second)
+        working-directory: .
+        run: node --test tests/
+
+      - name: Install test tools
+        run: |
+          npm ci --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund playwright@1.66.0
+          npx playwright install --with-deps chromium
+
+      # The emulator downloads itself the first time; keep it between runs
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-${{ hashFiles('misc/tests/the-voice/package-lock.json') }}
+
+      - name: Browser tests
+        run: JOBS=3 ./run.sh
+
+      - name: Keep screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-and-logs
+          path: |
+            misc/tests/the-voice/shots
+            misc/tests/the-voice/logs
+          retention-days: 14
+          if-no-files-found: ignore

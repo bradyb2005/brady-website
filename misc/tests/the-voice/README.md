@@ -32,6 +32,10 @@ The show's rules (scoring, finale order, timers, slide timing) are checked by th
 
 Output: one character per check as it runs (`.` passed, `F` failed, `E` error on the page), then one line per file and details only for what failed. Each file's full output is kept in `logs/`, every line marked with the seconds since that file started.
 
-Speed: `run.sh` runs 4 files at a time (`JOBS=1 ./run.sh` for one at a time). Each parallel run has its own emulators on its own ports (passed to the pages as `&fsPort=`/`&authPort=` and to the tests as `FS_PORT`/`AUTH_PORT`), started once and emptied before each file. Tests that would wait on real timers open the page with `?emulator&fast`, which makes the code rotation (12s instead of 60s) and the pre-show slides run quicker; it only works together with `?emulator`.
+Speed: `run.sh` runs 3 files at a time (4 overloads a MacBook Air and makes timing checks fail) (`JOBS=1 ./run.sh` for one at a time). Each parallel run has its own emulators on its own ports (passed to the pages as `&fsPort=`/`&authPort=` and to the tests as `FS_PORT`/`AUTH_PORT`), started once and emptied before each file. Tests that would wait on real timers open the page with `?emulator&fast`, which makes the code rotation (12s instead of 60s) and the pre-show slides run quicker; it only works together with `?emulator`.
 
 `e2e-transitions.cjs` only saves its mid-transition screenshots when asked: `SHOTS=1 ./run.sh e2e-transitions.cjs`.
+
+## In the cloud
+
+`.github/workflows/voice-tests.yml` runs the unit tests and all of these on GitHub's computers whenever a push changes The Voice, Family Feud, the rules or the tests, or from the Actions tab ("Voice tests" → "Run workflow"). Screenshots and the timed logs are under Artifacts on each run.
