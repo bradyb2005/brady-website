@@ -46,15 +46,18 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const host = await page(browser, { viewport: { width: 1280, height: 900 } });
   host.on('dialog', (d) => d.accept());
   await signIn(host, 'host@example.com');
-  await host.click('button[data-tab=setup]'); await sleep(300);
+  await host.click('button[data-tab=singers]'); await sleep(300);
   await host.click('button[data-add=performers]');
-  await host.fill('input[data-k=performers][data-i="0"][data-f=name]', 'My Real Singer');
+  await host.fill('input[data-k=performers][data-i="0"][data-f=first]', 'My');
+  await host.fill('input[data-k=performers][data-i="0"][data-f=last]', 'Real Singer');
+  await host.click('button[data-tab=judges]'); await sleep(300);
   for (let i = 0; i < 4; i++) {
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Ana', 'Bo', 'Cy', 'Di'][i]);
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=email]`, `real${i + 1}@example.com`);
   }
-  await host.click('#saveSetup'); await sleep(800);
+  await host.click('#tab-judges [data-setup=save]'); await sleep(800);
 
+  await host.click('button[data-tab=setup]'); await sleep(300);
   await host.click('#loadTest'); await sleep(6000);
   const st = await host.textContent('#tab-setup .save-status');
   check(/Test data loaded/.test(st), `test data loads (${st})`);
@@ -68,7 +71,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check((await host.textContent('#tab-audience')).includes('Test fan 24'), '24 test fans are checked in');
   await host.click('button[data-tab=live]'); await sleep(500);
   check((await host.textContent('#liveNow')).includes('Test data'), 'Live tab says test data is loaded');
-  check((await host.textContent('#liveOrder')).includes('Maya Lopez'), 'running order has the test singers');
+  check((await host.textContent('#liveOrder')).includes('Singer 10'), 'running order has the test singers');
   await host.click('button[data-act=finale]'); await sleep(1000);
   check(/Results finale/.test(await host.textContent('#liveNow')), 'the finale can be practised with test data');
   await host.click('button[data-act=preshow]'); await sleep(600);
@@ -77,7 +80,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.screenshot({ path: `${OUT}/td-02-setup.png`, fullPage: true });
   await host.click('#restoreSetup'); await sleep(4000);
   check(/setup is back/.test(await host.textContent('#tab-setup .save-status')), 'setup restored');
-  check(await host.inputValue('input[data-k=performers][data-i="0"][data-f=name]') === 'My Real Singer', 'my own singer is back');
+  check(await host.inputValue('input[data-k=performers][data-i="0"][data-f=first]') === 'My'
+    && await host.inputValue('input[data-k=performers][data-i="0"][data-f=last]') === 'Real Singer', 'my own singer is back');
   check(await host.inputValue('input[data-k=judges][data-i="0"][data-f=email]') === 'real1@example.com', 'my own judges are back');
   check(!(await host.$('#restoreSetup')), 'no restore button once restored');
   await host.click('button[data-tab=audience]'); await sleep(500);

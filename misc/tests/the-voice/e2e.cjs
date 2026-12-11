@@ -56,23 +56,27 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const host = await page(browser, { viewport: { width: 1280, height: 900 } });
   await signIn(host, 'host@example.com');
   check(await host.isVisible('#host'), 'host sees host tools');
-  await host.click('button[data-tab=setup]'); await sleep(300);
+  await host.click('button[data-tab=singers]'); await sleep(300);
   const singers = [['Alex Chen', 'Valerie', 'Amy Winehouse', 'Penticton, BC'], ['Tanmehar Singh', 'Jeena Sikha De', 'Arijit Singh', 'Punjab, India'], ['Jordan Lee', 'Shallow', 'Lady Gaga', 'Hong Kong, China']];
   for (let i = 0; i < singers.length; i++) {
     await host.click('button[data-add=performers]');
-    await host.fill(`input[data-k=performers][data-i="${i}"][data-f=name]`, singers[i][0]);
+    const [first, ...last] = singers[i][0].split(' ');
+    await host.fill(`input[data-k=performers][data-i="${i}"][data-f=first]`, first);
+    await host.fill(`input[data-k=performers][data-i="${i}"][data-f=last]`, last.join(' '));
     await host.fill(`input[data-k=performers][data-i="${i}"][data-f=song]`, singers[i][1]);
     await host.fill(`input[data-k=performers][data-i="${i}"][data-f=artist]`, singers[i][2]);
     await host.fill(`input[data-k=performers][data-i="${i}"][data-f=hometown]`, singers[i][3]);
   }
+  await host.click('button[data-tab=judges]'); await sleep(300);
   for (let i = 0; i < 4; i++) {
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Maya', 'Theo', 'Sam', 'Riley'][i]);
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=email]`, `judge${i + 1}@example.com`);
   }
-  await host.click('#saveSetup'); await sleep(800);
-  check((await host.textContent('.sticky-save .save-status')).includes('Saved'), 'setup saved');
+  await host.click('#tab-judges [data-setup=save]'); await sleep(800);
+  check((await host.textContent('#tab-judges .sticky-save .save-status')).includes('Saved'), 'setup saved');
   // Photos: a big singer photo and a judge photo
-  for (const [sel, file] of [['.edit-list:not(.judges) .photo-btn', path.join(__dirname, 'fixtures/singer.jpg')], ['.edit-list.judges .photo-btn', path.join(__dirname, 'fixtures/judge.jpg')]]) {
+  for (const [tab, sel, file] of [['singers', '#tab-singers .edit-list .photo-btn', path.join(__dirname, 'fixtures/singer.jpg')], ['judges', '#tab-judges .edit-list.judges .photo-btn', path.join(__dirname, 'fixtures/judge.jpg')]]) {
+    await host.click(`button[data-tab=${tab}]`); await sleep(300);
     const [chooser] = await Promise.all([host.waitForEvent('filechooser'), host.locator(sel).first().click()]);
     await chooser.setFiles(file);
     await host.waitForSelector('.crop-modal .crop-frame');
@@ -90,9 +94,9 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
     await sleep(2500);
   }
   check(!(await host.$('.crop-modal')), 'crop window closes after saving');
-  check((await host.textContent('.sticky-save .save-status')).includes('Photo saved'), 'photos uploaded');
-  check((await host.$$('.photo-btn:not(.logo) img')).length === 2, 'setup shows both photo thumbnails');
-  const sizes = await host.evaluate(() => [...document.querySelectorAll('.photo-btn img')].map((i) => i.src.length));
+  check((await host.textContent('#tab-judges .sticky-save .save-status')).includes('Photo saved'), 'photos uploaded');
+  check((await host.$$('#tab-singers .photo-btn:not(.logo) img, #tab-judges .photo-btn:not(.logo) img')).length === 2, 'setup shows both photo thumbnails');
+  const sizes = await host.evaluate(() => [...document.querySelectorAll('#tab-singers .photo-btn img, #tab-judges .photo-btn img')].map((i) => i.src.length));
   check(sizes.every((n) => n < 700000), `photos shrunk to fit (${sizes.map((n) => Math.round(n / 1024) + 'KB').join(', ')})`);
   await host.screenshot({ path: `${OUT}/02-host-setup.png`, fullPage: true });
   await host.click('button[data-tab=audience]'); await sleep(500);
@@ -239,7 +243,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const brkImg = await screen.evaluate(() => { const i = document.querySelector('#screen .break-title img'); return !!i && i.complete && i.naturalWidth > 0; });
   check(brkImg && brk.includes("We'll resume the show in about 10 minutes!"), 'big screen shows INTERMISSION TIME, 10 minutes');
   check(brk.includes('Jordan Lee'), 'intermission shows who is up next');
-  check((await screen.evaluate(() => window.__plays)).some((src) => src.endsWith('intermission-time.mp3')), 'intermission sound played on the big screen');
+  check((await screen.evaluate(() => window.__plays)).some((src) => src.includes('intermission-time.mp3')), 'intermission sound played on the big screen');
   check((await fan1.textContent('#stage')).includes('about 10 minutes'), 'audience phones show the intermission');
   check(/\d+:\d\d/.test(await host.textContent('[data-resume-clock]')), 'host sees the break countdown');
   await screen.screenshot({ path: `${OUT}/17-screen-intermission.png` });
