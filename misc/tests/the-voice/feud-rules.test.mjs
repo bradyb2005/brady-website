@@ -1,0 +1,41 @@
+// The Christmas Family Feud parts of misc/firestore.rules (they share the rules file with The Voice, so they're tested here)
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp, collection, getDocs } from 'firebase/firestore';
+import fs from 'node:fs';
+const OWNER = 'tzH8f0VRROT8mLOpDKfaMRP8dkN2';
+const env = await initializeTestEnvironment({ projectId: 'demo-voice', firestore: { rules: fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
+const owner = env.authenticatedContext(OWNER, { email: 'brady@example.com', email_verified: true }).firestore();
+const anon = env.unauthenticatedContext().firestore();
+let pass = 0, failN = 0;
+const t = async (name, p) => { try { await p; pass++; } catch (e) { failN++; console.log('FAIL', name, e.message.slice(0, 200)); } };
+const ID = 'abcdefghijklmnop-0123456789ab', OTHER = 'zzzzzzzzzzzzzzzz-ba9876543210';
+const send = (db, id) => setDoc(doc(db, 'feudResponses', id), { groups: ['student'], answers: { q1: 'Elf' }, createdAt: serverTimestamp() });
+const change = (db, id, extra = {}) => updateDoc(doc(db, 'feudResponses', id), { answers: { q1: 'Die Hard', q2: 'Ham' }, editedAt: serverTimestamp(), ...extra });
+
+await setDoc(doc(owner, 'feud/config'), { open: true, questions: [{ id: 'q1', text: 'A movie' }, { id: 'q2', text: 'A food' }] });
+await t('anyone sends a response', assertSucceeds(send(anon, ID)));
+await t('the same id cannot send a second fresh response', assertFails(send(anon, ID)));
+await t('the sender opens it again by id', assertSucceeds(getDoc(doc(anon, 'feudResponses', ID))));
+await t('nobody but the owner lists responses', assertFails(getDocs(collection(anon, 'feudResponses'))));
+await t('the sender changes their answers', assertSucceeds(change(anon, ID)));
+await t('changing again works too', assertSucceeds(change(anon, ID, { groups: ['friend'] })));
+await t('a change must stamp editedAt', assertFails(updateDoc(doc(anon, 'feudResponses', ID), { answers: { q1: 'Up' } })));
+await t('a change cannot move the send time', assertFails(change(anon, ID, { createdAt: serverTimestamp() })));
+await t('a change cannot add other fields', assertFails(change(anon, ID, { admin: true })));
+await t('a change needs at least one answer', assertFails(change(anon, ID, { answers: {} })));
+await t('a change cannot have too many groups', assertFails(change(anon, ID, { groups: ['a', 'b', 'c', 'd'] })));
+await t('a response that does not exist cannot be "changed" into being', assertFails(change(anon, OTHER)));
+await t('only the owner deletes', assertFails(deleteDoc(doc(anon, 'feudResponses', ID))));
+await setDoc(doc(owner, 'feud/config'), { open: false }, { merge: true });
+await t('no changes once the survey is closed', assertFails(change(anon, ID)));
+await t('no new responses once closed', assertFails(send(anon, OTHER)));
+await t('owner lists responses', assertSucceeds(getDocs(collection(owner, 'feudResponses'))));
+await t('owner can still fix one when closed', assertSucceeds(updateDoc(doc(owner, 'feudResponses', ID), { answers: { q1: 'Elf' } })));
+await t('owner deletes a response', assertSucceeds(deleteDoc(doc(owner, 'feudResponses', ID))));
+await t('anyone can still read the questions', assertSucceeds(getDoc(doc(anon, 'feud/config'))));
+await t('only the owner changes the questions', assertFails(setDoc(doc(anon, 'feud/config'), { open: true })));
+
+console.log(`${pass} passed, ${failN} failed`);
+if (failN) console.log('FAIL feud rules');
+await env.cleanup();
+process.exit(failN ? 1 : 0);

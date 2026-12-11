@@ -273,3 +273,10 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
   body:not(.preview-hidden) .preview-bar { position: relative; z-index: 2; margin: 0 0 -33px; }
   body:not(.preview-hidden) .preview-bar + .hero { padding-top: 0; }
 }
+
+/* Recent responses (Review tab) */
+.responses h3 { margin-top: 0; }
+.resp-list { list-style: none; margin: 10px 0; padding: 0; border-top: 1px solid var(--line); }
+.resp-list li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.resp-list .when { color: var(--muted); font-size: 13px; white-space: nowrap; min-width: 110px; }
+.resp-list .gist { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

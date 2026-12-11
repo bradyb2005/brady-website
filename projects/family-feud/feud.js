@@ -4,13 +4,17 @@
 //                                                                       public read, owner write
 //   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]} }
 //                                                                       public read (autofill), owner write
-//   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
+//   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt, editedAt? }  anonymous; anyone creates. Whoever
+//                   sent one can open it again by its id (kept on their device) and change it while the survey is open;
+//                   only the owner can list, read every response or delete one
 // Answers are tallied at read time, so approving or merging later regroups every past response.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 import { isQuotaError, quotaMessage } from '../quota.js?v=2';
 import { moveItem, limitStatus } from './feud-logic.js?v=1';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.14.1';
+// Local testing against the Firebase emulators: add ?emulator to the URL (no emails are sent then)
+const EMULATOR = new URLSearchParams(location.search).has('emulator');
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -98,6 +102,7 @@ const DRAFT_KEY = 'feud-draft';
 // Web3Forms emails Brady when a response comes in. This key is public by design: it can only send mail to him.
 const NOTIFY_KEY = 'ea8cdc97-08e4-4901-82ea-15febb297aac';
 function notifyNewResponse() {
+  if (EMULATOR) return;
   // Just a heads-up, no answers included. Fire and forget: a failure here never affects the person submitting.
   fetch('https://api.web3forms.com/submit', {
     method: 'POST',
@@ -114,6 +119,7 @@ function loadDraft() {
   try { return JSON.parse(localStorage.getItem(DRAFT_KEY)) || {}; } catch { return {}; }
 }
 function saveDraft() {
+  if (editing) return; // changing a sent response: nothing to keep as a draft
   const answers = {};
   for (const i of document.querySelectorAll('#questions input')) if (i.value) answers[i.name] = i.value;
   const groups = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value);
@@ -231,6 +237,10 @@ function idb(mode, fn) {
 }
 // Stored as "<random id>|<1 once submitted>"
 let device = { id: '', done: false };
+// The id of the response this browser sent, so it can be opened again to change it (older responses are found by
+// device id and fingerprint instead). editing = { id, answers, groups } while someone is changing theirs.
+const RESPONSE_KEY = 'feud-response-id';
+let editing = null;
 async function loadDevice() {
   const vals = [localStorage.getItem(DEVICE_KEY), cookieGet(DEVICE_KEY), await idb('readonly', (st) => st.get(DEVICE_KEY))].filter(Boolean);
   const id = vals.map((v) => String(v).split('|')[0]).find((v) => /^[a-z0-9]{16}$/.test(v));
@@ -262,9 +272,12 @@ async function fingerprint() {
 const openQuestions = () => questions().filter((q) => !(config?.full || []).includes(q.id));
 function renderSurvey() {
   const open = config && config.open && openQuestions().length;
-  const done = device.done;
+  const done = device.done && !editing;
   $('survey').hidden = !open || done;
   $('thanks').hidden = !open || !done;
+  $('submit').textContent = editing ? 'Save changes' : 'Submit answers 🎁';
+  $('cancelEdit').hidden = !editing;
+  $('surveyHint').textContent = editing ? 'Change any answer, or clear one to remove it.' : 'You can skip any question.';
   $('closed').hidden = !!open;
   // Closed after reaching its response limit: say it's over rather than "check back soon"
   const filled = config && questions().length && (config.limit?.n > 0) && (!config.open || !openQuestions().length);
@@ -276,14 +289,16 @@ function renderSurvey() {
   const saved = loadDraft().answers || {};
   const focused = document.activeElement?.closest?.('#questions') ? document.activeElement : null;
   const caret = focused ? [focused.id, focused.selectionStart, focused.selectionEnd] : null;
-  $('questions').innerHTML = openQuestions().map((q) => `
+  // While changing a response, also show questions they answered that have since filled up
+  const shown = editing ? questions().filter((q) => openQuestions().includes(q) || editing.answers[q.id]) : openQuestions();
+  $('questions').innerHTML = shown.map((q) => `
     <li class="q">
       <label for="q-${esc(q.id)}">${esc(q.text)}</label>
       ${q.note ? `<p class="q-note" id="note-${esc(q.id)}">${esc(q.note)}</p>` : ''}
       <div class="ac">
         <input id="q-${esc(q.id)}" name="${esc(q.id)}" maxlength="80" placeholder="Type your answer" autocomplete="off"${q.note ? ` aria-describedby="note-${esc(q.id)}"` : ''}
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac-${esc(q.id)}"
-          value="${esc((q.id in typed ? typed[q.id] : saved[q.id]) || '')}">
+          value="${esc((q.id in typed ? typed[q.id] : editing ? editing.answers[q.id] : saved[q.id]) || '')}">
         <ul class="ac-list" id="ac-${esc(q.id)}" role="listbox" hidden></ul>
       </div>
     </li>`).join('');
@@ -303,6 +318,13 @@ $('form').addEventListener('submit', async (e) => {
   try {
     const ticked = [...document.querySelectorAll('input[name="group"]:checked')].map((c) => c.value).filter((g) => g in GROUPS);
     const groups = ticked.length ? ticked : ['not-student']; // nothing ticked counts as "Not a student"
+    if (editing) {
+      await fs.updateDoc(fs.doc(db, 'feudResponses', editing.id), { groups, answers, editedAt: fs.serverTimestamp() });
+      endEdit();
+      notice('Your answers are updated. Thanks!');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     const ref = fs.doc(db, 'feudResponses', `${device.id}-${await fingerprint()}`);
     try {
       await fs.setDoc(ref, { groups, answers, createdAt: fs.serverTimestamp() });
@@ -313,6 +335,7 @@ $('form').addEventListener('submit', async (e) => {
     }
     device.done = true;
     await saveDevice();
+    try { localStorage.setItem(RESPONSE_KEY, ref.id); } catch { /* storage blocked: found by fingerprint instead */ }
     localStorage.removeItem(DRAFT_KEY);
     notifyNewResponse();
     $('form').reset();
@@ -326,6 +349,41 @@ $('form').addEventListener('submit', async (e) => {
   }
 });
 
+
+// ---- change a response already sent: open it by its id, fill the form with it, save over it
+function endEdit() {
+  editing = null;
+  $('form').reset();
+  $('questions').innerHTML = '';
+  renderSurvey();
+}
+$('editMine').addEventListener('click', async () => {
+  const b = $('editMine');
+  b.disabled = true;
+  try {
+    let stored = '';
+    try { stored = localStorage.getItem(RESPONSE_KEY) || ''; } catch { /* storage blocked */ }
+    const ids = [...new Set([stored, `${device.id}-${await fingerprint()}`].filter(Boolean))];
+    let found = null;
+    for (const id of ids) {
+      const snap = await fs.getDoc(fs.doc(db, 'feudResponses', id));
+      if (snap.exists()) { found = { id, ...snap.data() }; break; }
+    }
+    if (!found) return notice("Couldn't find your answers from this device. They're still counted; they just can't be changed from here.");
+    try { localStorage.setItem(RESPONSE_KEY, found.id); } catch { /* storage blocked */ }
+    editing = { id: found.id, answers: found.answers || {}, groups: found.groups || [] };
+    $('questions').innerHTML = ''; // start from their answers, not what was in the boxes before
+    for (const c of document.querySelectorAll('input[name="group"]')) c.checked = editing.groups.includes(c.value);
+    notice('');
+    renderSurvey();
+    $('survey').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    notice(`Couldn't open your answers: ${esc(err.message)}. Try again in a moment.`);
+  } finally {
+    b.disabled = false;
+  }
+});
+$('cancelEdit').addEventListener('click', () => { endEdit(); notice(''); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 
 // ---------------------------------------------------------------- organizer: response limit
 // Each question counts at most limit.n answers, the earliest ones. So a response that comes in after the cut-off only
@@ -429,8 +487,23 @@ function renderReview() {
   }).join('');
   $('pendingCount').textContent = totalPending || '';
   $('tab-review').innerHTML = questions().length
-    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
+    ? `${responsesCard()}<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
     : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
+}
+
+// Every response, newest first, so one can be deleted (a test, a repeat, or one sent by mistake)
+let showAllResponses = false;
+function responsesCard() {
+  if (!allResponses.length) return '';
+  const list = [...allResponses].sort((a, b) => timeOf(b) - timeOf(a));
+  const shown = showAllResponses ? list : list.slice(0, 5);
+  const when = (r) => r.createdAt?.toDate?.().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) || 'just now';
+  const gist = (r) => questions().map((q) => r.answers?.[q.id]).filter(Boolean).slice(0, 4).map(esc).join(' · ') || '<span class="muted">No answers</span>';
+  return `<article class="card responses"><h3>Recent responses <span class="muted small">${list.length} in all</span></h3>
+    <ul class="resp-list">${shown.map((r) => `<li><span class="when">${when(r)}${r.editedAt ? ' <span class="muted small">· edited</span>' : ''}</span><span class="gist">${gist(r)}</span>
+      <button class="btn sm ghost" data-act="del-response" data-id="${esc(r._id)}">Delete</button></li>`).join('')}</ul>
+    ${list.length > 5 ? `<button class="btn sm ghost" data-act="all-responses">${showAllResponses ? 'Show only the latest 5' : `Show all ${list.length}`}</button>` : ''}
+  </article>`;
 }
 
 // ---- Undo a reject: each one can be undone for UNDO_SECS; the bar shows the latest still undoable
@@ -493,6 +566,13 @@ function renameApproved(next, qid, from, to) {
 const clone = () => JSON.parse(JSON.stringify({ answers: {}, aliases: {}, rejected: {}, ...approved }));
 
 $('tab-review').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-act="del-response"]');
+  if (del) {
+    if (!confirm("Delete this response? Its answers stop counting. This can't be undone.")) return;
+    try { await fs.deleteDoc(fs.doc(db, 'feudResponses', del.dataset.id)); } catch (err) { notice(`Couldn't delete: ${esc(err.message)}`); }
+    return;
+  }
+  if (e.target.closest('[data-act="all-responses"]')) { showAllResponses = !showAllResponses; renderReview(); return; }
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const li = b.closest('li');
@@ -853,8 +933,9 @@ function render() {
   fs = firestore;
   const app = initializeApp(firebaseConfig);
   // Keep a copy of what's been read on this device, so a reload only fetches what changed (fewer reads on the free plan)
-  try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+  try { db = EMULATOR ? fs.getFirestore(app) : fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
   catch { db = fs.getFirestore(app); }
+  if (EMULATOR) fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
 
   fs.onSnapshot(fs.doc(db, 'feud', 'config'), (s) => { config = s.data() || null; render(); },
     (err) => notice(`Couldn't load the survey: ${esc(err.code)}`));
@@ -864,6 +945,10 @@ function render() {
   }, () => {});
 
   const a = auth.getAuth(app);
+  if (EMULATOR) {
+    auth.connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true });
+    window.feudTestSignIn = (email, password) => auth.signInWithEmailAndPassword(a, email, password);
+  }
   auth.getRedirectResult(a).catch((e) => notice(esc(e.message)));
   $('signIn').onclick = () => auth.signInWithPopup(a, new auth.GoogleAuthProvider()).catch((e) => {
     if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(e.code)) {

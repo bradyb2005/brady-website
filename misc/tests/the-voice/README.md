@@ -10,6 +10,7 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | File | What it checks |
 | --- | --- |
 | `rules.test.mjs` | The Voice parts of `misc/firestore.rules`: who can check in, vote, score, and see the venue code |
+| `feud-rules.test.mjs` | The Christmas Family Feud parts of the same rules file: sending a response, opening and changing your own, nothing listed or deleted except by the owner, no changes once closed |
 | `e2e.cjs` | A whole show: setup and photos, check-in, judges scoring, audience voting, score maths, reveal, timer, intermission, results, remove and block |
 | `e2e-rotate.cjs` | The venue code changing every minute, and the 30-second grace period |
 | `e2e-legacy.cjs` | Photos for judges saved before judges had IDs |
@@ -20,6 +21,7 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | `e2e-viewas.cjs` | The host's "View as" picker: audience, judge and singer views, nothing saved in a preview, back to host |
 | `e2e-walkon.cjs` | Judges' walk-on clips: pick a song, choose the start, save a 5-second clip; the big screen plays it as that judge appears, nothing for a judge without one; removing it |
 | `e2e-details.cjs` | A singer's Details window: answers shown tidily ("Yes"), the host editing any answer, saving only what changed, Cancel |
+| `e2e-feud.cjs` | Family Feud survey: Enter doesn't send it, someone changing their answers after sending, the organizer's Recent responses (edited mark, Delete) |
 | `e2e-transitions.cjs` | Smooth phase changes on the big screen (fades, the singer gliding into the score); small updates do not animate. Mid-transition frames go in `shots/t-*.png` |
 
 Screenshots of each step go in `shots/` (not committed).

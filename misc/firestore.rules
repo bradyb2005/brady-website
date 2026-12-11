@@ -32,17 +32,30 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isOwner();
     }
-    // Anyone can send a response (no sign-in) while the survey is open; only the owner can read, fix or delete them.
-    match /feudResponses/{id} {
-      allow create: if get(/databases/$(database)/documents/feud/config).data.get('open', false) == true
-        && request.resource.data.keys().hasOnly(['groups', 'answers', 'createdAt'])
-        && (!('groups' in request.resource.data)
+    // Anyone can send a response (no sign-in) while the survey is open; only the owner can list them all or delete one.
+    // A response's id is long and random and only the device that sent it knows it, so that device can open it again
+    // (get, never list) and change its answers while the survey is open. Changing keeps the original send time, so a
+    // second, fresh response from the same device is still refused.
+    function feudOpen() { return get(/databases/$(database)/documents/feud/config).data.get('open', false) == true; }
+    function feudAnswersOk() {
+      return (!('groups' in request.resource.data)
             || (request.resource.data.groups is list && request.resource.data.groups.size() <= 3))
         && request.resource.data.answers is map
         && request.resource.data.answers.size() > 0
-        && request.resource.data.answers.size() <= 30
+        && request.resource.data.answers.size() <= 30;
+    }
+    match /feudResponses/{id} {
+      allow create: if feudOpen()
+        && request.resource.data.keys().hasOnly(['groups', 'answers', 'createdAt'])
+        && feudAnswersOk()
         && request.resource.data.createdAt == request.time;
-      allow read, update, delete: if isOwner();
+      allow get: if true;
+      allow update: if isOwner() || (feudOpen()
+        && request.resource.data.keys().hasOnly(['groups', 'answers', 'createdAt', 'editedAt'])
+        && feudAnswersOk()
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.editedAt == request.time);
+      allow read, delete: if isOwner();
     }
 
     // ---------------------------------------------------------------- The Voice UBCO live voting
