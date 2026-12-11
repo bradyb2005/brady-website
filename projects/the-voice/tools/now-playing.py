@@ -28,7 +28,7 @@ from urllib.parse import urlparse
 
 PORT = 47613
 # Only these pages may use the helper (so another website can't pause your music): (scheme, host), any port
-ALLOWED = {('https', 'bradyb2005.github.io'), ('http', '127.0.0.1'), ('http', 'localhost')}
+ALLOWED = {('https', 'bradyb2005.github.io'), ('https', 'karaokeclubsuo.ca'), ('https', 'www.karaokeclubsuo.ca'), ('http', '127.0.0.1'), ('http', 'localhost')}
 
 
 def allowed_origin(origin):

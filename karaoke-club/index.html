@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+  // This folder is published as the Karaoke Club's own site; on Brady's site it just sends you there
+  if (/\/brady-website\/karaoke-club\//.test(location.pathname) && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) location.replace('https://bradyb2005.github.io/karaoke-club/' + location.search + location.hash);
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUO Karaoke Club</title>
+<link rel="icon" href="the-voice/img/favicon-512.png">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #3a0a14, #07050a 70%);
+    color: #fbf3f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; text-align: center; }
+  main { padding: 40px 24px; max-width: 560px; }
+  .logo { width: min(420px, 80vw); height: auto; }
+  p { color: #b39aa3; font-size: 17px; line-height: 1.5; }
+  .links { display: grid; gap: 12px; margin-top: 28px; }
+  a.card { display: flex; align-items: center; gap: 16px; padding: 16px 20px; border-radius: 16px; text-decoration: none; color: inherit;
+    background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .1); transition: background .2s, transform .2s; text-align: left; }
+  a.card:hover { background: rgba(255, 255, 255, .09); transform: translateY(-2px); }
+  a.card img { width: 56px; height: 56px; border-radius: 12px; }
+  a.card b { display: block; font-size: 18px; }
+  a.card span { color: #b39aa3; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="the-voice/img/kc-logo-wide-red.png" alt="SUO Karaoke Club">
+  <p>UBC Okanagan's karaoke club.</p>
+  <nav class="links">
+    <a class="card" href="the-voice/"><img src="the-voice/img/favicon-512.png" alt=""><div><b>The Voice UBCO 2027</b><span>Sign up to sing, check in and vote on the night</span></div></a>
+  </nav>
+</main>
+</body>
+</html>

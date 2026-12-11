@@ -1,0 +1,40 @@
+# Publishes the Karaoke Club's site (bradyb2005/karaoke-club, karaokeclubsuo.ca) from this repo:
+#   karaoke-club/        -> the site's home page (and any other club pages added there)
+#   projects/the-voice/  -> /the-voice/
+# plus the few shared files The Voice loads from outside its folder.
+name: Karaoke Club site
+on:
+  push:
+    branches: [main]
+    paths: ['karaoke-club/**', 'projects/the-voice/**', 'projects/quota.js', 'projects/daily-agenda/firebase-config.js', 'assets/layout.css', '.github/workflows/karaoke-club-site.yml']
+  workflow_dispatch:
+concurrency: { group: karaoke-club-site, cancel-in-progress: false }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the site
+        run: |
+          set -euo pipefail
+          mkdir -p site/the-voice site/assets site/daily-agenda
+          cp -R karaoke-club/. site/
+          cp -R projects/the-voice/. site/the-voice/
+          rm -rf site/the-voice/tools/__pycache__
+          cp assets/layout.css site/assets/
+          cp projects/quota.js site/
+          cp projects/daily-agenda/firebase-config.js site/daily-agenda/
+          if [ -f karaoke-club/CNAME ]; then cp karaoke-club/CNAME site/; fi
+          touch site/.nojekyll
+          find site -type f | sort | head -50
+      - name: Publish to bradyb2005/karaoke-club
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          deploy_key: ${{ secrets.KARAOKE_CLUB_DEPLOY_KEY }}
+          external_repository: bradyb2005/karaoke-club
+          publish_branch: main
+          publish_dir: ./site
+          user_name: bradyb2005
+          user_email: bradyb2005@users.noreply.github.com
+          commit_message: "Site from brady-website ${{ github.sha }}"
