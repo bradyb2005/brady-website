@@ -40,7 +40,7 @@ jobs:
           cache-dependency-path: misc/tests/the-voice/package-lock.json
 
       # The Firestore emulator runs on Java
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
