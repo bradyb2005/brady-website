@@ -37,7 +37,26 @@ for w in $(seq 1 "$JOBS"); do
 done
 TMP=$(mktemp -d)
 EMUS=""
-trap 'kill $SERVER 2>/dev/null; for p in $EMUS; do kill -INT $p 2>/dev/null; done; for p in $EMUS; do wait $p 2>/dev/null; done; rm -rf "$WEB" "$TMP" firebase-w*.json' EXIT
+# Stop the test databases: ask nicely, give them 10s, then close whatever still holds their ports
+# (on GitHub they ignore the request, and waiting forever kept the run going after the results)
+stop_all() {
+  set +e
+  kill $SERVER 2>/dev/null
+  for p in $EMUS; do kill -INT $p 2>/dev/null; done
+  for i in $(seq 1 20); do
+    alive=0; for p in $EMUS; do kill -0 $p 2>/dev/null && alive=1; done
+    [ $alive = 1 ] || break; sleep 0.5
+  done
+  for w in $(seq 1 "$JOBS"); do
+    o=$(( (w - 1) * 10 ))
+    for port in $((8080 + o)) $((9099 + o)) $((9150 + o)) $((4400 + o)) $((4500 + o)); do
+      lsof -ti tcp:$port -sTCP:LISTEN 2>/dev/null | xargs kill -9 2>/dev/null
+    done
+  done
+  for p in $EMUS; do kill -9 $p 2>/dev/null; done
+  rm -rf "$WEB" "$TMP" firebase-w*.json
+}
+trap stop_all EXIT
 echo "▶ Starting $JOBS test databases…"
 for w in $(seq 1 "$JOBS"); do
   o=$(( (w - 1) * 10 ))
