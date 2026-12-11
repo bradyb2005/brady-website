@@ -64,7 +64,8 @@ n=0
 for t in "${TESTS[@]}"; do n=$((n + 1)); echo "$t" > "$TMP/queue/$(printf %03d $n)"; done
 
 # Colours only when printing to a terminal (a pasted copy stays plain text)
-if [ -t 1 ]; then G=$'\033[32m'; R=$'\033[31m'; Y=$'\033[33m'; N=$'\033[0m'; else G=; R=; Y=; N=; fi
+# In a terminal: coloured dots as each check finishes. Elsewhere (GitHub shows a line only once it ends): a line per file.
+if [ -t 1 ]; then G=$'\033[32m'; R=$'\033[31m'; Y=$'\033[33m'; N=$'\033[0m'; DOTS=1; else G=; R=; Y=; N=; DOTS=0; fi
 
 worker() {
   set +e
@@ -82,17 +83,19 @@ worker() {
     done
     # One character per check as it happens: . passed, F failed, E error on the page
     FS_PORT=$fsp AUTH_PORT=$aup FIRESTORE_EMULATOR_HOST=127.0.0.1:$fsp FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:$aup GCLOUD_PROJECT=demo-voice \
-      node "$t" 2>&1 | tee "$TMP/$t.log" | awk -v g="$G" -v r="$R" -v y="$Y" -v n="$N" -v out="logs/$t.log" '
+      node "$t" 2>&1 | tee "$TMP/$t.log" | awk -v dots=$DOTS -v g="$G" -v r="$R" -v y="$Y" -v n="$N" -v out="logs/$t.log" '
         BEGIN { srand(); start = srand() }
         { srand(); printf "%4ds  %s\n", srand() - start, $0 > out }
+        !dots { next }
         /^PASS/ { printf "%s.%s", g, n; fflush() }
         /^FAIL/ { printf "%sF%s", r, n; fflush() }
         /^PAGEERROR/ { printf "%sE%s", y, n; fflush() }'
     code=${PIPESTATUS[0]}
     if [ $code -eq 0 ] && ! grep -q '^FAIL' "$TMP/$t.log"; then ok=1; else ok=0; fi
     # A crash with no FAIL line still shows as a failure
-    [ $code -eq 0 ] || grep -q '^FAIL' "$TMP/$t.log" || printf "%sF%s" "$R" "$N"
+    [ $code -eq 0 ] || grep -q '^FAIL' "$TMP/$t.log" || [ $DOTS = 0 ] || printf "%sF%s" "$R" "$N"
     echo "$ok $((SECONDS - T0)) $(grep -c '^PASS' "$TMP/$t.log") $(grep -c '^FAIL' "$TMP/$t.log") $code" > "$TMP/done/$t"
+    [ $DOTS = 1 ] || echo "  $([ $ok = 1 ] && echo ✓ || echo ✗) $t ($((SECONDS - T0))s, $(ls "$TMP/done" | wc -l | tr -d ' ')/$TOTAL done)"
   done
 }
 PIDS=""
