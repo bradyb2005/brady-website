@@ -6,9 +6,9 @@
     "test": "./run.sh"
   },
   "dependencies": {
-    "@firebase/rules-unit-testing": "^3.0.4",
-    "firebase": "^10.14.1",
-    "firebase-tools": "^13.35.1",
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.0",
+    "firebase-tools": "^15.39.0",
     "qrcode-generator": "^1.4.4"
   }
 }
