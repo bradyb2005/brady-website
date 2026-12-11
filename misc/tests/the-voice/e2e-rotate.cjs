@@ -83,13 +83,10 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const fan1 = await page(browser, phone); await signIn(fan1, 'fan1@example.com');
   await fan1.fill('#joinName', 'Late Typer'); await fan1.fill('#joinCode', codeB); await fan1.click('#joinBtn'); await sleep(1000);
   check(await fan1.isVisible('#audience'), 'old code still works for a while (30s in a real show)');
-  // a leaked old code after the grace period does not
-  await sleep(6500);
+  // (an old code being refused once its 30s are up is checked in rules.test.mjs, without waiting)
   const fan2 = await page(browser, phone); await signIn(fan2, 'fan2@example.com');
-  await fan2.fill('#joinName', 'Friend At Home'); await fan2.fill('#joinCode', codeB); await fan2.click('#joinBtn'); await sleep(1000);
-  check(!(await fan2.isVisible('#audience')) && (await fan2.textContent('#notice')).includes('changes every minute'), 'leaked old code refused after that');
   const cur = (await host.textContent('#audTop .code')).trim();
-  await fan2.fill('#joinCode', cur); await fan2.click('#joinBtn'); await sleep(1000);
+  await fan2.fill('#joinName', 'Friend At Home'); await fan2.fill('#joinCode', cur); await fan2.click('#joinBtn'); await sleep(1000);
   check(await fan2.isVisible('#audience'), 'current code works');
   check(await fan1.isVisible('#audience'), 'people already checked in stay in');
   await screen.screenshot({ path: `${OUT}/15-screen-rotating.png` });

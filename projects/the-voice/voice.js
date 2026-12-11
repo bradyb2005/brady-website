@@ -29,6 +29,7 @@
 // With every weight at 1 and four judges, that's (J1 + J2 + J3 + J4 + audience average) / 5.
 import { firebaseConfig, OWNER_UID } from '../daily-agenda/firebase-config.js';
 import { isQuotaError, quotaMessage } from '../quota.js?v=2';
+import * as L from './show-logic.js?v=1';
 import { splitName, isOldDefault, keyNum, tempoNum, keyText, tempoText, parseSongList, findSong, suggestFor, igCheck, igClean, parseImport as parseImportText, checkTrackFile, fileSize, TRACK_MAX_MB, pickLength, lengthWarning, musicBrainzUrl } from './form-logic.js?v=3';
 
 // The ?v= number index.html loads this file with (bumped with every change, CSS-only ones included). The host can turn on
@@ -157,14 +158,7 @@ function setScene(el, html, scene, after) {
 }
 const performers = () => config.performers || [];
 const judges = () => config.judges || [];
-// Judges saved before photos existed have no id. Give them one that never changes (from their email),
-// so a photo uploaded for them is still found after the page redraws.
-function judgeId(j) {
-  if (j.id) return j.id;
-  let h = 5381;
-  for (const c of String(j.email || j.name || '').toLowerCase()) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0;
-  return 'j' + h.toString(36);
-}
+const judgeId = L.judgeId;
 const perfById = (id) => performers().find((p) => p.id === id);
 // The main host (the site owner) plus anyone they add in Setup → Hosts. Everything host-only checks isOwner();
 // only the main host can change who the hosts are.
@@ -198,7 +192,8 @@ let formHighlight = new Set(); // singer: answers to highlight on their form (fr
 const singerEmailFor = (pid) => singerAccess.find((a) => a.pid === pid)?.email || '';
 // Everyone whose audience votes count: checked-in audience, plus singers (they vote on everyone else)
 const voterIds = () => new Set([...audience.map((a) => a.id), ...Object.values(singerDetails).map((d) => d.uid).filter(Boolean)]);
-const fmt = (n, d = 2) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
+const fmt = L.fmt;
+const r2 = L.r2;
 const fmtScore = (n) => (n == null ? '–' : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const newId = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x');
 // ?emulator&fast (tests only): the timers run 5 times quicker, so tests don't sit waiting on the real clock
@@ -249,13 +244,13 @@ function regionCode(place) {
   const last = String(place || '').split(',').pop().trim().toLowerCase().replace(/\.$/, '');
   return regionCodes[last] || '';
 }
-const hasFlag = (t) => /[\u{1F1E6}-\u{1F1FF}]{2}/u.test(t);
+const hasFlag = L.hasFlag;
 function flagFor(place) {
   if (!place || hasFlag(place)) return '';
   const code = regionCode(place);
   return code ? codeToFlag(code) : '';
 }
-const codeToFlag = (code) => String.fromCodePoint(...[...code].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+const codeToFlag = L.codeToFlag;
 // A performer's flag: the country picked in the Singers tab ('none' hides it), else guessed from the hometown
 const performerFlag = (p) => (p?.flag === 'none' ? '' : p?.flag ? codeToFlag(p.flag) : flagFor(p?.hometown));
 const placeWithFlag = (p) => { const f = performerFlag(p); return p?.hometown ? `${p.hometown}${f ? ` ${f}` : ''}` : ''; };
@@ -293,25 +288,18 @@ const perfNumber = (id) => performers().findIndex((p) => p.id === id) + 1;
 const songLine = (p) => [p.song ? `“${esc(p.song)}”` : '', p.artist ? esc(p.artist) : ''].filter(Boolean).join(' · ');
 
 const joinUrl = (code) => `${location.origin}${location.pathname}?code=${encodeURIComponent(code || '')}`;
-const secondsLeft = () => (live.phase === 'voting' && live.endsAt ? Math.max(0, Math.ceil((live.endsAt.toMillis() - Date.now()) / 1000)) : null);
-const countdownText = () => { const s = secondsLeft(); return s == null ? '' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const r2 = (n) => (n == null ? null : Math.round(n * 100) / 100);
+const secondsLeft = () => L.secondsLeft(live.phase, live.endsAt?.toMillis?.(), Date.now());
+const countdownText = () => { const s = secondsLeft(); return s == null ? '' : L.mmss(s); };
 
 const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale', singers: 'Singers slide', prizes: 'Prize pool slide', judges: 'Introducing the judges' };
-const cleanBreakMins = (v) => { const n = Math.round(Number(v)); return n >= 1 && n <= 90 ? n : null; };
+const cleanBreakMins = L.cleanBreakMins;
 let breakMins = cleanBreakMins(localStorage.getItem('voice-break-mins')) || 5;
 const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const breakEndsText = () => { const n = cleanBreakMins($('breakMins')?.value ?? breakMins); return n ? `ends at ${clockAt(Date.now() + n * 60000)}` : 'enter 1–90 minutes'; };
 // Intermission: "We'll resume the show in about 5 minutes!", counting down by itself
 const resumeLeftMs = () => (live.phase === 'intermission' && live.resumeAt ? Math.max(0, live.resumeAt.toMillis() - Date.now()) : null);
-function resumeText() {
-  const ms = resumeLeftMs();
-  if (ms == null) return 'in a few minutes';
-  if (ms <= 0) return 'any moment now';
-  const m = Math.ceil(ms / 60000);
-  return m <= 1 ? 'in about a minute' : `in about ${m} minutes`;
-}
-const resumeClock = () => { const ms = resumeLeftMs() ?? 0; const t = Math.ceil(ms / 1000); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+const resumeText = () => L.resumeText(resumeLeftMs());
+const resumeClock = () => L.mmss(Math.ceil((resumeLeftMs() ?? 0) / 1000));
 const onBreak = () => !live.current && live.phase === 'intermission';
 const onSingers = () => !live.current && live.phase === 'singers'; // the "31 amazing singers" slide
 const onPrizes = () => !live.current && live.phase === 'prizes'; // the "Prize pool:" slide
@@ -319,8 +307,8 @@ const onPrizes = () => !live.current && live.phase === 'prizes'; // the "Prize p
 const onJudges = () => !live.current && live.phase === 'judges';
 const judgeList = () => judges().filter((j) => (j.name || '').trim()).map((j) => ({ ...j, id: judgeId(j) }));
 function judgesMove(dir) {
-  const n = judgeList().length, i = Math.max(0, Math.min(n, (live.step || 0) + dir));
-  if (i !== (live.step || 0)) setLive({ step: i });
+  const i = L.judgesStep(judgeList().length, live.step, dir);
+  if (i != null) setLive({ step: i });
 }
 // The prizes set in Setup → Prize pool: one per place that has a name or a picture
 const prizeTitle = () => (config.prizeTitle ?? '').trim() || 'Prize pool:';
@@ -328,20 +316,7 @@ const prizeList = () => [1, 2, 3].map((n) => ({ n, name: (config.prizes?.[n - 1]
 
 // ---------------------------------------------------------------- scoring (host)
 function scoreFor(pid) {
-  const members = voterIds();
-  const vs = votes.filter((v) => v.pid === pid && members.has(v.uid)); // removed members' votes don't count
-  const audienceAvg = vs.length ? vs.reduce((s, v) => s + v.score, 0) / vs.length : null;
-  const js = judges().map((j) => {
-    const s = jscores.find((x) => x.pid === pid && x.email === j.email);
-    return { id: judgeId(j), name: j.name, email: j.email, weight: Number(j.weight ?? 1), score: s ? s.score : null, note: s?.note || '' };
-  });
-  const aw = Number(config.audienceWeight ?? 1);
-  let num = 0, den = 0;
-  for (const j of js) if (j.score != null && j.weight > 0) { num += j.weight * j.score; den += j.weight; }
-  if (audienceAvg != null && aw > 0) { num += aw * audienceAvg; den += aw; }
-  const final = den ? num / den : null;
-  const complete = js.every((j) => j.score != null || j.weight === 0) && (audienceAvg != null || aw === 0);
-  return { pid, audienceAvg, audienceVotes: vs.length, judges: js, final, complete };
+  return L.scoreFor(pid, { votes, jscores, judges: judges(), audienceWeight: config.audienceWeight, voters: voterIds() });
 }
 
 // ---------------------------------------------------------------- host actions
@@ -363,65 +338,25 @@ function upNextText() {
   const nxt = nextPerformer();
   return nxt ? `Up next: ${esc(nxt.name)}` : '';
 }
-function nextPerformer() {
-  const list = performers();
-  const i = list.findIndex((p) => p.id === live.current);
-  return list.slice(i + 1).find((p) => !(live.opened || []).includes(p.id)) || list.find((p) => !(live.opened || []).includes(p.id));
-}
+const nextPerformer = () => L.nextPerformer(performers(), live.current, live.opened || []);
 
 // ---------------------------------------------------------------- results finale
 // The host locks in the ranking when the finale starts (kept in voice/secret, which only the host can read), so a late
 // score change can't reshuffle it mid-reveal. The top 10 and top 5 are shown in running order, so they give nothing away.
 const inFinale = () => !live.current && live.phase === 'finale';
-const PLACE = { 1: '1st', 2: '2nd', 3: '3rd' };
-function ranking() {
-  return performers().filter((p) => (live.opened || []).includes(p.id)).map((p) => ({ p, s: scoreFor(p.id) }))
-    .sort((a, b) => (b.s.final ?? -1) - (a.s.final ?? -1) || (b.s.audienceAvg ?? -1) - (a.s.audienceAvg ?? -1));
-}
-function buildFinale() {
-  const ids = ranking().map((r) => r.p.id);
-  const inOrder = (n) => performers().map((p) => p.id).filter((id) => ids.slice(0, n).includes(id));
-  return { top10: ids.length > 10 ? inOrder(10) : [], top5: ids.length > 5 ? inOrder(5) : [], places: ids.slice(0, 3) };
-}
+const PLACE = L.PLACE;
+const ranking = () => L.ranking(performers(), live.opened || [], scoreFor);
+const buildFinale = () => L.buildFinale(performers().map((p) => p.id), ranking().map((r) => r.p.id));
 // Slides: results coming shortly, top 10, top 5, 3rd, 2nd, 1st, thank you (the top lists only when there are more singers than that)
-function finaleSteps() {
-  const f = secret?.finale || {};
-  return ['soon', ...(f.top10?.length ? ['top10'] : []), ...(f.top5?.length ? ['top5'] : []),
-    ...[3, 2, 1].filter((n) => f.places?.[n - 1]).map((n) => `p${n}`), 'thanks'];
-}
-// How many reveals a slide has: each name on the top lists, the winner on a place slide
-function finaleItems(step) {
-  const f = secret?.finale || {};
-  return step === 'top10' ? f.top10.length : step === 'top5' ? f.top5.length : /^p\d$/.test(step) ? 1 : 0;
-}
-const finalePid = (step, k) => { const f = secret?.finale || {}; return step === 'top10' ? f.top10[k] : step === 'top5' ? f.top5[k] : f.places?.[Number(step[1]) - 1]; };
-function finaleStepLabel(step, shown) {
-  if (step === 'soon') return 'Results coming shortly';
-  if (step === 'thanks') return 'Thank you for attending';
-  if (step === 'top10' || step === 'top5') return `The top ${step.slice(3)} (${shown} of ${finaleItems(step)} shown)`;
-  const n = Number(step[1]);
-  return shown ? `${PLACE[n]} place: ${perfById(finalePid(step, 0))?.name || '?'}` : `${PLACE[n]} place (winner hidden)`;
-}
-function finaleNextLabel() {
-  const steps = finaleSteps(), i = live.step || 0, k = live.shown || 0, step = steps[i];
-  if (k < finaleItems(step)) {
-    const name = perfById(finalePid(step, k))?.name || '?';
-    return /^p\d$/.test(step) ? `Reveal ${PLACE[step[1]]} place: ${name}` : `Reveal ${name} (${k + 1} of ${finaleItems(step)})`;
-  }
-  if (i + 1 >= steps.length) return '';
-  const n = steps[i + 1];
-  return n === 'thanks' ? 'Next: Thank you slide' : n === 'top10' || n === 'top5' ? `Next: The top ${n.slice(3)} slide` : /^p\d$/.test(n) ? `Next: ${PLACE[n[1]]} place slide` : 'Next';
-}
+const finaleSteps = () => L.finaleSteps(secret?.finale);
+const finaleItems = (step) => L.finaleItems(secret?.finale, step);
+const finalePid = (step, k) => L.finalePid(secret?.finale, step, k);
+const finaleName = (pid) => perfById(pid)?.name || '?';
+const finaleStepLabel = (step, shown) => L.finaleStepLabel(secret?.finale, step, shown, finaleName);
+const finaleNextLabel = () => L.finaleNextLabel(secret?.finale, live.step, live.shown, finaleName);
 async function startFinale() {
   const ranked = ranking();
-  const warn = [];
-  const unfinished = ranked.filter((r) => !r.s.complete).map((r) => r.p.name);
-  if (unfinished.length) warn.push(`Still missing scores for: ${unfinished.join(', ')}.`);
-  for (const n of [10, 5, 3, 2, 1]) {
-    const a = ranked[n - 1], b = ranked[n];
-    if (a && b && a.s.final != null && r2(a.s.final) === r2(b.s.final)) warn.push(`Tie for ${n === 1 ? '1st' : `the top ${n}`}: ${a.p.name} and ${b.p.name} (${fmt(a.s.final)}). The audience average decides it unless you change a score.`);
-  }
-  if (live.phase === 'voting') warn.push('Voting is still open for the current singer; it will close.');
+  const warn = L.finaleWarnings(ranked, live.phase === 'voting');
   if (!confirm(`Start the results finale? This locks in the ranking as it is now.${warn.length ? `\n\n${warn.join('\n')}` : ''}`)) return;
   try {
     await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { finale: buildFinale() });
@@ -430,14 +365,8 @@ async function startFinale() {
 }
 // One click = one reveal (a name on the top lists, the winner on a place slide), then on to the next slide
 function finaleMove(dir) {
-  const steps = finaleSteps();
-  let i = live.step || 0, k = live.shown || 0;
-  if (dir > 0) {
-    if (k < finaleItems(steps[i])) k++;
-    else if (i + 1 < steps.length) { i++; k = 0; } else return;
-  } else if (k > 0) k--;
-  else if (i > 0) { i--; k = finaleItems(steps[i]); } else return;
-  setLive({ step: i, shown: k });
+  const r = L.finaleMove(secret?.finale, live.step, live.shown, dir);
+  if (r) setLive(r);
 }
 
 // The big screen's finale slides
@@ -548,7 +477,7 @@ function musicRow() {
 
 // ---------------------------------------------------------------- host: Live tab
 // Voting timer in seconds, typed like the intermission length; 0 = no timer, the host closes it
-const cleanVoteSecs = (v) => { const n = Math.round(Number(v)); return String(v).trim() !== '' && n >= 0 && n <= 600 ? n : null; };
+const cleanVoteSecs = L.cleanVoteSecs;
 const voteTimerText = () => { const n = cleanVoteSecs($('voteSeconds')?.value ?? voteSeconds); return n == null ? 'enter 0–600 seconds' : n ? 'then voting closes itself' : 'no timer: you close it'; };
 const timerPick = () => `<span class="break-group"><label class="break-len">Timer <input id="voteSeconds" type="number" inputmode="numeric" min="0" max="600" step="5" value="${voteSeconds}" aria-label="Voting timer in seconds"> sec</label>
       <span class="break-ends" data-vote-timer>${voteTimerText()}</span></span>`;
@@ -650,8 +579,7 @@ function renderLive() {
 
 function histogram(pid) {
   const members = voterIds();
-  const counts = Array(11).fill(0);
-  for (const v of votes) if (v.pid === pid && members.has(v.uid)) counts[v.score]++;
+  const counts = L.voteCounts(votes, pid, members);
   const max = Math.max(1, ...counts);
   return `<div class="hist" aria-label="Audience votes by score">${counts.slice(1).map((c, i) =>
     `<div class="bar" title="${c} voted ${i + 1}"><span style="height:${(c / max) * 100}%"></span><em>${i + 1}</em></div>`).join('')}</div>`;
@@ -1301,8 +1229,8 @@ async function measureSrc(src) {
   try { levels.set(src, await measureDb(await (await fetch(src)).arrayBuffer())); } catch { levels.set(src, null); }
   return levels.get(src);
 }
-const levelGain = (db) => (db == null || !Number.isFinite(db) ? 1 : Math.min(1, 10 ** ((TARGET_DB - db) / 20)));
-const manualVol = (key) => Math.max(0, Math.min(1, Number(config.audioVolumes?.[key] ?? 1)));
+const levelGain = (db) => L.levelGain(db, TARGET_DB);
+const manualVol = (key) => L.manualVol(config.audioVolumes, key);
 function clipLevel(key, src) {
   if (key.startsWith('track:')) { const v = singerDetails[key.slice(6)]?.trackDb; if (v !== '' && v != null) return Number(v); }
   return levels.get(src) ?? null;
@@ -3178,8 +3106,8 @@ function singerSlide(cur, phase) {
 // The cycle runs off the clock (from when the host last went back to the welcome screen), so every screen shows the same slide.
 const SLIDES = [['welcome', 'Welcome'], ['sponsors', 'Brought to you by'], ['singers', 'The singers'], ['prizes', 'Prize pool'],
   ['judges', 'Featuring judges'], ['thanks', 'Special thanks'], ['scan', 'Scan to vote & view show order']];
-const slideAll = () => Math.max(3, Number(config.slideSecs?.all) || 10);
-const slideSecs = (id) => Math.max(3, Number(config.slideSecs?.[id]) || slideAll());
+const slideAll = () => L.slideAll(config.slideSecs);
+const slideSecs = (id) => L.slideSecs(config.slideSecs, id);
 const sponsorList = () => (config.sponsors || []).filter((x) => photo(`sp-${x.id}`));
 const thanksList = () => (config.thanks || []).filter((x) => x.what || photo(`th-${x.id}`) || photo(`th-${x.id}-logo`));
 function slideHas(id) {
@@ -3197,18 +3125,9 @@ function slideNote(id) {
   if (id === 'sponsors' || id === 'thanks') return n ? `${n} saved` : 'Add some below (skipped until then)';
   return n ? '' : 'Nothing to show yet (skipped)';
 }
-function cycleList() {
-  const off = config.slideOff || [];
-  const list = SLIDES.filter(([id]) => !off.includes(id) && slideHas(id)).map(([id]) => ({ id, secs: slideSecs(id) }));
-  return list.length ? list : [{ id: 'welcome', secs: 60 }];
-}
-function cycleNow() {
-  const list = cycleList(), total = list.reduce((a, x) => a + x.secs, 0);
-  let t = ((Date.now() - (live.preshowAt?.toMillis?.() ?? 0)) / (FAST ? 500 : 1000)) % total; // fast tests: a "second" is half a second
-  if (t < 0) t += total;
-  for (const x of list) { if (t < x.secs) return x; t -= x.secs; }
-  return list[0];
-}
+const cycleList = () => L.cycleList(SLIDES.map(([id]) => id), config.slideOff || [], slideHas, slideSecs);
+// fast tests: a slide "second" is half a second
+const cycleNow = () => L.cycleAt(cycleList(), (Date.now() - (live.preshowAt?.toMillis?.() ?? 0)) / (FAST ? 500 : 1000));
 const onCycle = () => SCREEN && !live.current && !onBreak() && !inFinale() && !onSingers() && !onPrizes() && !onJudges();
 // "[THE VOICE UBCO 2027] starts in: 1h 02m 33s" along the bottom of slides 2 to 7 (the time is filled in by tick())
 function cycleFoot() {
@@ -3217,11 +3136,7 @@ function cycleFoot() {
   return `<div class="slide-foot cd-foot"><img class="cd-logo" src="img/voice-ubco-2027-logo-line.webp" alt="The Voice UBCO 2027">
     <span class="cd-text">${sm > Date.now() ? 'starts in: <b class="cd-time" data-show-cd></b>' : 'is starting shortly!'}</span></div>`;
 }
-// How many to a row, and how big (vh) each circle can be, for n circles
-function circleGrid(n, oneRowMax, oneRowUpTo = 5) {
-  const rows = n <= oneRowUpTo ? 1 : n <= 10 ? 2 : 3, cols = Math.ceil(n / rows);
-  return `--cols:${cols};--d:min(${rows === 1 ? oneRowMax : rows === 2 ? oneRowMax * 0.55 : oneRowMax * 0.38}vh, calc((82vw - ${cols - 1} * 3vw) / ${cols}))`;
-}
+const circleGrid = L.circleGrid;
 function cycleSlide(id) {
   const foot = cycleFoot();
   if (id === 'welcome') {
@@ -3595,12 +3510,7 @@ function musicStatus() {
 const showMs = () => config.showAt?.toMillis?.() ?? null;
 const showStarted = () => !!live.current || (live.opened || []).length > 0;
 const localInputValue = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
-function untilText(ms) {
-  const left = Math.max(0, ms - Date.now()), s = Math.floor(left / 1000);
-  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  const two = (n) => String(n).padStart(2, '0');
-  return d ? `${d}d ${h}h ${two(m)}m` : h ? `${h}h ${two(m)}m ${two(sec)}s` : `${m}:${two(sec)}`;
-}
+const untilText = (ms) => L.untilText(ms, Date.now());
 // "tonight", "tomorrow night", or "on Fri, Dec 18"
 function showDayWord() {
   const ms = showMs();

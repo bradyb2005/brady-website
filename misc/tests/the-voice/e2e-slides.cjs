@@ -161,18 +161,7 @@ const overlap = (a, b) => a && b && a.left < b.right && b.left < a.right && a.to
   const cfg = await sdkDo(host, "const c = (await f.getDoc(f.doc(db, 'voice', 'config'))).data(); return { secs: c.slideSecs, off: c.slideOff, sp: c.sponsors.length };");
   check(cfg.secs.all === 4 && cfg.secs.welcome === 7 && cfg.secs.judges === null && cfg.off.includes('singers') && cfg.off.includes('thanks'), `saved: ${JSON.stringify(cfg.secs)} off ${cfg.off}`);
   check(cfg.sp === 3, 'an empty sponsor row is not saved');
-  await sdkDo(host, "await f.setDoc(f.doc(db, 'voice', 'live'), { preshowAt: f.Timestamp.now() }, { merge: true });");
-  await sleep(300);
-  const seen2 = [], times = {};
-  const t1 = Date.now();
-  let last = '', since = Date.now();
-  while (Date.now() - t1 < 13500) {
-    const id = await slideId();
-    if (id !== last) { if (last) times[last] = times[last] || Date.now() - since; seen2.push(id); last = id; since = Date.now(); }
-    await sleep(200);
-  }
-  check(!seen2.includes('singers') && !seen2.includes('thanks') && seen2.slice(0, 5).join() === 'welcome,sponsors,prizes,judges,scan', `switched-off slides are skipped: ${seen2.join(' → ')}`);
-  check(times.welcome >= 3000 && times.welcome <= 4300 && times.sponsors >= 1500 && times.sponsors <= 2700, `each slide's own length (welcome 7 → ${times.welcome}ms, sponsors 4 → ${times.sponsors}ms at double speed)`);
+  // (which slides run and for how long is checked in tests/voice-show.test.js, without waiting for them)
 
   // Past the start time
   await sdkDo(host, "await f.setDoc(f.doc(db, 'voice', 'config'), { showAt: f.Timestamp.fromMillis(Date.now() - 60e3), slideOff: ['welcome', 'sponsors', 'singers', 'judges', 'thanks', 'scan'] }, { merge: true });");
