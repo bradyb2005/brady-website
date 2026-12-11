@@ -60,7 +60,7 @@ const ids = NAMES.map((_, i) => `p${String(i + 1).padStart(2, '0')}`);
     await F.setDoc(F.doc(db, 'voice/config'), { performers: NAMES.map((name, i) => ({ id: ids[i], name, song: `Song ${i + 1}`, artist: `Artist ${i + 1}`, hometown: '' })),
       judges: [{ id: 'jm', name: 'Maya', email: 'judge1@example.com', weight: 1 }], judgeEmails: ['judge1@example.com'], audienceWeight: 0, joinOpen: true, instagram: 'karaokeclub_suo' });
     await F.setDoc(F.doc(db, 'voice/secret'), { code: 'K7Q2', codeSetAt: F.Timestamp.now(), rotate: false });
-    await F.setDoc(F.doc(db, 'voice/live'), { current: null, phase: 'preshow', opened: ids, endsAt: null });
+    await F.setDoc(F.doc(db, 'voice/live'), { current: null, phase: 'between', opened: ids, endsAt: null });
     for (const [i, pid] of ids.entries()) await F.setDoc(F.doc(db, `voiceJudgeScores/${pid}_j1`), { pid, uid: 'j1', email: 'judge1@example.com', score: SCORES[i], note: '', at: F.Timestamp.now() });
     for (const pid of ['p06', 'p10', 'p02', 'p04']) await F.setDoc(F.doc(db, `voicePhotos/${pid}`), { data: img, updatedAt: F.Timestamp.now() });
     await F.setDoc(F.doc(db, 'voiceAudience/fan1'), { name: 'Casey Fan', email: 'fan@example.com', code: 'K7Q2', joinedAt: F.Timestamp.now() });

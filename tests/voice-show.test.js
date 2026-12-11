@@ -302,3 +302,19 @@ test('photo grids: one row up to 5, two up to 10, then three, never wider than t
   assert.match(L.circleGrid(31, 30), /^--cols:11;/);
   assert.match(L.circleGrid(6, 30, 7), /^--cols:6;--d:min\(30vh/, 'one row can hold more when asked');
 });
+
+test('pre-show controls: pause holds a slide, jumping restarts the loop from that slide', () => {
+  const list = [{ id: 'welcome', secs: 10 }, { id: 'sponsors', secs: 5 }, { id: 'scan', secs: 10 }];
+  assert.equal(L.cycleOffset(list, 'welcome'), 0);
+  assert.equal(L.cycleOffset(list, 'scan'), 15);
+  assert.equal(L.cycleOffset(list, 'judges'), null, 'a slide that is off or empty');
+  assert.deepEqual(L.cycleState(list, 12.5, null), { id: 'sponsors', secs: 5, into: 0.5, paused: false });
+  assert.deepEqual(L.cycleState(list, 12.5, 'scan'), { id: 'scan', secs: 10, into: 0, paused: true });
+  assert.equal(L.cycleState(list, 12.5, 'judges').id, 'sponsors', 'paused on a slide that has since been switched off: keeps going');
+  assert.equal(L.cycleState(list, 25, null).id, 'welcome');
+  // Jump to "scan" at 100s: the loop now starts 15s earlier, so scan is on, from its start
+  const start = L.cycleStartFor(list, 'scan', 100_000);
+  assert.equal(start, 85_000);
+  assert.deepEqual(L.cycleState(list, (100_000 - start) / 1000, null), { id: 'scan', secs: 10, into: 0, paused: false });
+  assert.equal(L.cycleStartFor(list, 'sponsors', 100_000, 500), 95_000, 'fast test clock');
+});

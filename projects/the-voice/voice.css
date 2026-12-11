@@ -1054,9 +1054,45 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .cycle-mode .scan-steps li:nth-child(1) { animation-delay: .4s; } .cycle-mode .scan-steps li:nth-child(2) { animation-delay: .48s; }
 .cycle-mode .scan-steps li:nth-child(3) { animation-delay: .56s; } .cycle-mode .scan-steps li:nth-child(4) { animation-delay: .64s; }
 /* Between singers: the logo and who's next */
-.between { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh; }
-.between .screen-logo img { width: min(62vw, 110vh); height: auto; }
-.between .break-next { animation: cyc-pop .6s cubic-bezier(.2, .9, .3, 1.2) .3s both; }
+/* Between singers: the welcome slide, with who's next */
+.between .next-up b { color: var(--gold); font-weight: 800; }
+
+/* ---------- Live tab: Pre-show / Show switch and the slide switch. A rounded pill glides behind the chosen button (placeSegs in voice.js) */
+.now-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.seg { position: relative; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 22px; background: rgba(0, 0, 0, .35);
+  border: 1px solid rgba(255, 255, 255, .08); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .4); isolation: isolate; }
+.seg > button { position: relative; z-index: 1; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 600; font-size: 15px;
+  padding: 8px 16px; border-radius: 18px; cursor: pointer; white-space: nowrap; transition: color .3s ease; }
+.seg > button:hover:not(:disabled):not(.on) { color: var(--text); }
+.seg > button.on { color: #fff; }
+.seg > button:disabled { opacity: .35; cursor: not-allowed; }
+.seg > button:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.seg-pill { position: absolute; z-index: 0; left: 0; top: 0; border-radius: 18px; overflow: hidden; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .17), rgba(255, 255, 255, .09));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), 0 2px 10px rgba(0, 0, 0, .45);
+  transition: transform .45s cubic-bezier(.32, .9, .3, 1), width .45s cubic-bezier(.32, .9, .3, 1), height .45s cubic-bezier(.32, .9, .3, 1), opacity .2s; }
+.mode-seg > button { font-weight: 700; padding: 8px 20px; }
+.mode-seg .seg-pill { background: linear-gradient(180deg, rgba(255, 31, 61, .55), rgba(176, 0, 31, .5)); box-shadow: inset 0 0 0 1px rgba(255, 120, 140, .35), 0 2px 12px rgba(255, 31, 61, .3); }
+/* How far into the slide the big screen is: a thin bar along the bottom of the pill */
+.seg-pill [data-ps-bar] { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--red); transition: width .25s linear; }
+.ps-actions { margin-top: 18px; }
+.ps-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ps-play { flex-shrink: 0; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .08); color: #fff; transition: background .2s, transform .15s; }
+.ps-play:hover { background: rgba(255, 255, 255, .15); }
+.ps-play:active { transform: scale(.94); }
+.ps-play svg { width: 22px; height: 22px; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .seg-pill { transition: none; } }
+
+/* ---------- now playing, small: a strip on the pre-show slides other than the welcome (art on the left, 75% of its height) */
+.np.compact { --s: 1 !important; flex-direction: row; align-items: center; height: 10vh; width: min(22vw, 34vh); padding: 1.25vh; gap: 1.3vh; border-radius: 1.8vh; }
+.np.compact .np-art-box { width: auto; height: 100%; flex-shrink: 0; border-radius: 1vh; }
+.np.compact .np-text { flex: 1; gap: .15vh; }
+.np.compact .np-k { font-size: 1.15vh; gap: .7vh; }
+.np.compact .np-text b { font-size: 2.1vh; }
+.np.compact .np-text .np-artist { font-size: 1.8vh; }
+/* Not where it would cover something on the slide */
+.np.on.blocked { opacity: 0; }
 /* Setup: the slide list */
 .slide-list li { flex-wrap: wrap; }
 .slide-list .switch { flex: 1; min-width: 220px; }

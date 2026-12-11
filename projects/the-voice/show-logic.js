@@ -167,6 +167,24 @@ export function cycleAt(list, elapsed) {
   for (const x of list) { if (t < x.secs) return x; t -= x.secs; }
   return list[0];
 }
+// Where a slide starts in the loop, in seconds (null if it isn't running)
+export function cycleOffset(list, id) {
+  let t = 0;
+  for (const x of list) { if (x.id === id) return t; t += x.secs; }
+  return null;
+}
+// The slide on screen and how far into it (0 to 1). Paused on a slide that's running: that slide, held at its start.
+export function cycleState(list, elapsed, pausedId) {
+  if (pausedId && cycleOffset(list, pausedId) != null) return { ...list.find((x) => x.id === pausedId), into: 0, paused: true };
+  const cur = cycleAt(list, elapsed);
+  const total = list.reduce((a, x) => a + x.secs, 0);
+  let t = ((elapsed % total) + total) % total;
+  const start = cycleOffset(list, cur.id);
+  return { ...cur, into: Math.min(1, Math.max(0, (t - start) / cur.secs)), paused: false };
+}
+// To show slide id from now on, the slides' start time moves to (now - its offset). unit: ms in a slide "second"
+export const cycleStartFor = (list, id, now, unit = 1000) => now - (cycleOffset(list, id) ?? 0) * unit;
+
 // How many to a row, and how big (vh) each circle can be, for n circles
 export function circleGrid(n, oneRowMax, oneRowUpTo = 5) {
   const rows = n <= oneRowUpTo ? 1 : n <= 10 ? 2 : 3, cols = Math.ceil(n / rows);

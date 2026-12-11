@@ -89,6 +89,7 @@ function toneWav(seconds, rate = 44100) { // a made-up 12-second song
   await signIn(screen, 'host@example.com', '&screen'); await sleep(2000);
   await screen.click('#soundNote').catch(() => {}); await sleep(500);
   await host.click('button[data-tab=live]'); await sleep(300);
+  await host.click('button[data-act=mode-show]'); await sleep(1200);
   await host.click('button[data-act=judges]'); await sleep(1500);
   const n0 = (await screen.evaluate(() => window.__played.filter((p) => p.src.startsWith('data:audio/wav')).length));
   check(n0 === 0, 'nothing plays on the intro slide');

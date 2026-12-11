@@ -149,6 +149,46 @@ const overlap = (a, b) => a && b && a.left < b.right && b.left < a.right && a.to
   check(shots.judges?.circles === 5 && /Featuring judges/i.test(shots.judges.text), 'judges: "Featuring judges:" and all 5');
   check(shots.thanks?.circles === 3 && /Special thanks/i.test(shots.thanks.text) && /Provided by/i.test(shots.thanks.text), 'thanks: a column each with "Provided by"');
 
+  // The host's pre-show controls: a Pre-show / Show switch, pause, and a switch to jump to any slide
+  await host.click('button[data-tab=live]'); await sleep(600);
+  check(!!(await host.$('#liveNow [data-act=mode-preshow].on')) && !(await host.$('#tab-live :is([data-act=finale], [data-act=judges], [data-act=intermission], [data-act=singers], [data-act=prizes], #breakMins)')),
+    'pre-show mode: the Pre-show switch is on and the show buttons are hidden');
+  const names = await host.$$eval('#liveNow .slide-seg button', (bs) => bs.map((b) => b.textContent.trim()));
+  check(names.length === 7 && names[0] === 'Welcome' && names[6] === 'Voting instructions', `the slide switch lists the 7 slides (${names.join(', ')})`);
+  const pillOn = () => host.evaluate(() => {
+    const p = document.querySelector('#liveNow .slide-seg .seg-pill').getBoundingClientRect(), b = document.querySelector('#liveNow .slide-seg button.on');
+    const r = b.getBoundingClientRect();
+    return Math.abs(p.left - r.left) < 2 && Math.abs(p.width - r.width) < 2 ? b.dataset.id : '';
+  });
+  const waitSlide = async (id, ms = 4000) => { for (let t = 0; t < ms && (await slideId()) !== id; t += 100) await sleep(100); return slideId(); };
+  await host.click('#liveNow [data-act=slide-pause]'); await sleep(900);
+  const held = await slideId();
+  check((await host.getAttribute('#liveNow [data-act=slide-pause]', 'aria-label')) === 'Play the slides' && !!(await host.$('#liveNow [data-act=slide-pause] svg')), 'pause swaps to a play icon');
+  await sleep(3000);
+  check((await slideId()) === held && (await pillOn()) === held, `paused, the big screen stays on ${held}, and the switch's pill is on it`);
+  await host.click('#liveNow [data-act=slide-go][data-id=judges]');
+  check((await waitSlide('judges')) === 'judges', 'jumping to a slide shows it on the big screen');
+  await sleep(700);
+  check((await pillOn()) === 'judges', 'the pill glides to the slide picked');
+  await sleep(2500);
+  check((await slideId()) === 'judges', 'still paused after a jump');
+  await host.click('#liveNow [data-act=slide-pause]');
+  check((await waitSlide('thanks', 6000)) === 'thanks', 'play carries on to the next slide');
+  await sleep(1000);
+  check((await pillOn()) === 'thanks', 'and the pill follows the big screen');
+  // Show mode: the welcome slide with who's next, and the show buttons
+  await host.click('#liveNow [data-act=mode-show]'); await sleep(1800);
+  const between = (await screen.textContent('#screen')).replace(/\s+/g, ' ');
+  check(!!(await screen.$('#screen .between .presents-logo')) && !!(await screen.$('#screen .between .screen-logo')) && /Next up: Singer 1\b/.test(between) && !(await slideId()),
+    `show mode: the welcome slide, "presents…", and Next up: Singer 1 (${between.trim().slice(0, 80)})`);
+  await screen.screenshot({ path: `${OUT}/slide-show-mode.png` });
+  check(!!(await host.$('#liveNow [data-act=mode-show].on')) && !!(await host.$('#tab-live [data-act=judges]')) && !(await host.$('#liveNow .slide-seg')), 'the show buttons are back, the slide switch is gone');
+  await host.screenshot({ path: `${OUT}/live-show-mode.png` });
+  await host.click('#liveNow [data-act=mode-preshow]');
+  check((await waitSlide('welcome')) === 'welcome', 'back to pre-show starts the slides from the welcome');
+  await sleep(800);
+  await host.screenshot({ path: `${OUT}/live-preshow-mode.png` });
+
   // Host settings: switch slides off, give one its own length
   await host.click('button[data-tab=setup]'); await sleep(500);
   check(await host.isVisible('#tab-setup [data-k=slideAll]') && (await host.$$('#tab-setup .slide-list li')).length === 7, 'Setup lists the 7 slides with a length for each');

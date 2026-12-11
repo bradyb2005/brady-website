@@ -86,6 +86,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-tab=live]'); await sleep(500);
   check((await host.textContent('#liveNow')).includes('Test data'), 'Live tab says test data is loaded');
   check((await host.textContent('#liveOrder')).includes('Singer 10'), 'running order has the test singers');
+  await host.click('button[data-act=mode-show]'); await sleep(800);
   await host.click('button[data-act=finale]'); await sleep(1000);
   check(/Results finale/.test(await host.textContent('#liveNow')), 'the finale can be practised with test data');
   await host.click('button[data-act=preshow]'); await sleep(600);

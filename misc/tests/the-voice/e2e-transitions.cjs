@@ -108,8 +108,11 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check(t.length === 1 && t[0].includes('vt-swap'), 'ending the intermission fades in');
   const between = await screen.textContent('#screen');
   check(!!(await screen.$('#screen .between .screen-logo')) && /Next up/i.test(between) && !(await screen.$('#screen .cycle-mode')), `mid-show, a cleared stage shows the logo and who's next, not the pre-show slides (${between.replace(/\s+/g, ' ').trim().slice(0, 60)})`);
-  t = await step('6-slides', () => host.click('button[data-act=preshow]'));
-  check(t.length === 1 && !!(await screen.$('#screen .cycle-mode')), '"Back to pre-show slides" brings the slides back');
+  check(!!(await screen.$('#screen .between .presents-logo')), 'it is the welcome slide, with "presents…"');
+  t = await step('6-slides', () => host.click('button[data-act=mode-preshow]'));
+  check(t.length === 1 && !!(await screen.$('#screen .cycle-mode')), 'the Pre-show switch brings the slides back');
+  t = await step('6-show', () => host.click('button[data-act=mode-show]'));
+  check(t.length === 1 && !!(await screen.$('#screen .between')), 'the Show switch goes back to the logo and who\'s next');
   // Introducing the judges: intro → judge 1 fades the whole slide; judge → judge keeps the heading and footer still
   t = await step('6a-judges', () => host.click('button[data-act=judges]'));
   check(t.length === 1, 'the judges intro fades in');
@@ -126,7 +129,6 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await screen.screenshot({ path: `${OUT}/t-6c-judge2.png` });
   t = await step('6d-judge-back', () => host.click('button[data-act=judges-back]'));
   check(t.length === 1 && t[0].includes('vt-judges'), 'going back a judge is steady too');
-  await host.click('button[data-act=preshow]').catch(() => {}); await sleep(1500);
   t = await step('7-finale', () => host.click('button[data-act=finale]'));
   check(t.length === 1 && t[0].includes('vt-snap'), 'the finale snaps in');
   t = await step('8-finale-next', () => host.click('button[data-act=fin-next]'));
