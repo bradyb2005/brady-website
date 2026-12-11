@@ -174,8 +174,9 @@ const overlap = (a, b) => a && b && a.left < b.right && b.left < a.right && a.to
   check((await slideId()) === 'judges', 'still paused after a jump');
   await host.click('#liveNow [data-act=slide-pause]');
   check((await waitSlide('thanks', 12000)) === 'thanks', 'play carries on to the next slide');
-  await sleep(1000);
-  check((await pillOn()) === 'thanks', 'and the pill follows the big screen');
+  await sleep(700);
+  const [pillNow, slideNow] = [await pillOn(), await slideId()];
+  check(pillNow && pillNow === slideNow, `and the pill follows the big screen (${pillNow} / ${slideNow})`);
   // Show mode: the welcome slide with who's next, and the show buttons
   await host.click('#liveNow [data-act=mode-show]'); await sleep(1800);
   const between = (await screen.textContent('#screen')).replace(/\s+/g, ' ');
