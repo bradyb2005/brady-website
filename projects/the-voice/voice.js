@@ -2496,21 +2496,38 @@ function detailsChip(p) {
   return '';
 }
 const showAnswer = (k, v) => (k === 'flag' ? (v === 'none' ? 'No flag' : `${codeToFlag(v)} ${countries().find((c) => c.code === v)?.name || v}`)
-  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : k === 'instagram' && v ? `@${v}` : v);
+  : typeof v === 'boolean' ? (v ? 'Yes' : 'No') : k === 'kfFound' ? ({ yes: 'Yes', no: 'No' }[v] || v) : k === 'instagram' && v ? `@${v}` : v);
+// Host: every answer can be changed in the Details window. Flag and backing track are changed elsewhere (row / upload).
+const DETAIL_READONLY = new Set(['flag', 'trackLink', 'trackName']);
+const DETAIL_BOOL = new Set(['consentShare', 'consentRules']);
+const DETAIL_MAX = { about: 2000, email: 120, studentNumber: 20, instagram: 40, song: 80, artist: 60, hometown: 60, first: 30, last: 30 };
+function detailField(k, v) {
+  const yn = (opts) => `<select data-dk="${k}">${opts.map(([val, label]) => `<option value="${esc(val)}"${String(v ?? '') === val ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
+  if (DETAIL_BOOL.has(k)) { v = String(!!v); return yn([['true', 'Yes'], ['false', 'No']]); }
+  if (k === 'kfFound') return yn([['', '–'], ['yes', 'Yes'], ['no', 'No']]);
+  if (k === 'about') return `<textarea data-dk="about" rows="4" maxlength="2000">${esc(v ?? '')}</textarea>`;
+  const list = SQ[k] ? ` list="dl-${k}"` : '';
+  return `<input data-dk="${k}" value="${esc(v ?? '')}" maxlength="${DETAIL_MAX[k] || 120}"${list}>${SQ[k] ? `<datalist id="dl-${k}">${SQ[k].map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`;
+}
 async function openDetails(pid) {
   const d = singerDetails[pid], p = draft?.performers.find((x) => x.id === pid) || perfById(pid);
   if (!d) return;
   const wrap = document.createElement('div');
   wrap.className = 'crop-modal';
-  const rows = Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
-    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${k === 'trackLink' && /^https?:\/\//i.test(d[k])
-      ? `<audio controls preload="none" src="${esc(d[k])}"></audio><br><a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d.trackName || 'Open the backing track')} ↗</a>`
-      : esc(showAnswer(k, d[k]))}</dd></div>`).join('');
+  const answer = (k) => (k === 'trackLink' && /^https?:\/\//i.test(d[k])
+    ? `<audio controls preload="none" src="${esc(d[k])}"></audio><br><a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d.trackName || 'Open the backing track')} ↗</a>`
+    : esc(showAnswer(k, d[k])));
+  const viewRows = () => Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
+    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${answer(k)}</dd></div>`).join('');
+  const editRows = () => Object.keys(SLABELS).filter((k) => k !== 'trackName' && !(DETAIL_READONLY.has(k) && (d[k] === '' || d[k] == null)))
+    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_READONLY.has(k) ? `${answer(k)} <span class="muted small">${k === 'flag' ? '(change it with the flag button in their row)' : '(only they can upload a new one)'}</span>` : detailField(k, d[k])}</dd></div>`).join('');
+  const viewActions = '<button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer\'s row (then Save setup)">Use their name, song and hometown</button><button class="btn" data-d="edit">Edit details</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button>';
+  const editActions = '<span class="d-status muted small" role="status"></span><span class="spacer"></span><button class="btn ghost" data-d="cancel">Cancel</button><button class="btn primary" data-d="save">Save changes</button>';
   wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Singer details">
     <h3>${esc(`${d.first || ''} ${d.last || ''}`.trim() || p?.name || 'Singer')} <span class="muted small">signed in as ${esc(d.loginEmail || '')}</span></h3>
     <div class="d-photos" id="dPhotos"><p class="muted small">Loading photos…</p></div>
-    <dl class="d-list">${rows}</dl>
-    <div class="actions"><button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer's row (then Save setup)">Use their name, song and hometown</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button></div>
+    <dl class="d-list">${viewRows()}</dl>
+    <div class="actions d-actions">${viewActions}</div>
   </div>`;
   document.body.append(wrap);
   const close = () => { wrap.remove(); document.removeEventListener('keydown', onKey); };
@@ -2522,7 +2539,27 @@ async function openDetails(pid) {
     if (e.target === wrap && downOnBackdrop) return close();
     const b = e.target.closest('button');
     if (!b) return;
+    const list = wrap.querySelector('.d-list'), acts = wrap.querySelector('.d-actions');
     if (b.dataset.d === 'close') close();
+    else if (b.dataset.d === 'edit') { list.classList.add('editing'); list.innerHTML = editRows(); acts.innerHTML = editActions; list.querySelector('[data-dk]')?.focus(); }
+    else if (b.dataset.d === 'cancel') { list.classList.remove('editing'); list.innerHTML = viewRows(); acts.innerHTML = viewActions; }
+    else if (b.dataset.d === 'save') {
+      const changes = {};
+      for (const el of list.querySelectorAll('[data-dk]')) {
+        const k = el.dataset.dk;
+        const val = DETAIL_BOOL.has(k) ? el.value === 'true' : k === 'instagram' ? el.value.trim().replace(/^@/, '') : el.value.trim();
+        if (val !== (DETAIL_BOOL.has(k) ? !!d[k] : (d[k] ?? ''))) changes[k] = val;
+      }
+      const status = acts.querySelector('.d-status');
+      if (!Object.keys(changes).length) { b.closest('.actions').querySelector('[data-d=cancel]').click(); return; }
+      b.disabled = true; status.textContent = 'Saving…';
+      try {
+        await fs.setDoc(fs.doc(db, 'voiceSingers', pid), { ...changes, updatedAt: fs.serverTimestamp() }, { merge: true });
+        Object.assign(d, changes);
+        list.classList.remove('editing'); list.innerHTML = viewRows(); acts.innerHTML = viewActions;
+        notice(`Saved ${Object.keys(changes).length} change${Object.keys(changes).length === 1 ? '' : 's'} to ${esc(d.first || 'their')} details.`, '', 4000);
+      } catch (err) { b.disabled = false; status.textContent = `Couldn't save: ${err.code || err.message}`; }
+    }
     else if (b.dataset.d === 'fill') {
       if (!draft || !draftDirty) draft = draftFromConfig();
       const row = draft.performers.find((x) => x.id === pid);
