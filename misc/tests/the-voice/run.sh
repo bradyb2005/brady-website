@@ -26,6 +26,7 @@ FAILED=()
 for port in 8080 9099; do
   if curl -s -o /dev/null "http://127.0.0.1:$port"; then echo "Port $port is busy: an emulator from another run is still going. Close it and try again."; exit 1; fi
 done
+echo "▶ Starting the test database…"
 EMU_LOG=$(mktemp)
 npx firebase emulators:start --only firestore,auth --project demo-voice >"$EMU_LOG" 2>&1 &
 EMU=$!
@@ -37,15 +38,23 @@ for i in $(seq 1 90); do
 done
 export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GCLOUD_PROJECT=demo-voice
 
+n=0; RUN_START=$SECONDS
 for t in "${TESTS[@]}"; do
-  echo "=== $t"
+  n=$((n + 1)); T0=$SECONDS
+  echo "▶ [$n/${#TESTS[@]}] $t (started $(date +%-I:%M:%S))"
   curl -s -o /dev/null -X DELETE "http://127.0.0.1:8080/emulator/v1/projects/demo-voice/databases/(default)/documents"
   curl -s -o /dev/null -X DELETE "http://127.0.0.1:9099/emulator/v1/projects/demo-voice/accounts"
   LOG=$(mktemp)
-  if node "$t" >"$LOG" 2>&1 && ! grep -q '^FAIL' "$LOG"; then ok=1; else ok=0; fi
-  grep -E '^(PASS|FAIL)|passed|failed|PAGEERROR|^Error' "$LOG" || true
+  # Results show up as they happen, not only when the file is done
+  set +e
+  node "$t" 2>&1 | tee "$LOG" | grep --line-buffered -E '^(PASS|FAIL)|passed|failed|PAGEERROR|^Error'
+  code=${PIPESTATUS[0]}
+  set -e
+  if [ "$code" -eq 0 ] && ! grep -q '^FAIL' "$LOG"; then ok=1; else ok=0; fi
+  echo "  ↳ $t took $((SECONDS - T0))s"
   [ $ok -eq 1 ] || { FAILED+=("$t"); tail -20 "$LOG"; }
   rm -f "$LOG"
 done
 echo
+echo "▶ Finished ${#TESTS[@]} file(s) in $(( (SECONDS - RUN_START) / 60 ))m $(( (SECONDS - RUN_START) % 60 ))s"
 if [ ${#FAILED[@]} -eq 0 ]; then echo "All passed."; else echo "Failed: ${FAILED[*]}"; exit 1; fi
