@@ -154,7 +154,9 @@ function setScene(el, html, scene, after) {
   const root = document.documentElement, turn = ++sceneTurn;
   root.classList.remove('vt-phase', 'vt-swap', 'vt-snap', 'vt-judges', 'vt-cycle');
   root.classList.add(kind);
-  document.startViewTransition(run).finished.finally(() => { if (turn === sceneTurn) root.classList.remove(kind); });
+  const vt = document.startViewTransition(run);
+  vt.ready.catch(() => {}); // a newer scene cut this one short: not an error
+  vt.finished.finally(() => { if (turn === sceneTurn) root.classList.remove(kind); });
 }
 const performers = () => config.performers || [];
 const judges = () => config.judges || [];

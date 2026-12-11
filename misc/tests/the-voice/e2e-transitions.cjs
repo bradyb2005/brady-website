@@ -74,7 +74,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
       return orig(async () => { await cb(); window.__names.push([nameOf('#screen .jin-head'), nameOf('#screen .jin .slide-foot')]); }); };
   });
   await signIn(screen, 'host@example.com', '&screen'); await sleep(800);
-  await screen.click('#soundNote').catch(() => {}); await sleep(500);
+  await screen.click('#soundNote', { timeout: 2000 }).catch(() => {}); await sleep(500); // (without a timeout this sat 30s when there was no sound note)
   console.log('INFO big screen ready');
   check(await screen.evaluate(() => typeof document.startViewTransition === 'function'), 'browser supports smooth transitions');
   const vt = () => screen.evaluate(() => window.__vt.slice());
@@ -100,9 +100,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   // A small change (someone checking in) must not animate
   const fan = await page(browser, { viewport: { width: 390, height: 844 } });
   const before = (await vt()).length;
-  await host.uncheck('#joinToggle').catch(() => {}); await sleep(300);
-  await host.click('button[data-tab=audience]').catch(() => {}); await sleep(300);
-  await host.check('#joinToggle').catch(() => {}); await sleep(1500);
+  await host.click('button[data-tab=audience]'); await sleep(300);
+  await host.click('#newCode'); await sleep(1500); // a new venue code: only the code on the screen changes
   check((await vt()).length === before, 'small updates on the same screen do not animate');
   await host.click('button[data-tab=live]'); await sleep(300);
   t = await step('6-end-break', () => host.click('button[data-act=preshow]'));
