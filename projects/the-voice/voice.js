@@ -2501,13 +2501,23 @@ const showAnswer = (k, v) => (k === 'flag' ? (v === 'none' ? 'No flag' : `${code
 const DETAIL_READONLY = new Set(['flag', 'trackLink', 'trackName']);
 const DETAIL_BOOL = new Set(['consentShare', 'consentRules']);
 const DETAIL_MAX = { about: 2000, email: 120, studentNumber: 20, instagram: 40, song: 80, artist: 60, hometown: 60, first: 30, last: 30 };
+const DETAIL_OTHER = new Set(['pronouns', 'timing']); // like the sign-up form, these take an "Other" answer
 function detailField(k, v) {
-  const yn = (opts) => `<select data-dk="${k}">${opts.map(([val, label]) => `<option value="${esc(val)}"${String(v ?? '') === val ? ' selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
-  if (DETAIL_BOOL.has(k)) { v = String(!!v); return yn([['true', 'Yes'], ['false', 'No']]); }
-  if (k === 'kfFound') return yn([['', '–'], ['yes', 'Yes'], ['no', 'No']]);
+  // Choices are radio buttons, as on the sign-up form
+  const radioSet = (opts, cur, other) => {
+    const known = opts.some(([val]) => val === cur);
+    const isOther = other && cur && !known;
+    if (cur && !known && !other) opts = [...opts, [cur, cur]]; // keep an answer that isn't one of today's choices
+    return `<div class="opts d-opts${k === 'key' ? ' inline' : ''}" data-dk="${k}" data-kind="radio" role="radiogroup" aria-label="${esc(SLABELS[k])}">
+      ${opts.map(([val, label]) => `<label class="opt"><input type="radio" name="d-${k}" value="${esc(val)}"${cur === val ? ' checked' : ''}> <span>${esc(label)}</span></label>`).join('')}
+      ${other ? `<label class="opt opt-other"><input type="radio" name="d-${k}" value="__other"${isOther ? ' checked' : ''}> <span>Other:</span> <input class="other-text" value="${isOther ? esc(cur) : ''}" maxlength="60" aria-label="Other"></label>` : ''}
+    </div>`;
+  };
+  if (DETAIL_BOOL.has(k)) return radioSet([['true', 'Yes'], ['false', 'No']], String(!!v), false);
+  if (k === 'kfFound') return radioSet([['yes', 'Yes'], ['no', 'No']], v || '', false);
+  if (SQ[k]) return radioSet(SQ[k].map((o) => [o, o]), v || '', DETAIL_OTHER.has(k));
   if (k === 'about') return `<textarea data-dk="about" rows="4" maxlength="2000">${esc(v ?? '')}</textarea>`;
-  const list = SQ[k] ? ` list="dl-${k}"` : '';
-  return `<input data-dk="${k}" value="${esc(v ?? '')}" maxlength="${DETAIL_MAX[k] || 120}"${list}>${SQ[k] ? `<datalist id="dl-${k}">${SQ[k].map((o) => `<option value="${esc(o)}">`).join('')}</datalist>` : ''}`;
+  return `<input data-dk="${k}" value="${esc(v ?? '')}" maxlength="${DETAIL_MAX[k] || 120}">`;
 }
 async function openDetails(pid) {
   const d = singerDetails[pid], p = draft?.performers.find((x) => x.id === pid) || perfById(pid);
@@ -2535,6 +2545,7 @@ async function openDetails(pid) {
   document.addEventListener('keydown', onKey);
   let downOnBackdrop = false;
   wrap.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === wrap; });
+  wrap.addEventListener('input', (e) => { if (e.target.matches('.other-text')) e.target.closest('.opt-other').querySelector('input[type=radio]').checked = true; });
   wrap.addEventListener('click', async (e) => {
     if (e.target === wrap && downOnBackdrop) return close();
     const b = e.target.closest('button');
@@ -2547,7 +2558,12 @@ async function openDetails(pid) {
       const changes = {};
       for (const el of list.querySelectorAll('[data-dk]')) {
         const k = el.dataset.dk;
-        const val = DETAIL_BOOL.has(k) ? el.value === 'true' : k === 'instagram' ? el.value.trim().replace(/^@/, '') : el.value.trim();
+        let raw = el.value;
+        if (el.dataset.kind === 'radio') {
+          const on = el.querySelector('input[type=radio]:checked');
+          raw = !on ? '' : on.value === '__other' ? el.querySelector('.other-text').value : on.value;
+        }
+        const val = DETAIL_BOOL.has(k) ? raw === 'true' : k === 'instagram' ? raw.trim().replace(/^@/, '') : raw.trim();
         if (val !== (DETAIL_BOOL.has(k) ? !!d[k] : (d[k] ?? ''))) changes[k] = val;
       }
       const status = acts.querySelector('.d-status');

@@ -927,3 +927,8 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 /* Host editing a singer's details */
 .d-list.editing dd input, .d-list.editing dd select, .d-list.editing dd textarea { width: 100%; font: inherit; }
 .d-list.editing dd textarea { resize: vertical; }
+.d-opts { display: flex; flex-direction: column; gap: 2px; }
+.d-opts.inline { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
+.d-opts .opt { display: flex; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
+.d-opts .opt input[type=radio] { width: 18px; height: 18px; accent-color: var(--red); margin: 0; flex-shrink: 0; }
+.d-list.editing .d-opts .opt-other input.other-text { flex: 1; width: auto; padding: 6px 10px; }
