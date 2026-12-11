@@ -1,5 +1,5 @@
-// The Voice moved to the Karaoke Club's site: the old address sends people there, keeping ?code=… and the rest,
-// but the page never redirects on the new site itself or when it's run locally for the tests.
+// The Voice and the club's home page moved to the Karaoke Club's site (bradyb2005/karaoke-club). What's left here are
+// two small pages that send old links and QR codes there, keeping ?code=… and the rest.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ test('old Voice links go to the Karaoke Club site, keeping the code and the rest
   assert.equal(go('http://127.0.0.1:5055/brady-website/projects/the-voice/?emulator'), null, 'the tests still run it locally');
 });
 
-test("the club's home page only redirects on Brady's site", () => {
+test("the club's old address goes to its own site", () => {
   const go = guard('karaoke-club/index.html');
   assert.equal(go('https://bradyb2005.github.io/brady-website/karaoke-club/'), 'https://karaokeclubsuo.ca/');
   assert.equal(go('https://karaokeclubsuo.ca/'), null);

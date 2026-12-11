@@ -1,9 +1,9 @@
 # The site's tests, on GitHub's computers instead of your Mac.
-#   Every push: the unit tests (about 15 seconds).
-#   On demand: the browser tests too (about 3 minutes). Actions tab → "Voice tests" → "Run workflow",
-#   or from a terminal: gh workflow run voice-tests.yml
+#   Every push: the unit tests (a few seconds).
+#   On demand: the browser tests too (Family Feud). Actions tab → "Tests" → "Run workflow",
+#   or from a terminal: gh workflow run tests.yml
 # Results: the Actions tab (✓/✗ and a summary); a browser run's screenshots and timed logs are under "Artifacts".
-name: Voice tests
+name: Tests
 
 on:
   push:
@@ -12,7 +12,7 @@ on:
 
 # A newer run of the same kind cancels one still going (a push never cancels a browser run)
 concurrency:
-  group: voice-tests-${{ github.event_name }}
+  group: tests-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
-        working-directory: misc/tests/the-voice
+        working-directory: misc/tests/browser
     steps:
       - uses: actions/checkout@v4
 
@@ -42,7 +42,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: misc/tests/the-voice/package-lock.json
+          cache-dependency-path: misc/tests/browser/package-lock.json
 
       # The Firestore emulator runs on Java
       - uses: actions/setup-java@v5
@@ -57,7 +57,7 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/firebase/emulators
-          key: test-downloads-${{ hashFiles('misc/tests/the-voice/package-lock.json') }}-pw1.66.0
+          key: test-downloads-${{ hashFiles('misc/tests/browser/package-lock.json') }}-pw1.66.0
 
       - name: Install test tools
         run: |
@@ -74,12 +74,12 @@ jobs:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/firebase/emulators
-          key: test-downloads-${{ hashFiles('misc/tests/the-voice/package-lock.json') }}-pw1.66.0
+          key: test-downloads-${{ hashFiles('misc/tests/browser/package-lock.json') }}-pw1.66.0
         continue-on-error: true
 
       - name: Browser tests
         timeout-minutes: 10
-        run: JOBS=3 ./run.sh
+        run: JOBS=2 ./run.sh
 
       - name: Keep screenshots and logs
         if: always()
@@ -87,7 +87,7 @@ jobs:
         with:
           name: shots-and-logs
           path: |
-            misc/tests/the-voice/shots
-            misc/tests/the-voice/logs
+            misc/tests/browser/shots
+            misc/tests/browser/logs
           retention-days: 14
           if-no-files-found: ignore

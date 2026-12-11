@@ -6,121 +6,18 @@
   // The Voice lives on the Karaoke Club's site now: old links and QR codes (with their ?code=… and the rest) go straight there
   if (/\/projects\/the-voice\//.test(location.pathname) && !/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) location.replace('https://karaokeclubsuo.ca/the-voice/' + location.search + location.hash);
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The Voice UBCO 2027 | Live Voting</title>
-<meta name="description" content="Live audience and judge voting for The Voice UBCO 2027.">
-<meta name="theme-color" content="#0b0a12">
-<link rel="icon" href="img/favicon-64.png" type="image/png" sizes="64x64">
-<link rel="icon" href="img/favicon-512.png" type="image/png" sizes="512x512">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=107">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>The Voice UBCO has moved</title>
+<link rel="canonical" href="https://karaokeclubsuo.ca/the-voice/">
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0e0f1a; color: #eceefa;
+    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; text-align: center; padding: 24px; }
+  a { color: #8fa0ff; font-weight: 600; }
+</style>
 </head>
 <body>
-<div class="spot"></div>
-<div class="wrap">
-  <nav>
-    <div class="brand">
-      <picture class="title-logo"><source media="(max-width: 600px)" srcset="img/voice-ubco-2027-logo-nav-mobile.webp"><img src="img/voice-ubco-2027-logo-line.webp" alt="The Voice UBCO 2027"></picture>
-      <span class="pill building"><span class="pill-label">Under construction</span></span>
-    </div>
-    <div class="links">
-      <span id="me" class="me" hidden></span>
-      <span id="who" class="who" hidden></span>
-      <select id="viewAs" class="who view-as" aria-label="View the page as" title="See what each role sees" hidden></select>
-      <button id="signOut" class="linkbtn" hidden>Sign out</button>
-      <span id="pageVersion" class="page-version" hidden></span>
-    </div>
-  </nav>
-
-  <div id="notice" class="notice" role="status" hidden></div>
-  <p id="viewBanner" class="notice view-banner" hidden></p>
-
-  <!-- Not signed in -->
-  <section id="welcome" hidden>
-    <header class="hero">
-      <p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p>
-      <h1 class="hero-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
-      <p class="eyebrow">Live voting · April 2027</p>
-      <p class="lede">At the show? Sign in and enter the code on the big screen. After each singer finishes, you vote from 1 to 10. Your votes count as one of the judges.</p>
-      <button class="btn primary big-btn" id="signIn"><svg class="inline-logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>Sign in with Google</button>      <p class="hint">Judges and singers: sign in with the Google account the host added.</p>
-    </header>
-  </section>
-
-  <!-- Audience: check in with the venue code -->
-  <!-- Audience, before the host opens check-in: a countdown to the show -->
-  <section id="waitRoom" class="card narrow center" hidden></section>
-
-  <section id="join" class="card narrow" hidden>
-    <h2>Check in</h2>
-    <p class="muted">Enter the code on the big screen at the venue. This keeps voting to people who are actually there.</p>
-    <form id="joinForm" autocomplete="off">
-      <label class="field"><span>Your name</span>
-        <input id="joinName" maxlength="40" required placeholder="First and last name"></label>
-      <label class="field"><span>Code on the screen</span>
-        <input id="joinCode" maxlength="12" required placeholder="e.g. K7Q2" autocapitalize="characters" class="code-input"></label>
-      <button class="btn primary" id="joinBtn">Check in</button>
-    </form>
-  </section>
-
-  <!-- Singers: the hosts changed their details -->
-  <div id="singerNotes" class="card singer-notes" role="status" hidden></div>
-
-  <!-- Singers who've sent their form: Voting / My details -->
-  <div id="singerTabs" class="tabs" role="tablist" hidden>
-    <button type="button" role="tab" data-stab="vote">Live</button>
-    <button type="button" role="tab" data-stab="details">My details</button>
-  </div>
-
-  <!-- Audience: voting -->
-  <section id="audience" hidden>
-    <div id="stage" class="card stage"></div>
-  </section>
-
-  <!-- Singers: the sign-up form, the first time they sign in -->
-  <section id="singerForm" hidden>
-    <form id="sform" class="card sform" novalidate autocomplete="on"></form>
-  </section>
-
-  <!-- Judges -->
-  <section id="judge" hidden>
-    <div class="section-head">
-      <h2 id="judgeHello">Hello</h2>
-      <p class="hint">Score each singer from 0 to 10: swipe the numbers (or on a computer, type a score in the box). It saves as you go, and you can change any score until the host locks scoring. Only the host sees your scores and notes.</p>
-    </div>
-    <div id="judgeList"></div>
-  </section>
-
-  <!-- Host -->
-  <section id="host" hidden>
-    <div class="tabs" role="tablist">
-      <button id="host-tab-live" role="tab" aria-selected="true" aria-controls="tab-live" data-tab="live" class="on">Live</button>
-      <button id="host-tab-results" role="tab" aria-selected="false" aria-controls="tab-results" data-tab="results">Results</button>
-      <button id="host-tab-audience" role="tab" aria-selected="false" aria-controls="tab-audience" data-tab="audience">Audience <span id="audCount" class="count"></span></button>
-      <button id="host-tab-singers" role="tab" aria-selected="false" aria-controls="tab-singers" data-tab="singers">Performers <span id="singCount" class="count"></span><span id="changeCount" class="count" title="Singer changes to look at"></span></button>
-      <button id="host-tab-judges" role="tab" aria-selected="false" aria-controls="tab-judges" data-tab="judges">Judges <span id="judgeCount" class="count"></span></button>
-      <button id="host-tab-audio" role="tab" aria-selected="false" aria-controls="tab-audio" data-tab="audio">Audio balance</button>
-      <button id="host-tab-setup" role="tab" aria-selected="false" aria-controls="tab-setup" data-tab="setup">Setup</button>
-      <a class="tablink" href="?screen" target="_blank">Open big screen ↗</a>
-    </div>
-    <div id="tab-live" class="tab" role="tabpanel" aria-labelledby="host-tab-live"></div>
-    <div id="tab-results" class="tab" role="tabpanel" aria-labelledby="host-tab-results" hidden></div>
-    <div id="tab-audience" class="tab" role="tabpanel" aria-labelledby="host-tab-audience" hidden></div>
-    <div id="tab-singers" class="tab" role="tabpanel" aria-labelledby="host-tab-singers" hidden></div>
-    <div id="tab-judges" class="tab" role="tabpanel" aria-labelledby="host-tab-judges" hidden></div>
-    <div id="tab-audio" class="tab" role="tabpanel" aria-labelledby="host-tab-audio" hidden></div>
-    <div id="tab-setup" class="tab" role="tabpanel" aria-labelledby="host-tab-setup" hidden></div>
-  </section>
-
-  <footer>
-    <span>© 2026 Brady Bracken · <a href="https://karaokeclubsuo.ca/privacy/#voice">Privacy</a> · <a href="../../">Back to home</a></span>
-    <span id="uidHint" class="muted"></span>
-  </footer>
-</div>
-
-<!-- Big screen for the projector (?screen), host only -->
-<div id="screen" class="screen" hidden></div>
-
-<script type="module" src="voice.js?v=125"></script>
+  <p>The Voice UBCO has moved to the Karaoke Club's site:<br><a id="go" href="https://karaokeclubsuo.ca/the-voice/">karaokeclubsuo.ca/the-voice</a></p>
+  <script>document.getElementById('go').href = 'https://karaokeclubsuo.ca/the-voice/' + location.search + location.hash;</script>
 </body>
 </html>

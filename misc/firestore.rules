@@ -1,3 +1,5 @@
+// One rules file for the whole Firebase project: Daily Agenda, Family Feud and The Voice UBCO (whose site and tests are in
+// bradyb2005/karaoke-club; its tests read this file). Paste it into Firebase console → Firestore → Rules, then Publish.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Runs The Voice tests against the Firebase emulators (nothing touches the real database).
+# Runs the browser tests against the Firebase emulators (nothing touches the real database).
 #   ./run.sh            all of them
-#   JOBS=1 ./run.sh     one file at a time (default: 3 at once, each with its own database)
-#   ./run.sh e2e.cjs    just one (rules.test.mjs, e2e.cjs, e2e-rotate.cjs, e2e-transitions.cjs, e2e-finale.cjs, e2e-testdata.cjs, e2e-viewas.cjs, e2e-walkon.cjs, e2e-details.cjs, e2e-changes.cjs, e2e-audio.cjs, e2e-slides.cjs, feud-rules.test.mjs, e2e-feud.cjs)
+#   JOBS=1 ./run.sh     one file at a time (default: 2 at once, each with its own database)
+#   ./run.sh e2e-feud.cjs    just one (feud-rules.test.mjs, e2e-feud.cjs)
 # Screenshots go in ./shots. Needs Node, Python 3, Java (for the Firestore emulator) and Playwright with Chromium.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -21,8 +21,8 @@ cp ../../firestore.rules firestore.rules
 
 TESTS=("$@")
 # Longest first, so the files spread evenly over the parallel runs
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(e2e-transitions.cjs e2e.cjs e2e-changes.cjs e2e-rotate.cjs e2e-slides.cjs e2e-finale.cjs e2e-testdata.cjs e2e-feud.cjs e2e-audio.cjs e2e-walkon.cjs e2e-details.cjs e2e-viewas.cjs rules.test.mjs feud-rules.test.mjs)
-JOBS=${JOBS:-3}
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(e2e-feud.cjs feud-rules.test.mjs)
+JOBS=${JOBS:-2}
 [ "$JOBS" -le ${#TESTS[@]} ] || JOBS=${#TESTS[@]}
 TOTAL=${#TESTS[@]}
 RUN_START=$SECONDS

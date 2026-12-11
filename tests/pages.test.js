@@ -5,7 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const repo = new URL('../', import.meta.url);
 const root = new URL('../projects/', import.meta.url);
-for (const [dir, entry] of [['the-voice', 'voice.js'], ['family-feud', 'feud.js']]) {
+for (const [dir, entry] of [['family-feud', 'feud.js']]) {
   test(`${dir}: scripts, styles and imports exist`, () => {
     const html = readFileSync(new URL(`${dir}/index.html`, root), 'utf8');
     const js = readFileSync(new URL(`${dir}/${entry}`, root), 'utf8');

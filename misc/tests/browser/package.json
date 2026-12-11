@@ -1,7 +1,7 @@
 {
-  "name": "the-voice-tests",
+  "name": "browser-tests",
   "private": true,
-  "description": "Tests for The Voice UBCO voting page: Firestore rules and end-to-end browser runs against the Firebase emulators.",
+  "description": "Tests for the Christmas Family Feud survey: Firestore rules and end-to-end browser runs against the Firebase emulators.",
   "scripts": {
     "test": "./run.sh"
   },
