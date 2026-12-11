@@ -47,17 +47,11 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const browser = await chromium.launch({ args: ['--no-proxy-server'] });
   const host = await page(browser, { viewport: { width: 1280, height: 900 } });
   await signIn(host, 'host@example.com');
+  // Singers and judges from Setup's test data (the Performers and Judges tabs are tested elsewhere)
+  host.on('dialog', (d) => d.accept());
   await host.click('button[data-tab=setup]'); await sleep(300);
-  for (const [i, n, song] of [[0, 'Billy Bob', 'Tequila'], [1, 'Jordan Lee', 'Valerie']]) {
-    await host.click('button[data-add=performers]');
-    await host.fill(`input[data-k=performers][data-i="${i}"][data-f=name]`, n);
-    await host.fill(`input[data-k=performers][data-i="${i}"][data-f=song]`, song);
-  }
-  for (let i = 0; i < 4; i++) {
-    await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Maya', 'Theo', 'Sam', 'Riley'][i]);
-    await host.fill(`input[data-k=judges][data-i="${i}"][data-f=email]`, `judge${i + 1}@example.com`);
-  }
-  await host.click('#saveSetup'); await sleep(800);
+  await host.click('#loadTest'); await sleep(6000);
+  await host.click('button[data-act=preshow]').catch(() => {});
   await host.click('button[data-tab=audience]'); await sleep(500);
   await host.check('#joinToggle'); await sleep(800);
   await host.click('button[data-tab=live]'); await sleep(400);
@@ -67,7 +61,10 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await screen.addInitScript(() => {
     window.__vt = [];
     const orig = document.startViewTransition?.bind(document);
-    if (orig) document.startViewTransition = (cb) => { window.__vt.push(document.documentElement.className); return orig(cb); };
+    window.__names = [];
+    const nameOf = (sel) => { const e = document.querySelector(sel); return e ? getComputedStyle(e).viewTransitionName : ''; };
+    if (orig) document.startViewTransition = (cb) => { window.__vt.push(document.documentElement.className);
+      return orig(async () => { await cb(); window.__names.push([nameOf('#screen .jin-head'), nameOf('#screen .jin .slide-foot')]); }); };
   });
   await signIn(screen, 'host@example.com', '&screen'); await sleep(2000);
   await screen.click('#soundNote').catch(() => {}); await sleep(500);
@@ -99,7 +96,21 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-tab=live]'); await sleep(300);
   t = await step('6-end-break', () => host.click('button[data-act=preshow]'));
   check(t.length === 1 && t[0].includes('vt-swap'), 'ending the intermission fades back to the title page');
-  host.on('dialog', (d) => d.accept());
+  // Introducing the judges: intro → judge 1 fades the whole slide; judge → judge keeps the heading and footer still
+  t = await step('6a-judges', () => host.click('button[data-act=judges]'));
+  check(t.length === 1, 'the judges intro fades in');
+  t = await step('6b-judge1', () => host.click('button[data-act=judges-next]'));
+  check(t.length === 1 && t[0].includes('vt-swap'), `intro to the first judge fades the whole slide (${t})`);
+  const before2 = (await vt()).length;
+  await host.click('button[data-act=judges-next]'); await sleep(1500);
+  t = (await vt()).slice(before2);
+  check(t.length === 1 && t[0].includes('vt-judges'), `judge to judge uses the steady transition (${t})`);
+  const [head, foot] = await screen.evaluate(() => window.__names.at(-1));
+  check(head === 'jin-head' && foot === 'jin-foot', `heading and footer are held out of the fade (${head}, ${foot})`);
+  await screen.screenshot({ path: `${OUT}/t-6c-judge2.png` });
+  t = await step('6d-judge-back', () => host.click('button[data-act=judges-back]'));
+  check(t.length === 1 && t[0].includes('vt-judges'), 'going back a judge is steady too');
+  await host.click('button[data-act=preshow]').catch(() => {}); await sleep(1500);
   t = await step('7-finale', () => host.click('button[data-act=finale]'));
   check(t.length === 1 && t[0].includes('vt-snap'), 'the finale snaps in');
   t = await step('8-finale-next', () => host.click('button[data-act=fin-next]'));

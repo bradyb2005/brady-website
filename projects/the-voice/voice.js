@@ -146,9 +146,11 @@ function setScene(el, html, scene, after) {
     return;
   }
   if (!canAnimate || prev === undefined || prev === scene || document.hidden) return run();
-  const kind = /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
+  // Judge to judge: "Introducing your judges:" and the footer stay put; only the judge changes
+  const kind = /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : /^judges-[1-9]/.test(prev) && /^judges-[1-9]/.test(scene) ? 'vt-judges'
+    : prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
   const root = document.documentElement, turn = ++sceneTurn;
-  root.classList.remove('vt-phase', 'vt-swap', 'vt-snap');
+  root.classList.remove('vt-phase', 'vt-swap', 'vt-snap', 'vt-judges');
   root.classList.add(kind);
   document.startViewTransition(run).finished.finally(() => { if (turn === sceneTurn) root.classList.remove(kind); });
 }
