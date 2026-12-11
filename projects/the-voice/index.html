@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=100">
+<link rel="stylesheet" href="voice.css?v=101">
 </head>
 <body>
 <div class="spot"></div>
@@ -92,6 +92,7 @@
       <button id="host-tab-audience" role="tab" aria-selected="false" aria-controls="tab-audience" data-tab="audience">Audience <span id="audCount" class="count"></span></button>
       <button id="host-tab-singers" role="tab" aria-selected="false" aria-controls="tab-singers" data-tab="singers">Performers <span id="singCount" class="count"></span><span id="changeCount" class="count" title="Singer changes to look at"></span></button>
       <button id="host-tab-judges" role="tab" aria-selected="false" aria-controls="tab-judges" data-tab="judges">Judges <span id="judgeCount" class="count"></span></button>
+      <button id="host-tab-audio" role="tab" aria-selected="false" aria-controls="tab-audio" data-tab="audio">Audio balance</button>
       <button id="host-tab-setup" role="tab" aria-selected="false" aria-controls="tab-setup" data-tab="setup">Setup</button>
       <a class="tablink" href="?screen" target="_blank">Open big screen ↗</a>
     </div>
@@ -100,6 +101,7 @@
     <div id="tab-audience" class="tab" role="tabpanel" aria-labelledby="host-tab-audience" hidden></div>
     <div id="tab-singers" class="tab" role="tabpanel" aria-labelledby="host-tab-singers" hidden></div>
     <div id="tab-judges" class="tab" role="tabpanel" aria-labelledby="host-tab-judges" hidden></div>
+    <div id="tab-audio" class="tab" role="tabpanel" aria-labelledby="host-tab-audio" hidden></div>
     <div id="tab-setup" class="tab" role="tabpanel" aria-labelledby="host-tab-setup" hidden></div>
   </section>
 
@@ -112,6 +114,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=110"></script>
+<script type="module" src="voice.js?v=111"></script>
 </body>
 </html>

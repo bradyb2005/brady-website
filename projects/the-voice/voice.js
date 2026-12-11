@@ -612,6 +612,7 @@ function renderLive() {
       <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : onPrizes() ? esc(prizeTitle().replace(/:$/, '')) : onJudges() ? 'Introducing your judges' : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
+      ${cur ? trackRow() : ''}
       <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${judgesBtn}${singersBtn}${prizesBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
       ${musicRow()}
     </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? 'judges' : cur?.id || 'empty'}|${phase}`);
@@ -670,6 +671,7 @@ $('tab-live').addEventListener('click', (e) => {
   else if (act === 'prizes') setLive({ current: null, phase: 'prizes', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null });
   else if (act === 'finale') startFinale();
+  else if (act === 'track') setLive({ track: { pid: live.current, cmd: b.dataset.cmd, n: (live.track?.n || 0) + 1, at: fs.Timestamp.now() } });
   else if (act === 'music-out' || act === 'music-in') setLive({ musicCmd: { cmd: act === 'music-out' ? 'fade-out' : 'fade-in', seconds: FADE_SECONDS, at: fs.Timestamp.now() } });
   else if (act === 'fin-next') finaleMove(1);
   else if (act === 'fin-back') finaleMove(-1);
@@ -1235,12 +1237,46 @@ function walkonButtons(id) {
     ? `<button class="btn sm ghost" data-walkon-play="${id}" title="Play the walk-on clip" aria-label="Play the walk-on clip">▶</button><button class="btn sm" data-walkon="${id}" title="Change the clip played when they're revealed">♪ Walk-on</button><button class="photo-del walkon-del" data-walkon-del="${id}" title="Remove the walk-on clip" aria-label="Remove the walk-on clip">✕</button>`
     : `<button class="btn sm ghost" data-walkon="${id}" title="Pick a song: a few seconds of it play on the big screen when they're revealed (optional)">+ Walk-on</button>`;
 }
+// ---- Audio balance: every clip the big screen plays is measured and turned down to a common level,
+// then each has its own volume slider (Audio balance tab, saved in voice/config audioVolumes).
+const TARGET_DB = -20; // average loudness (dBFS, quiet parts ignored) that every clip is brought down to
+const levels = new Map(); // clip address -> measured loudness in dB (null = can't be measured)
+async function measureDb(buf) {
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  try {
+    const a = await ctx.decodeAudioData(buf);
+    const chans = Array.from({ length: a.numberOfChannels }, (_, i) => a.getChannelData(i));
+    const block = Math.floor(a.sampleRate * 0.4), step = 4;
+    let sum = 0, n = 0;
+    for (let i = 0; i + block <= a.length; i += block) {
+      let e = 0, k = 0;
+      for (const c of chans) for (let j = i; j < i + block; j += step) { e += c[j] * c[j]; k++; }
+      e /= k;
+      if (e > 1e-5) { sum += e; n++; } // skip near-silence (below about −50 dB)
+    }
+    return n ? Math.round(100 * Math.log10(sum / n)) / 10 : null;
+  } finally { ctx.close?.(); }
+}
+async function measureSrc(src) {
+  if (!src || levels.has(src)) return levels.get(src);
+  levels.set(src, undefined);
+  try { levels.set(src, await measureDb(await (await fetch(src)).arrayBuffer())); } catch { levels.set(src, null); }
+  return levels.get(src);
+}
+const levelGain = (db) => (db == null || !Number.isFinite(db) ? 1 : Math.min(1, 10 ** ((TARGET_DB - db) / 20)));
+const manualVol = (key) => Math.max(0, Math.min(1, Number(config.audioVolumes?.[key] ?? 1)));
+function clipLevel(key, src) {
+  if (key.startsWith('track:')) { const v = singerDetails[key.slice(6)]?.trackDb; if (v !== '' && v != null) return Number(v); }
+  return levels.get(src) ?? null;
+}
+const volumeFor = (key, src) => levelGain(clipLevel(key, src)) * manualVol(key);
+
 const walkonPlayer = new Audio();
 function playWalkon(id) {
   const clip = photo(`${id}-walkon`);
   if (!clip) return;
   if (!walkonPlayer.paused && walkonPlayer.src === clip) { walkonPlayer.pause(); return; }
-  walkonPlayer.src = clip; walkonPlayer.currentTime = 0; walkonPlayer.play().catch(() => {});
+  walkonPlayer.src = clip; walkonPlayer.volume = volumeFor(`walkon:${id}`, clip); walkonPlayer.currentTime = 0; walkonPlayer.play().catch(() => {});
 }
 // Mono 16-bit WAV as a data URL
 function wavDataUrl(samples, rate) {
@@ -1716,7 +1752,7 @@ async function restoreSetup() {
 }
 
 // Host tabs: the open tab is remembered, so a reload comes back to it
-const HOST_TABS = ['live', 'results', 'audience', 'singers', 'judges', 'setup'];
+const HOST_TABS = ['live', 'results', 'audience', 'singers', 'judges', 'audio', 'setup'];
 function showTab(name) {
   tab = HOST_TABS.includes(name) ? name : 'live';
   localStorage.setItem('voice-host-tab', tab);
@@ -1743,10 +1779,78 @@ function renderHost() {
   renderLive();
   renderResults();
   renderAudience();
+  renderAudio();
   // Don't rebuild the setup form while someone is typing in it (a focused button, like a photo's ✕, doesn't count)
   const a = document.activeElement;
   if (!dragRow && !(inSetup(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) renderSetup();
 }
+
+// ---------------------------------------------------------------- audio balance (host)
+function audioClips() {
+  const out = [{ key: 'intermission', src: INTERMISSION_SRC, name: 'Intermission sound', group: 'Sounds' }];
+  for (const j of judgeList()) { const c = photo(`${j.id}-walkon`); if (c) out.push({ key: `walkon:${j.id}`, src: c, name: j.name, group: 'Judges\' walk-on clips' }); }
+  for (const p of performers()) {
+    const d = singerDetails[p.id];
+    if (d && /^https?:\/\//i.test(d.trackLink || '')) out.push({ key: `track:${p.id}`, src: d.trackLink, name: p.name, sub: d.trackName || '', group: 'Singers\' backing tracks', track: true });
+  }
+  return out;
+}
+const previewPlayer = new Audio();
+let previewKey = '';
+function renderAudio() {
+  const el = $('tab-audio');
+  if (!el || (el.contains(document.activeElement) && document.activeElement.type === 'range')) return; // don't redraw under a moving slider
+  const clips = audioClips();
+  for (const c of clips) if (!c.track) measureSrc(c.src).then((v) => { if (v !== undefined && el._lv?.[c.src] !== v) { (el._lv ||= {})[c.src] = v; scheduleRender(); } });
+  const groups = [...new Set(clips.map((c) => c.group))];
+  const lvText = (c) => {
+    const db = clipLevel(c.key, c.src);
+    if (db == null) return c.track ? '<span class="muted">Not measured</span> <button class="btn sm ghost" data-measure="' + esc(c.key) + '">Measure</button>' : `<span class="muted">${levels.has(c.src) && levels.get(c.src) === undefined ? 'Measuring…' : 'Not measured'}</span>`;
+    const g = levelGain(db);
+    return `<span class="muted">Level ${db.toFixed(1)} dB · ${g < 0.999 ? `turned down ${(-20 * Math.log10(g)).toFixed(1)} dB` : 'already at the common level'}</span>`;
+  };
+  setHtml(el, `<article class="card">
+    <h3>Audio balance</h3>
+    <p class="hint">Everything the big screen plays is measured and loud clips are turned down so they all sound about the same.
+      Fine-tune any of them with its slider (100% = the balanced level). Changes apply on the big screen straight away. ▶ plays it here so you can compare.</p>
+    ${groups.map((g) => `<h4 class="aud-group">${esc(g)}</h4><ul class="aud-list">${clips.filter((c) => c.group === g).map((c) => `<li>
+      <div class="aud-name"><b>${esc(c.name)}</b>${c.sub ? ` <span class="muted small">${esc(c.sub)}</span>` : ''}<div class="small">${lvText(c)}</div></div>
+      <button class="btn sm" data-preview="${esc(c.key)}" aria-label="Play ${esc(c.name)} here">${previewKey === c.key && !previewPlayer.paused ? '⏸' : '▶'}</button>
+      <input type="range" min="0" max="100" step="1" value="${Math.round(manualVol(c.key) * 100)}" data-vol="${esc(c.key)}" aria-label="${esc(c.name)} volume">
+      <output class="aud-pct">${Math.round(manualVol(c.key) * 100)}%</output></li>`).join('')}</ul>`).join('')}
+    ${clips.some((c) => c.track) ? '' : '<p class="muted small">Singers\' backing tracks show up here once they upload one on their sign-up form.</p>'}
+  </article>`);
+}
+$('tab-audio').addEventListener('input', (e) => {
+  const r = e.target.closest('input[data-vol]');
+  if (!r) return;
+  r.nextElementSibling.textContent = `${r.value}%`;
+  if (previewKey === r.dataset.vol) { const c = audioClips().find((x) => x.key === previewKey); if (c) previewPlayer.volume = levelGain(clipLevel(c.key, c.src)) * (r.value / 100); }
+});
+$('tab-audio').addEventListener('change', (e) => {
+  const r = e.target.closest('input[data-vol]');
+  if (!r) return;
+  fs.setDoc(fs.doc(db, 'voice', 'config'), { audioVolumes: { [r.dataset.vol]: Number(r.value) / 100 } }, { merge: true }).catch(fail("Couldn't save the volume"));
+  r.blur();
+});
+$('tab-audio').addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const c = audioClips().find((x) => x.key === (b.dataset.preview || b.dataset.measure));
+  if (!c) return;
+  if (b.dataset.preview) {
+    if (previewKey === c.key && !previewPlayer.paused) previewPlayer.pause();
+    else { previewKey = c.key; previewPlayer.src = c.src; previewPlayer.volume = volumeFor(c.key, c.src); previewPlayer.currentTime = 0; previewPlayer.play().catch(() => {}); }
+    $('tab-audio')._html = null; renderAudio();
+  } else if (b.dataset.measure) {
+    b.disabled = true; b.textContent = 'Measuring…';
+    levels.delete(c.src);
+    const v = await measureSrc(c.src);
+    if (v == null) { notice("Couldn't measure that track here (the file server doesn't allow it). Set its volume by ear with the slider.", 'err'); b.disabled = false; b.textContent = 'Measure'; return; }
+    await fs.setDoc(fs.doc(db, 'voiceSingers', c.key.slice(6)), { trackDb: String(v) }, { merge: true }).catch(fail("Couldn't save the level"));
+  }
+});
+previewPlayer.addEventListener('ended', () => { $('tab-audio')._html = null; renderAudio(); });
 
 // ---------------------------------------------------------------- judges
 // Scores are picked on a sideways wheel (swipe or scroll it, like the iPhone time picker turned on its side),
@@ -2225,7 +2329,7 @@ function renderSingerForm() {
         { hint: 'Leave it in the middle if you don\'t want to change the tempo.' })}
     </div>
     <div class="kf-no">
-      ${sq('trackLink', 'Your backing track', `<div class="track-box"><input type="hidden" name="trackLink" value="${esc(v.trackLink || '')}"><input type="hidden" name="trackName" value="${esc(v.trackName || '')}">
+      ${sq('trackLink', 'Your backing track', `<div class="track-box"><input type="hidden" name="trackLink" value="${esc(v.trackLink || '')}"><input type="hidden" name="trackDb" value="${esc(v.trackDb ?? '')}"><input type="hidden" name="trackName" value="${esc(v.trackName || '')}">
         <button type="button" class="btn" id="sTrackPick"></button><div id="sTrackStatus" class="track-status" role="status"></div></div>`,
         { req: true, hint: `Upload the audio file of your song, without vocals: an MP3, M4A or WAV, up to ${TRACK_MAX_MB} MB.` })}
     </div>
@@ -2403,6 +2507,9 @@ function readSingerForm() {
   }
   out.email = out.email.toLowerCase();
   out.instagram = igClean(out.instagram);
+  // Only sent when there's a measured track (older database rules refuse fields they don't know)
+  const tdb = out.trackLink ? String(f.elements.trackDb?.value || '') : '';
+  if (tdb) out.trackDb = tdb;
   // Answers to questions that don't apply are dropped
   if (!out.groupSize || out.groupSize === SQ.groupSize[0]) { out.captain = ''; out.captainName = ''; }
   if (out.captain !== 'No') out.captainName = '';
@@ -2478,6 +2585,8 @@ sTrackInput.addEventListener('change', async () => {
     task.on('state_changed', (snap) => { trackPct = Math.floor((snap.bytesTransferred / snap.totalBytes) * 100); drawTrack(); });
     await task;
     f.elements.trackLink.value = await st.getDownloadURL(ref);
+    // How loud it is, so the big screen can play every singer's track at about the same volume
+    try { f.elements.trackDb.value = String(await measureDb(await file.arrayBuffer()) ?? ''); } catch { f.elements.trackDb.value = ''; }
     f.dispatchEvent(new Event('input')); // remembered with the rest of their answers
   } catch (err) {
     f.elements.trackLink.value = ''; f.elements.trackName.value = '';
@@ -3060,7 +3169,8 @@ $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn
 
 // ---------------------------------------------------------------- intermission sound (big screen only)
 // Browsers only allow sound after someone clicks the page, so the screen asks for one click until it has had it.
-const sound = new Audio('sounds/intermission-time.mp3?v=3');
+const INTERMISSION_SRC = 'sounds/intermission-time.mp3?v=3';
+const sound = new Audio(INTERMISSION_SRC);
 sound.preload = 'auto';
 let soundReady = false, lastSoundAt = undefined;
 function unlockSound() {
@@ -3075,7 +3185,7 @@ let lastWalkon;
 function maybeWalkon() {
   if (!SCREEN || !isOwner()) return;
   const js = judgeList();
-  for (const j of js) photo(`${j.id}-walkon`); // load them all well ahead of their reveal
+  for (const j of js) measureSrc(photo(`${j.id}-walkon`)); // load (and measure) them all well ahead of their reveal
   const i = onJudges() ? Math.min(live.step || 0, js.length) : 0, key = i ? js[i - 1].id : '';
   const first = lastWalkon === undefined;
   if (key === lastWalkon) return;
@@ -3084,7 +3194,7 @@ function maybeWalkon() {
   if (first) return; // don't play when the screen opens partway through
   const clip = photo(`${key}-walkon`);
   if (!clip) { walkonPlayer.pause(); return; }
-  walkonPlayer.src = clip; walkonPlayer.currentTime = 0; walkonPlayer.play().catch(() => {});
+  walkonPlayer.src = clip; walkonPlayer.volume = volumeFor(`walkon:${key}`, clip); walkonPlayer.currentTime = 0; walkonPlayer.play().catch(() => {});
 }
 function maybePlaySound() {
   if (!SCREEN || !isOwner()) return;
@@ -3093,8 +3203,60 @@ function maybePlaySound() {
   if (at === lastSoundAt) return;
   lastSoundAt = at;
   if (first || at == null || Date.now() - at > 15000) return; // don't replay an old one when the screen opens
+  sound.volume = volumeFor('intermission', INTERMISSION_SRC);
   sound.currentTime = 0;
   sound.play().catch(() => {});
+}
+
+// ---------------------------------------------------------------- singers' backing tracks (big screen only)
+// The host's Play / Pause / Restart / Stop go through voice/live.track; the screen plays the track of whoever is on stage,
+// and stops it as soon as someone else is (or nobody is).
+const trackPlayer = new Audio();
+trackPlayer.preload = 'auto';
+let lastTrackN;
+function stageTrack() {
+  const pid = live.current, d = pid && singerDetails[pid];
+  return d && /^https?:\/\//i.test(d.trackLink || '') ? { pid, src: d.trackLink, name: d.trackName || '' } : null;
+}
+function maybeTrackCmd() {
+  if (!SCREEN || !isOwner()) return;
+  const t = live.track, tr = stageTrack();
+  if (!tr || !t || t.pid !== tr.pid) {
+    trackPlayer.pause();
+    if (!tr && trackPlayer.getAttribute('src')) trackPlayer.removeAttribute('src');
+    if (tr && trackPlayer.src !== tr.src) trackPlayer.src = tr.src; // load it ahead of Play
+    lastTrackN = t?.n ?? null;
+    return;
+  }
+  if (trackPlayer.src !== tr.src) trackPlayer.src = tr.src;
+  trackPlayer.volume = volumeFor(`track:${tr.pid}`, tr.src);
+  const first = lastTrackN === undefined;
+  if (t.n === lastTrackN) return;
+  lastTrackN = t.n;
+  if (first && Date.now() - (t.at?.toMillis?.() ?? 0) > 15000) return; // don't replay an old command when the screen opens
+  if (t.cmd === 'play') trackPlayer.play().catch(() => {});
+  else if (t.cmd === 'pause') trackPlayer.pause();
+  else if (t.cmd === 'restart') { trackPlayer.currentTime = 0; trackPlayer.play().catch(() => {}); }
+  else if (t.cmd === 'stop') { trackPlayer.pause(); trackPlayer.currentTime = 0; }
+}
+// A slider moved in Audio balance: what's playing on the screen follows straight away
+function applyVolumes() {
+  if (!SCREEN) return;
+  const tr = stageTrack();
+  if (tr) trackPlayer.volume = volumeFor(`track:${tr.pid}`, tr.src);
+  sound.volume = volumeFor('intermission', INTERMISSION_SRC);
+}
+// Host: the backing-track controls on the Live tab (only while a singer with an uploaded track is on stage)
+function trackRow() {
+  const tr = stageTrack();
+  if (!tr) return '';
+  const t = live.track?.pid === tr.pid ? live.track : null;
+  const playing = t && (t.cmd === 'play' || t.cmd === 'restart');
+  const state = !t || t.cmd === 'stop' ? 'Ready' : playing ? 'Playing on the big screen' : 'Paused';
+  return `<div class="track-row"><span class="np-mini">🎵 Backing track${tr.name ? ` <span class="muted">${esc(tr.name)}</span>` : ''} · <b data-track-state>${state}</b></span>
+    <span class="track-btns"><button class="btn sm${playing ? '' : ' primary'}" data-act="track" data-cmd="${playing ? 'pause' : 'play'}">${playing ? '⏸ Pause' : '▶ Play'}</button>
+    <button class="btn sm" data-act="track" data-cmd="restart">⏮ Restart</button>
+    <button class="btn sm ghost" data-act="track" data-cmd="stop">■ Stop</button></span></div>`;
 }
 
 // ---------------------------------------------------------------- now playing (big screen + tools/now-playing.py)
@@ -3476,7 +3638,7 @@ function listenForRole() {
       const before = singerDetails;
       singerDetails = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
       if (syncDraft(before)) draftDirty = true;
-      syncLineup(); redrawSetup(); scheduleRender();
+      syncLineup(); maybeTrackCmd(); redrawSetup(); scheduleRender();
     }, () => {}));
     stops.push(fs.onSnapshot(fs.collection(db, 'voiceNotes'), (s) => {
       notes = s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -3530,10 +3692,11 @@ function listenForRole() {
     fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
     auth.connectAuthEmulator(authObj, 'http://127.0.0.1:9099', { disableWarnings: true });
     window.voiceTestSignIn = (email, password) => auth.signInWithEmailAndPassword(authObj, email, password);
+    window.voiceTestAudio = () => ({ track: { src: trackPlayer.getAttribute('src') || '', paused: trackPlayer.paused, time: trackPlayer.currentTime, volume: trackPlayer.volume }, levels: Object.fromEntries([...levels].filter(([k]) => !k.startsWith('data:'))) });
   }
 
-  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); maybeWalkon(); syncLineup(); scheduleRender(); }, fail("Couldn't load the show"));
-  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); maybeWalkon(); maybeMusicCmd(); scheduleRender(); }, fail("Couldn't load the stage"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); maybeWalkon(); syncLineup(); applyVolumes(); scheduleRender(); }, fail("Couldn't load the show"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); maybeWalkon(); maybeMusicCmd(); maybeTrackCmd(); scheduleRender(); }, fail("Couldn't load the stage"));
 
   auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));
   $('signIn').onclick = signIn;

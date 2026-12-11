@@ -19,6 +19,7 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | `e2e-walkon.cjs` | Judges' walk-on clips: pick a song, choose the start, save a 5-second clip; the big screen plays it as that judge appears, nothing for a judge without one; removing it |
 | `e2e-details.cjs` | A singer's Details window: answers shown tidily ("Yes"), the host editing any answer, saving only what changed, Cancel |
 | `e2e-changes.cjs` | Singer detail changes: the lineup follows their answers (and the Performers list reaches their details), the singer's "hosts updated" banner and View details highlight, the WARNING, hosts' 🔔 Singer changes and Dismiss, the lock date |
+| `e2e-audio.cjs` | Singers' backing tracks on the big screen (Play, Pause, Restart, stops when the next singer is on), automatic level balancing, the Audio balance tab's sliders |
 | `e2e-feud.cjs` | Family Feud survey: Enter doesn't send it, someone changing their answers after sending, the organizer's Recent responses (edited mark, Delete) |
 | `e2e-transitions.cjs` | Smooth phase changes on the big screen (fades, the singer gliding into the score); small updates do not animate. Mid-transition frames go in `shots/t-*.png` |
 

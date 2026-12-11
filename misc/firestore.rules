@@ -184,7 +184,7 @@ service cloud.firestore {
       allow read: if isVoiceHost() || (isVoiceSinger() && singerPid() == pid);
       allow create, update: if isVoiceHost() || (isVoiceSinger() && singerPid() == pid
         && request.resource.data.keys().hasOnly(['email', 'groupSize', 'first', 'last', 'pronouns', 'hometown', 'flag', 'studentNumber', 'captain', 'captainName', 'kfFound',
-             'song', 'artist', 'karafun', 'key', 'tempo', 'trackLink', 'trackName', 'about', 'timing', 'instagram', 'consentShare', 'consentRules',
+             'song', 'artist', 'karafun', 'key', 'tempo', 'trackLink', 'trackName', 'trackDb', 'about', 'timing', 'instagram', 'consentShare', 'consentRules',
              'pid', 'uid', 'loginEmail', 'photos', 'submittedAt', 'updatedAt'])
         && request.resource.data.pid == pid
         && request.resource.data.uid == request.auth.uid

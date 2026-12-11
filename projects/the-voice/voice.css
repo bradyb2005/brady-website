@@ -958,3 +958,13 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .show-cd { font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
 .show-when { margin: 4px 0 10px; color: var(--muted); }
 .show-at input[type=datetime-local] { width: auto; margin-left: 8px; padding: 6px 10px; color-scheme: dark; }
+/* Backing track controls (Live tab) and the Audio balance tab */
+.track-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: var(--card2); }
+.track-row .np-mini { flex: 1; min-width: 220px; }
+.track-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.aud-group { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.aud-list { list-style: none; margin: 0; padding: 0; }
+.aud-list li { display: grid; grid-template-columns: 1fr auto minmax(140px, 260px) 48px; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.aud-list input[type=range] { width: 100%; padding: 0; accent-color: var(--red); }
+.aud-pct { font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 560px) { .aud-list li { grid-template-columns: 1fr auto; } .aud-list input[type=range] { grid-column: 1 / 2; } }
