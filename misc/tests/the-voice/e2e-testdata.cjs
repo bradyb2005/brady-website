@@ -58,7 +58,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('#tab-judges [data-setup=save]'); await sleep(800);
 
   await host.click('button[data-tab=setup]'); await sleep(300);
-  await host.click('#loadTest'); await sleep(6000);
+  await host.click('#loadTest');
+  await host.waitForFunction(() => /Test data loaded|Couldn't load/.test(document.body.textContent), null, { timeout: 30000 }); await sleep(800); // done loading, not a fixed wait
   const st = await host.textContent('#tab-setup .save-status');
   check(/Test data loaded/.test(st), `test data loads (${st})`);
   await host.click('button[data-tab=results]'); await sleep(800);

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs The Voice tests against the Firebase emulators (nothing touches the real database).
 #   ./run.sh            all of them
-#   ./run.sh e2e.cjs    just one (rules.test.mjs, e2e.cjs, e2e-rotate.cjs, e2e-transitions.cjs, e2e-finale.cjs, e2e-testdata.cjs, e2e-viewas.cjs, e2e-walkon.cjs, e2e-details.cjs, e2e-changes.cjs, e2e-audio.cjs, feud-rules.test.mjs, e2e-feud.cjs)
+#   ./run.sh e2e.cjs    just one (rules.test.mjs, e2e.cjs, e2e-rotate.cjs, e2e-transitions.cjs, e2e-finale.cjs, e2e-testdata.cjs, e2e-viewas.cjs, e2e-walkon.cjs, e2e-details.cjs, e2e-changes.cjs, e2e-audio.cjs, e2e-slides.cjs, feud-rules.test.mjs, e2e-feud.cjs)
 # Screenshots go in ./shots. Needs Node, Python 3, Java (for the Firestore emulator) and Playwright with Chromium.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,14 +19,30 @@ sleep 1
 cp ../../firestore.rules firestore.rules
 
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(rules.test.mjs e2e.cjs e2e-rotate.cjs e2e-transitions.cjs e2e-finale.cjs e2e-testdata.cjs e2e-viewas.cjs e2e-walkon.cjs e2e-details.cjs e2e-changes.cjs e2e-audio.cjs feud-rules.test.mjs e2e-feud.cjs)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(rules.test.mjs e2e.cjs e2e-rotate.cjs e2e-transitions.cjs e2e-finale.cjs e2e-testdata.cjs e2e-viewas.cjs e2e-walkon.cjs e2e-details.cjs e2e-changes.cjs e2e-audio.cjs e2e-slides.cjs feud-rules.test.mjs e2e-feud.cjs)
 FAILED=()
+
+# One set of emulators for the whole run (starting them takes ~20s); each test starts on an empty database
+for port in 8080 9099; do
+  if curl -s -o /dev/null "http://127.0.0.1:$port"; then echo "Port $port is busy: an emulator from another run is still going. Close it and try again."; exit 1; fi
+done
+EMU_LOG=$(mktemp)
+npx firebase emulators:start --only firestore,auth --project demo-voice >"$EMU_LOG" 2>&1 &
+EMU=$!
+trap 'kill $SERVER 2>/dev/null; kill -INT $EMU 2>/dev/null; wait $EMU 2>/dev/null; rm -rf "$WEB" "$EMU_LOG"' EXIT
+for i in $(seq 1 90); do
+  curl -s -o /dev/null http://127.0.0.1:8080 && curl -s -o /dev/null http://127.0.0.1:9099 && break
+  kill -0 $EMU 2>/dev/null || { echo "The emulators didn't start:"; tail -20 "$EMU_LOG"; exit 1; }
+  sleep 1
+done
+export FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 GCLOUD_PROJECT=demo-voice
+
 for t in "${TESTS[@]}"; do
   echo "=== $t"
-  # Each test gets fresh emulators, so they don't trip over each other's accounts
+  curl -s -o /dev/null -X DELETE "http://127.0.0.1:8080/emulator/v1/projects/demo-voice/databases/(default)/documents"
+  curl -s -o /dev/null -X DELETE "http://127.0.0.1:9099/emulator/v1/projects/demo-voice/accounts"
   LOG=$(mktemp)
-  if npx firebase emulators:exec --only firestore,auth --project demo-voice "node $t" >"$LOG" 2>&1 \
-      && ! grep -q '^FAIL' "$LOG"; then ok=1; else ok=0; fi
+  if node "$t" >"$LOG" 2>&1 && ! grep -q '^FAIL' "$LOG"; then ok=1; else ok=0; fi
   grep -E '^(PASS|FAIL)|passed|failed|PAGEERROR|^Error' "$LOG" || true
   [ $ok -eq 1 ] || { FAILED+=("$t"); tail -20 "$LOG"; }
   rm -f "$LOG"

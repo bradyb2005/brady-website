@@ -50,7 +50,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   // Singers and judges from Setup's test data (the Performers and Judges tabs are tested elsewhere)
   host.on('dialog', (d) => d.accept());
   await host.click('button[data-tab=setup]'); await sleep(300);
-  await host.click('#loadTest'); await sleep(6000);
+  await host.click('#loadTest');
+  await host.waitForFunction(() => /Test data loaded|Couldn't load/.test(document.body.textContent), null, { timeout: 30000 }); await sleep(800); // done loading, not a fixed wait
   await host.click('button[data-act=preshow]').catch(() => {});
   await host.click('button[data-tab=audience]'); await sleep(500);
   await host.check('#joinToggle'); await sleep(800);

@@ -20,9 +20,12 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | `e2e-details.cjs` | A singer's Details window: answers shown tidily ("Yes"), the host editing any answer, saving only what changed, Cancel |
 | `e2e-changes.cjs` | Singer detail changes: the lineup follows their answers (and the Performers list reaches their details), the singer's "hosts updated" banner and View details highlight, the WARNING, hosts' 🔔 Singer changes and Dismiss, the lock date |
 | `e2e-audio.cjs` | Singers' backing tracks on the big screen (Play, Pause, Restart, stops when the next singer is on), automatic level balancing, the Audio balance tab's sliders |
+| `e2e-slides.cjs` | The big screen's pre-show slides: their order, the QR code on every slide, the countdown footer, the big QR on "Scan to vote", nothing under the QR corner, the host's per-slide settings |
 | `e2e-feud.cjs` | Family Feud survey: Enter doesn't send it, someone changing their answers after sending, the organizer's Recent responses (edited mark, Delete) |
 | `e2e-transitions.cjs` | Smooth phase changes on the big screen (fades, the singer gliding into the score); small updates do not animate. Mid-transition frames go in `shots/t-*.png` |
 
 Screenshots of each step go in `shots/` (not committed).
 
 Needs Node, Python 3, Java (for the Firestore emulator), and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium` if it isn't already there). `fixtures/` holds two made-up photos used for the upload tests.
+
+Speed: `run.sh` starts the emulators once for the whole run and empties the database before each file. Tests that would wait on real timers open the page with `?emulator&fast`, which makes the code rotation (12s instead of 60s) and the pre-show slides run quicker; it only works together with `?emulator`.

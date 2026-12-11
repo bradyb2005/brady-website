@@ -148,10 +148,10 @@ function setScene(el, html, scene, after) {
   }
   if (!canAnimate || prev === undefined || prev === scene || document.hidden) return run();
   // Judge to judge: "Introducing your judges:" and the footer stay put; only the judge changes
-  const kind = /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : /^judges-[1-9]/.test(prev) && /^judges-[1-9]/.test(scene) ? 'vt-judges'
+  const kind = /^pre-/.test(prev) && /^pre-/.test(scene) ? 'vt-cycle' : /^finale-/.test(prev) || /^finale-/.test(scene) ? 'vt-snap' : /^judges-[1-9]/.test(prev) && /^judges-[1-9]/.test(scene) ? 'vt-judges'
     : prev.split('|')[0] === scene.split('|')[0] ? 'vt-phase' : 'vt-swap';
   const root = document.documentElement, turn = ++sceneTurn;
-  root.classList.remove('vt-phase', 'vt-swap', 'vt-snap', 'vt-judges');
+  root.classList.remove('vt-phase', 'vt-swap', 'vt-snap', 'vt-judges', 'vt-cycle');
   root.classList.add(kind);
   document.startViewTransition(run).finished.finally(() => { if (turn === sceneTurn) root.classList.remove(kind); });
 }
@@ -201,8 +201,10 @@ const voterIds = () => new Set([...audience.map((a) => a.id), ...Object.values(s
 const fmt = (n, d = 2) => (n == null || Number.isNaN(n) ? '–' : Number(n).toFixed(d));
 const fmtScore = (n) => (n == null ? '–' : Number.isInteger(n) ? String(n) : n.toFixed(1));
 const newId = () => Math.random().toString(36).slice(2, 10).replace(/[^a-z0-9]/g, 'x');
-const ROTATE_MS = 60 * 1000; // a new venue code every minute
-const GRACE_MS = 30 * 1000; // the old code still works this long after it changes
+// ?emulator&fast (tests only): the timers run 5 times quicker, so tests don't sit waiting on the real clock
+const FAST = params.has('emulator') && params.has('fast');
+const ROTATE_MS = (FAST ? 12 : 60) * 1000; // a new venue code every minute
+const GRACE_MS = (FAST ? 6 : 30) * 1000; // the old code still works this long after it changes
 const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => CODE_CHARS[n % CODE_CHARS.length]).join('');
 // ---- photos: loaded on demand and kept live; renders pick them up when they arrive
 const photos = {}; // id -> data URL ('' = none)
@@ -584,7 +586,7 @@ function renderLive() {
       <button class="btn" data-act="judges-back"${i ? '' : ' disabled'}>◀ Back</button>`;
   } else if (!cur) {
     controls = performers().length
-      ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p>`
+      ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p><p class="muted small">Until then the big screen cycles through the pre-show slides (Setup → Pre-show slides).</p>`
       : `<p class="muted">Add your performers in <b>Performers</b> first.</p>`;
   } else if (phase === 'performing') {
     controls = `<button class="btn primary big-btn" data-act="open">Song's over: open audience voting</button>${timerPick()}`;
@@ -669,7 +671,7 @@ $('tab-live').addEventListener('click', (e) => {
   else if (act === 'judges-next') judgesMove(1);
   else if (act === 'judges-back') judgesMove(-1);
   else if (act === 'prizes') setLive({ current: null, phase: 'prizes', endsAt: null, resumeAt: null, step: null, shown: null });
-  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null });
+  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null, preshowAt: fs.Timestamp.now() });
   else if (act === 'finale') startFinale();
   else if (act === 'track') setLive({ track: { pid: live.current, cmd: b.dataset.cmd, n: (live.track?.n || 0) + 1, at: fs.Timestamp.now() } });
   else if (act === 'music-out' || act === 'music-in') setLive({ musicCmd: { cmd: act === 'music-out' ? 'fade-out' : 'fade-in', seconds: FADE_SECONDS, at: fs.Timestamp.now() } });
@@ -854,6 +856,10 @@ function draftFromConfig() {
     showAt: localInputValue(showMs()),
     prizes: [0, 1, 2].map((k) => ({ name: config.prizes?.[k]?.name || '' })),
     singerInfo: singerInfoText(),
+    slideSecs: Object.fromEntries([['all', slideAll()], ...SLIDES.map(([id]) => [id, config.slideSecs?.[id] ?? ''])]),
+    slideOff: [...(config.slideOff || [])],
+    sponsors: (config.sponsors || []).map((x) => ({ ...x })),
+    thanks: (config.thanks || []).map((x) => ({ ...x })),
   };
 }
 // ---- hosts (main host only): saved straight away, not with Save setup
@@ -1054,6 +1060,30 @@ function renderSetup() {
       <label class="w show-at">Show starts <input type="datetime-local" data-k="showAt" value="${esc(draft.showAt || '')}"></label>
     </article>
     <article class="card">
+      <h3>Pre-show slides</h3>
+      <p class="hint">Before the show (when nobody's on stage), the big screen cycles through these slides in this order, with the check-in QR code always in the corner. A slide with nothing on it yet is skipped. Leave a slide's seconds empty to use the usual length.</p>
+      <label class="w slide-all">Each slide shows for <input type="number" inputmode="numeric" min="3" max="600" data-k="slideAll" value="${esc(draft.slideSecs.all)}" aria-label="Usual slide length in seconds"> seconds</label>
+      <ul class="edit-list slide-list">${SLIDES.map(([id, label], i) => `<li>
+        <label class="switch"><input type="checkbox" data-k="slideOn" data-f="${id}"${draft.slideOff.includes(id) ? '' : ' checked'}> <span>${i + 1}. ${esc(label)}</span></label>
+        <span class="muted small slide-note">${esc(slideNote(id))}</span>
+        <label class="w slide-secs"><input type="number" inputmode="numeric" min="3" max="600" data-k="slideSecs" data-f="${id}" value="${esc(draft.slideSecs[id] ?? '')}" placeholder="${esc(draft.slideSecs.all)}" aria-label="${esc(label)}: seconds"> s</label>
+      </li>`).join('')}</ul>
+      <h4 class="sub-head">Brought to you by</h4>
+      <p class="hint">Sponsor logos for slide 2, each cropped to a circle. The name is only for you.</p>
+      <ul class="edit-list">${draft.sponsors.map((x, i) => `<li>${photoSlot(`sp-${x.id}`, 'Logo')}
+        <input data-k="sponsors" data-i="${i}" data-f="name" value="${esc(x.name || '')}" placeholder="Sponsor name" maxlength="60" aria-label="Sponsor name">
+        <button class="btn sm ghost trash" data-del="sponsors" data-i="${i}" title="Remove" aria-label="Remove this sponsor">${TRASH}</button></li>`).join('')}</ul>
+      <div class="actions"><button class="btn sm" data-add="sponsors">+ Add a sponsor logo</button></div>
+      <h4 class="sub-head">Special thanks</h4>
+      <p class="hint">Slide 6: a column each, like "PRIZES · Provided by: [logo]". Picture and logo are cropped to circles.</p>
+      <ul class="edit-list">${draft.thanks.map((x, i) => `<li>${photoSlot(`th-${x.id}`, 'Picture')}
+        <input data-k="thanks" data-i="${i}" data-f="what" value="${esc(x.what || '')}" placeholder="${['Prizes', 'Food', 'Drinks'][i % 3]}" maxlength="24" aria-label="What they provided">
+        ${photoSlot(`th-${x.id}-logo`, 'Logo')}
+        <input data-k="thanks" data-i="${i}" data-f="by" value="${esc(x.by || '')}" placeholder="Who (only for you)" maxlength="60" aria-label="Who provided it">
+        <button class="btn sm ghost trash" data-del="thanks" data-i="${i}" title="Remove" aria-label="Remove this thank-you">${TRASH}</button></li>`).join('')}</ul>
+      <div class="actions"><button class="btn sm" data-add="thanks">+ Add a thank-you</button></div>
+    </article>
+    <article class="card">
       <h3>Big screen</h3>
       <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The SUO Karaoke Club logo is built in; upload a different one here only if you want to replace it.</p>
       <ul class="edit-list"><li class="screen-row">
@@ -1101,6 +1131,10 @@ function renderSetup() {
     </article>`);
 }
 
+function photoSlot(id, label) {
+  const src = photo(id);
+  return `<span class="photo-slot"><button class="photo-btn" data-photo="${id}" title="${src ? `Change ${label.toLowerCase()}` : `Add a ${label.toLowerCase()}`}">${src ? `<img src="${src}" alt="">` : `<span>+ ${label}</span>`}</button>${src ? `<button class="photo-del" data-photo-del="${id}" title="Remove" aria-label="Remove">✕</button>` : ''}</span>`;
+}
 // Singers, Judges and Setup all edit the same draft, saved together by any of their Save setup buttons
 const SETUP_PANES = ['tab-singers', 'tab-judges', 'tab-setup'];
 const inSetup = (el) => SETUP_PANES.some((id) => $(id).contains(el));
@@ -1119,6 +1153,9 @@ onSetup('input', (e) => {
   else if (t.dataset.k === 'prizeTitle') draft.prizeTitle = t.value;
   else if (t.dataset.k === 'showAt') draft.showAt = t.value;
   else if (t.dataset.k === 'singerInfo') draft.singerInfo = t.value;
+  else if (t.dataset.k === 'slideAll') draft.slideSecs.all = t.value;
+  else if (t.dataset.k === 'slideSecs') draft.slideSecs[t.dataset.f] = t.value;
+  else if (t.dataset.k === 'slideOn') draft.slideOff = t.checked ? draft.slideOff.filter((x) => x !== t.dataset.f) : [...new Set([...draft.slideOff, t.dataset.f])];
   else draft[t.dataset.k][t.dataset.i][t.dataset.f] = t.value;
   draftDirty = true;
   setupStatus = '';
@@ -1146,6 +1183,7 @@ onSetup('click', async (e) => {
     return;
   }
   if (t.dataset.add === 'performers') { draft.performers.push({ id: newId(), name: '', first: '', last: '', email: singerAccessLoaded ? '' : undefined, song: '', artist: '', hometown: '' }); draftDirty = true; renderSetup(); $('tab-singers').querySelector('.edit-list li:last-child input')?.focus(); }
+  else if (t.dataset.add === 'sponsors' || t.dataset.add === 'thanks') { draft[t.dataset.add].push({ id: newId() }); draftDirty = true; renderSetup(); }
   else if (t.dataset.add === 'judges') { draft.judges.push({ id: newId(), name: '', email: '', weight: 1 }); draftDirty = true; renderSetup(); }
   else if (t.dataset.del) {
     const item = draft[t.dataset.del][t.dataset.i];
@@ -1375,7 +1413,10 @@ photoInput.addEventListener('change', async () => {
   try {
     const id = photoFor;
     // Profile photos crop to a circle; everything else (logos, trophies, prizes) is a freeform crop
-    const kind = id === 'logo' ? { free: true, title: 'Club logo' }
+    const kind = /^sp-/.test(id) ? { aspect: 1, round: true, title: 'Sponsor logo' }
+      : /^th-.*-logo$/.test(id) ? { aspect: 1, round: true, title: 'Logo (who provided it)' }
+      : /^th-/.test(id) ? { aspect: 1, round: true, title: 'Picture' }
+      : id === 'logo' ? { free: true, title: 'Club logo' }
       : /-logo$/.test(id) ? { free: true, title: 'Judge logo' }
       : /^(trophy|prize)/.test(id) ? { free: true, title: id.startsWith('trophy') ? 'Trophy picture' : 'Prize picture' }
       : { aspect: 1, round: true, title: 'Photo' };
@@ -1631,7 +1672,7 @@ async function saveSetup() {
     }
     await fs.setDoc(fs.doc(db, 'voice', 'config'), {
       performers: ps.map(({ email, ...p }) => p), judges: js, judgeEmails: emails, singerInfo: draft.singerInfo === DEFAULT_SINGER_INFO ? null : String(draft.singerInfo ?? ''), instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
-      prizeTitle: String(draft.prizeTitle || '').trim(), showAt: draft.showAt ? fs.Timestamp.fromDate(new Date(draft.showAt)) : null, prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
+      ...slideSave(), prizeTitle: String(draft.prizeTitle || '').trim(), showAt: draft.showAt ? fs.Timestamp.fromDate(new Date(draft.showAt)) : null, prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
     }, { merge: true });
     if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
     draftDirty = false;
@@ -1650,6 +1691,18 @@ async function saveSetup() {
     }
   } catch (err) { setupStatus = `Couldn't save: ${err.code || err.message}`; }
   renderSetup();
+}
+
+// The pre-show slide settings, logos and thank-yous, as saved in voice/config
+function slideSave() {
+  const secs = (v) => (String(v ?? '').trim() === '' ? null : Math.max(3, Math.min(600, Math.round(Number(v)) || 10)));
+  return {
+    slideSecs: Object.fromEntries([['all', secs(draft.slideSecs.all) ?? 10], ...SLIDES.map(([id]) => [id, secs(draft.slideSecs[id])])]),
+    slideOff: draft.slideOff.filter((id) => SLIDES.some(([x]) => x === id)),
+    sponsors: draft.sponsors.map((x) => ({ id: x.id, name: String(x.name || '').trim() })).filter((x) => x.name || photo(`sp-${x.id}`)),
+    thanks: draft.thanks.map((x) => ({ id: x.id, what: String(x.what || '').trim(), by: String(x.by || '').trim() }))
+      .filter((x) => x.what || x.by || photo(`th-${x.id}`) || photo(`th-${x.id}-logo`)),
+  };
 }
 
 // Delete every document in these collections
@@ -2953,12 +3006,12 @@ if (SCREEN) {
 }
 
 // "31 AMAZING SINGERS" with every singer's photo around it. layoutSingers() places the photos once it can measure the screen.
-function singersSlide() {
+function singersSlide(foot) {
   const ps = performers();
   return `<div class="slide sing" style="--n:${ps.length}">
     <div class="sing-ring">${ps.map((p, i) => `<span class="sing-pic" style="--i:${i}">${avatar(p.id, p.name, 'sing-av')}</span>`).join('')}
       <h1 class="sing-title"><span class="sing-num">${ps.length} amazing</span><span>singer${ps.length === 1 ? '' : 's'}</span></h1></div>
-    <div class="slide-foot">${followFoot()}</div>
+    ${foot || `<div class="slide-foot">${followFoot()}</div>`}
   </div>`;
 }
 // Photos go in a ring: a full row along the top and bottom and a column down each side, in running order clockwise
@@ -2970,30 +3023,35 @@ function layoutSingers() {
   const W = ring.clientWidth, H = ring.clientHeight;
   if (!n || !W || !H) return;
   const GAP = 0.14; // space between photos, as a share of a photo
+  // On the pre-show slides the QR corner sits over the top-right: the top row stops short of it
+  const box = document.querySelector('#screen .cyc-join');
+  const cutBase = box ? Math.max(0, ring.getBoundingClientRect().right - box.getBoundingClientRect().left) : 0;
   let best = null;
   for (let d = Math.min(H * 0.24, W * 0.16); d > 8; d *= 0.98) { // never so big that the words get squeezed
     const step = d * (1 + GAP);
     const across = Math.floor((W + d * GAP) / step); // photos in the top and bottom rows
     const down = Math.floor((H - 2 * step + d * GAP) / step); // photos in each side column, between those rows
-    if (across < 2 || down < 0) continue;
-    if (2 * across + 2 * down >= n) { best = { d, across, down }; break; }
+    const topW = cutBase ? W - cutBase - d * GAP : W, acrossTop = Math.floor((topW + d * GAP) / step);
+    if (across < 2 || acrossTop < 1 || down < 0) continue;
+    if (acrossTop + across + 2 * down >= n) { best = { d, across, acrossTop, topW, down }; break; }
   }
   if (!best) return;
   const { d } = best;
   // Share the singers between the rows and the columns in proportion to the room each has, so the ring stays balanced
-  const cap = 2 * best.across + 2 * best.down;
+  const cap = best.acrossTop + best.across + 2 * best.down;
   // Both side columns get the same number (at least one each from 6 singers up, so the words are surrounded)
   let perSide = Math.min(best.down, Math.max(n >= 6 && best.down ? 1 : 0, Math.round((n * best.down) / cap)));
-  while (n - 2 * perSide > 2 * best.across) perSide++;
+  while (n - 2 * perSide > best.acrossTop + best.across) perSide++;
   const rows = n - 2 * perSide;
-  const count = { top: Math.ceil(rows / 2), bottom: Math.floor(rows / 2), right: perSide, left: perSide };
+  const top = Math.min(best.acrossTop, Math.ceil(rows / 2));
+  const count = { top, bottom: rows - top, right: perSide, left: perSide };
   // Evenly spread along each side (centres), then walk clockwise
   const spots = [];
   const line = (m, from, to) => Array.from({ length: m }, (_, i) => (m === 1 ? (from + to) / 2 : from + ((to - from) * i) / (m - 1)));
   const r = d / 2, step = d * (1 + GAP);
-  for (const x of line(count.top, r, W - r)) spots.push([x, r]);
-  const sideFrom = r + step, sideTo = H - r - step;
-  const sideLine = (m) => (m ? Array.from({ length: m }, (_, i) => sideFrom + ((sideTo - sideFrom) * (i + 0.5)) / m) : []);
+  for (const x of line(count.top, r, best.topW - r)) spots.push([x, r]);
+  // Side columns share the space between the top and bottom rows evenly (each photo gets a whole cell, so they never overlap)
+  const sideLine = (m) => (m ? Array.from({ length: m }, (_, i) => step + ((H - 2 * step) * (i + 0.5)) / m) : []);
   for (const y of sideLine(count.right)) spots.push([W - r, y]);
   for (const x of line(count.bottom, r, W - r).reverse()) spots.push([x, H - r]);
   for (const y of sideLine(count.left).reverse()) spots.push([r, y]);
@@ -3043,14 +3101,14 @@ function fitJudge() {
 if (SCREEN) addEventListener('resize', fitJudge);
 
 // "PRIZE POOL:" then a line per place, "1ST: NINTENDO SWITCH 2" with its picture beside it
-function prizesSlide() {
+function prizesSlide(foot) {
   const list = prizeList();
   return `<div class="slide prz" style="--n:${list.length}">
     <h1 class="prz-title">${esc(prizeTitle())}</h1>
     <ul class="prz-list">${list.map((p, i) => `<li class="prz-row place-${p.n}" style="--i:${i}">
       <span class="prz-place">${PLACE[p.n]}:</span>${p.name ? `<span class="prz-name">${esc(p.name)}</span>` : ''}
       ${p.pic ? `<img class="prz-pic" src="${p.pic}" alt="">` : ''}</li>`).join('')}</ul>
-    <div class="slide-foot">${followFoot()}</div>
+    ${foot || `<div class="slide-foot">${followFoot()}</div>`}
   </div>`;
 }
 // Long prize names wrap onto more lines. Only if the prizes then don't fit the screen does the longest name get smaller,
@@ -3115,6 +3173,141 @@ function singerSlide(cur, phase) {
   </div>`;
 }
 
+// ---------------------------------------------------------------- pre-show slides
+// Before the show the big screen cycles through these, each for its own number of seconds (Setup → Pre-show slides).
+// The cycle runs off the clock (from when the host last went back to the welcome screen), so every screen shows the same slide.
+const SLIDES = [['welcome', 'Welcome'], ['sponsors', 'Brought to you by'], ['singers', 'The singers'], ['prizes', 'Prize pool'],
+  ['judges', 'Featuring judges'], ['thanks', 'Special thanks'], ['scan', 'Scan to vote & view show order']];
+const slideAll = () => Math.max(3, Number(config.slideSecs?.all) || 10);
+const slideSecs = (id) => Math.max(3, Number(config.slideSecs?.[id]) || slideAll());
+const sponsorList = () => (config.sponsors || []).filter((x) => photo(`sp-${x.id}`));
+const thanksList = () => (config.thanks || []).filter((x) => x.what || photo(`th-${x.id}`) || photo(`th-${x.id}-logo`));
+function slideHas(id) {
+  if (id === 'sponsors') return sponsorList().length > 0;
+  if (id === 'singers') return performers().length > 0;
+  if (id === 'prizes') return prizeList().length > 0;
+  if (id === 'judges') return judgeList().length > 0;
+  if (id === 'thanks') return thanksList().length > 0;
+  return true;
+}
+function slideNote(id) {
+  const n = { sponsors: (config.sponsors || []).length, singers: performers().length, prizes: prizeList().length, judges: judgeList().length, thanks: (config.thanks || []).length }[id];
+  if (id === 'welcome') return 'Logo and countdown to the show';
+  if (id === 'scan') return 'Big QR code and how to join';
+  if (id === 'sponsors' || id === 'thanks') return n ? `${n} saved` : 'Add some below (skipped until then)';
+  return n ? '' : 'Nothing to show yet (skipped)';
+}
+function cycleList() {
+  const off = config.slideOff || [];
+  const list = SLIDES.filter(([id]) => !off.includes(id) && slideHas(id)).map(([id]) => ({ id, secs: slideSecs(id) }));
+  return list.length ? list : [{ id: 'welcome', secs: 60 }];
+}
+function cycleNow() {
+  const list = cycleList(), total = list.reduce((a, x) => a + x.secs, 0);
+  let t = ((Date.now() - (live.preshowAt?.toMillis?.() ?? 0)) / (FAST ? 500 : 1000)) % total; // fast tests: a "second" is half a second
+  if (t < 0) t += total;
+  for (const x of list) { if (t < x.secs) return x; t -= x.secs; }
+  return list[0];
+}
+const onCycle = () => SCREEN && !live.current && !onBreak() && !inFinale() && !onSingers() && !onPrizes() && !onJudges();
+// "[THE VOICE UBCO 2027] starts in: 1h 02m 33s" along the bottom of slides 2 to 7 (the time is filled in by tick())
+function cycleFoot() {
+  const sm = showMs();
+  if (!sm) return `<div class="slide-foot">${followFoot()}</div>`;
+  return `<div class="slide-foot cd-foot"><img class="cd-logo" src="img/voice-ubco-2027-logo-line.webp" alt="The Voice UBCO 2027">
+    <span class="cd-text">${sm > Date.now() ? 'starts in: <b class="cd-time" data-show-cd></b>' : 'is starting shortly!'}</span></div>`;
+}
+// How many to a row, and how big (vh) each circle can be, for n circles
+function circleGrid(n, oneRowMax, oneRowUpTo = 5) {
+  const rows = n <= oneRowUpTo ? 1 : n <= 10 ? 2 : 3, cols = Math.ceil(n / rows);
+  return `--cols:${cols};--d:min(${rows === 1 ? oneRowMax : rows === 2 ? oneRowMax * 0.55 : oneRowMax * 0.38}vh, calc((82vw - ${cols - 1} * 3vw) / ${cols}))`;
+}
+function cycleSlide(id) {
+  const foot = cycleFoot();
+  if (id === 'welcome') {
+    const sm = showMs();
+    const line = sm && !showStarted() ? (sm > Date.now() ? 'The show starts in <span class="show-cd" data-show-cd></span>' : 'The show will be starting shortly!')
+      : config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : upNextText();
+    return `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
+      ${line ? `<p class="lede">${line}</p>` : ''}</div>`;
+  }
+  if (id === 'singers') {
+    // "14 AMAZING SINGERS" across the top, every singer's photo in rows below (sized by fitCycle)
+    const ps = performers();
+    return `<div class="slide cyc-slide"><h1 class="cyc-head sing-head"><span><span class="sing-num">${ps.length} amazing</span> singer${ps.length === 1 ? '' : 's'}</span></h1>
+      <ul class="circles sing-grid">${ps.map((p, i) => `<li style="--i:${i}">${avatar(p.id, p.name, 'circle')}</li>`).join('')}</ul>${foot}</div>`;
+  }
+  if (id === 'prizes') return prizesSlide(foot);
+  if (id === 'sponsors') {
+    const list = sponsorList();
+    return `<div class="slide cyc-slide"><h1 class="jin-head cyc-head"><span>Brought to you by:</span></h1>
+      <ul class="circles" style="${circleGrid(list.length, 46)}">${list.map((x, i) => `<li style="--i:${i}"><img class="circle" src="${photo(`sp-${x.id}`)}" alt="${esc(x.name || 'Sponsor')}"></li>`).join('')}</ul>${foot}</div>`;
+  }
+  if (id === 'judges') {
+    const js = judgeList();
+    return `<div class="slide cyc-slide"><h1 class="jin-head cyc-head"><span>Featuring judges:</span></h1>
+      <ul class="circles feat" style="${circleGrid(js.length, 44, 6)}">${js.map((j, i) => { const logo = photo(`${j.id}-logo`); return `<li style="--i:${i}"><span class="feat-pic">${avatar(j.id, j.name, 'circle')}${logo ? `<img class="feat-logo" src="${logo}" alt="">` : ''}</span></li>`; }).join('')}</ul>${foot}</div>`;
+  }
+  if (id === 'thanks') {
+    const list = thanksList();
+    return `<div class="slide cyc-slide"><h1 class="jin-head cyc-head"><span>Special thanks:</span></h1>
+      <ul class="circles thx" style="${circleGrid(list.length, 30)}">${list.map((x, i) => { const pic = photo(`th-${x.id}`), logo = photo(`th-${x.id}-logo`); return `<li style="--i:${i}">
+        ${pic ? `<img class="circle" src="${pic}" alt="">` : ''}
+        ${x.what ? `<b class="thx-what">${esc(x.what)}</b>` : ''}
+        ${logo ? `<span class="thx-by">Provided by:</span><img class="circle thx-logo" src="${logo}" alt="${esc(x.by || '')}">` : x.by ? `<span class="thx-by">Provided by: ${esc(x.by)}</span>` : ''}</li>`; }).join('')}</ul>${foot}</div>`;
+  }
+  // scan: the QR code moves to the middle and grows, with how to join beside it
+  const code = secret?.code || '', open = config.joinOpen && code;
+  return `<div class="slide cyc-slide scan"><h1 class="jin-head cyc-head"><span>Scan to vote <span class="amp">&amp;</span> view show order</span></h1>
+    <div class="scan-body"><div class="qr join-qr scan-qr">${qrSvg(open ? joinUrl(code) : siteUrl())}</div>
+      <ol class="scan-steps">
+        <li><b>1</b><span>Point your phone's camera at the code</span></li>
+        <li><b>2</b><span>Sign in with Google</span></li>
+        <li><b>3</b><span>${open ? `Check in with the code <span class="code">${esc(code)}</span>` : 'Check in when the show starts: the code goes up on this screen'}</span></li>
+        <li><b>4</b><span>See who's up next, and vote after every singer</span></li>
+      </ol></div>${foot}</div>`;
+}
+const siteUrl = () => `${location.origin}${location.pathname}`;
+// The check-in corner on the pre-show slides: the QR code always (before check-in opens it just opens the page),
+// the code and its timer bar once check-in is open, and how many people have checked in
+function cycleJoin() {
+  const code = secret?.code || '', open = config.joinOpen && code;
+  return `<aside class="join-box corner cyc-join"><div class="qr join-qr">${qrSvg(open ? joinUrl(code) : siteUrl())}</div>
+    <div>${open ? `<span class="k">Code</span><div class="code">${esc(code)}</div>${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}` : '<span class="k">Scan to join</span>'}
+    <div class="jb-count">${audience.length} checked in</div></div></aside>`;
+}
+// Keep the slides clear of the corner box
+function fitCycle() {
+  const el = $('screen'), box = el.querySelector('.cyc-join');
+  el.style.setProperty('--jb-w', box ? `${box.offsetWidth}px` : '0px');
+  el.style.setProperty('--jb-h', box ? `${box.offsetHeight}px` : '0px');
+  // A long heading shrinks to fit beside the corner
+  const h = el.querySelector('.cyc-head');
+  if (h) {
+    h.style.fontSize = '';
+    let f = parseFloat(getComputedStyle(h).fontSize);
+    for (let k = 0; k < 30 && (h.firstElementChild || h).scrollWidth > h.clientWidth + 1; k++) { f *= 0.95; h.style.fontSize = `${f}px`; }
+  }
+  // Singer photos: as big as they can be with everyone fitting in rows
+  const g = el.querySelector('.sing-grid');
+  if (g) {
+    const slide = g.parentElement, cs = getComputedStyle(slide);
+    const H = slide.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (slide.querySelector('.cyc-head')?.offsetHeight || 0)
+      - (slide.querySelector('.slide-foot')?.offsetHeight || 0) - parseFloat(getComputedStyle(g).marginTop) - 8;
+    const n = g.children.length, W = g.clientWidth, GAP = 0.18;
+    let best = { d: 0, cols: 1 };
+    for (let cols = 1; cols <= n; cols++) {
+      const rows = Math.ceil(n / cols);
+      const d = Math.min(W / (cols + GAP * (cols - 1)), H / (rows + GAP * (rows - 1)), H * 0.6);
+      if (d > best.d) best = { d, cols };
+    }
+    g.style.setProperty('--cols', best.cols);
+    g.style.setProperty('--d', `${Math.floor(best.d)}px`);
+    g.style.setProperty('--gap', `${Math.floor(best.d * GAP)}px`);
+  }
+}
+if (SCREEN) addEventListener('resize', () => { if ($('screen').querySelector('.cycle-mode')) { fitCycle(); layoutSingers(); } });
+
 function renderScreen() {
   const el = $('screen');
   if (!isOwner()) {
@@ -3128,8 +3321,10 @@ function renderScreen() {
   const phase = cur ? live.phase : 'preshow';
   const code = secret?.code || '';
   const finale = inFinale();
+  const cyc = onCycle() ? cycleNow() : null;
+  el._cycle = cyc?.id || '';
   // The check-in box tucks into the top corner (and steps aside for the results finale)
-  const join = config.joinOpen && code && !finale && !onSingers() && !onPrizes() && !onJudges() ? `<aside class="join-box corner">
+  const join = cyc ? (cyc.id === 'scan' ? '' : cycleJoin()) : config.joinOpen && code && !finale && !onSingers() && !onPrizes() && !onJudges() ? `<aside class="join-box corner">
       <div class="qr">${qrSvg(joinUrl(code))}</div>
       <div><span class="k">Code</span><div class="code">${esc(code)}</div>
       ${rotating() ? '<div class="rotate-bar"><span data-rotate-bar></span></div>' : ''}</div>
@@ -3151,18 +3346,26 @@ function renderScreen() {
   } else if (onJudges()) {
     main = judgesSlide();
   } else if (!cur) {
-    main = `<div class="screen-center"><p class="presents presents-logo"><img src="img/kc-logo-wide-red.png" alt="SUO Karaoke Club"><span>presents…</span></p><h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
-      ${(() => { const t = config.joinOpen ? 'Scan to check in and vote for your favourite singers.' : upNextText(); return t ? `<p class="lede">${t}</p>` : ''; })()}
-      <p class="muted">${audience.length} checked in</p></div>`;
+    main = cycleSlide(cyc.id);
   } else {
     main = singerSlide(cur, phase);
   }
   const slide = !!cur;
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
-  const preshow = !cur && !onBreak() && !finale && !onSingers() && !onPrizes() && !onJudges();
-  setScene(el, `${soundNote}<div class="screen-inner${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}${onSingers() ? ' singers-mode' : ''}${onPrizes() ? ' prizes-mode' : ''}${onJudges() ? ' judges-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
-    <main>${main}</main>${join}</div>`, finale ? `finale-${live.step || 0}|` : `${onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? `judges-${live.step || 0}` : cur?.id || 'pre'}|${phase}`,
-    () => { fitSlide(); layoutSingers(); fitPrizes(); fitJudge(); tick(); startConfetti(); });
+  const preshow = !!cyc && cyc.id === 'welcome';
+  const cycCls = cyc ? ` cycle-mode cyc-${cyc.id}${cyc.id === 'prizes' ? ' prizes-mode' : ''}` : '';
+  const sceneKey = finale ? `finale-${live.step || 0}|` : cyc ? `pre-${cyc.id}|preshow` : `${onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? `judges-${live.step || 0}` : cur?.id || 'pre'}|${phase}`;
+  const after = () => { fitCycle(); fitSlide(); layoutSingers(); fitPrizes(); fitJudge(); tick(); startConfetti(); };
+  const full = `${soundNote}<div class="screen-inner${cycCls}${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}${onSingers() ? ' singers-mode' : ''}${onPrizes() ? ' prizes-mode' : ''}${onJudges() ? ' judges-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
+    <main>${main}</main>${join}</div>`;
+  // Only the check-in corner changed (a new code, someone checked in): swap just that, so the slide's own animations don't replay
+  const rest = `${soundNote}|${cycCls}|${main}`;
+  if (join && el._scene === sceneKey && el._rest === rest && el._join !== join && !el._exitTimer) {
+    const box = el.querySelector('.screen-inner > .join-box');
+    if (box) { box.outerHTML = join; el._join = join; el._html = full; fitCycle(); tick(); if (np) showNowPlaying(); return; }
+  }
+  el._rest = rest; el._join = join;
+  setScene(el, full, sceneKey, after);
   if (np) showNowPlaying();
 }
 $('screen').addEventListener('click', (e) => { if (e.target.id === 'screenSignIn') signIn(); });
@@ -3312,7 +3515,7 @@ function npArt(box, src) {
   if (src) art.decode().then(show, show); else show();
 }
 // The card is 1.3x its old size, shrunk step by step (down to 1x) while it would cover a logo, text or the QR code
-const NP_BLOCKERS = '#screen img, #screen h1, #screen h2, #screen p, #screen .slide-follow, #screen .join-box, #screen .break-next, #screen .sound-note';
+const NP_BLOCKERS = '#screen img, #screen h1, #screen h2, #screen p, #screen .slide-follow, #screen .cd-foot, #screen .scan-steps, #screen .join-box, #screen .break-next, #screen .sound-note';
 function npFit(el = $('nowPlaying')) {
   if (!el?.classList.contains('on')) return;
   const range = document.createRange();
@@ -3588,6 +3791,7 @@ function tick() {
   }
   const t = countdownText();
   for (const el of document.querySelectorAll('[data-countdown]')) el.textContent = t;
+  if (onCycle() && isOwner() && $('screen')._cycle !== cycleNow().id) scheduleRender();
   const sm = showMs(), cds = document.querySelectorAll('[data-show-cd]');
   if (sm && cds.length) {
     if (sm <= Date.now()) scheduleRender(); // "starting shortly"

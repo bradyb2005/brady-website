@@ -968,3 +968,92 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .aud-list input[type=range] { width: 100%; padding: 0; accent-color: var(--red); }
 .aud-pct { font-variant-numeric: tabular-nums; text-align: right; }
 @media (max-width: 560px) { .aud-list li { grid-template-columns: 1fr auto; } .aud-list input[type=range] { grid-column: 1 / 2; } }
+/* ---------- pre-show slide cycle (big screen) */
+.cycle-mode { padding: 0; }
+.cycle-mode:not(.cyc-welcome) main { place-items: stretch; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.cyc-welcome { padding: 3vh 4vw; }
+.cyc-welcome .lede .show-cd { color: var(--gold); font-variant-numeric: tabular-nums; }
+/* "24 checked in" just under the code's timer bar */
+.jb-count { margin-top: 1vh; font-size: 2.2vh; color: var(--muted); white-space: nowrap; }
+.cyc-join .k { display: block; }
+/* Footer: [THE VOICE UBCO 2027] starts in: 1h 02m */
+.cd-foot { gap: 2vw; font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: #fff; }
+.cd-logo { height: 7vh; width: auto; display: block; }
+.cd-text { font-size: 4.6vh; letter-spacing: .14em; white-space: nowrap; text-shadow: 0 0 .25em rgba(255, 255, 255, .3); }
+.cd-time { font-weight: 400; color: var(--gold); font-variant-numeric: tabular-nums; }
+/* The same pieces stay put from slide to slide: no fading or replaying */
+.cycle-mode .slide-foot { opacity: 1 !important; animation: none !important; }
+/* Slides 2 to 7: heading across the top (clear of the QR corner), circles in the middle, footer at the bottom */
+.cyc-slide { padding: 2.5vh 4vw 2.5vh; width: 100%; min-width: 0; }
+.cyc-head { font-size: min(9vh, 4.6vw); width: calc(100vw - 2 * var(--jb-w, 0px) - 8vw); max-width: 100%; text-align: center; overflow: hidden;
+  /* as tall as the QR corner, so what's below never runs under it */
+  min-height: max(0px, calc(var(--jb-h, 0px) - 2.5vh)); display: flex; align-items: center; justify-content: center;
+  animation: cyc-head-in .35s cubic-bezier(.2, .8, .3, 1) both; }
+.cyc-scan .cyc-head { width: 100%; min-height: 0; margin-top: 1vh; }
+.cyc-head > span { white-space: nowrap; }
+.cyc-head .amp { color: var(--red); }
+.circles { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; width: 100%; display: grid; place-content: center;
+  grid-template-columns: repeat(var(--cols), var(--d)); gap: 4vh 3vw; justify-items: center; align-content: center; }
+.circles > li { display: flex; flex-direction: column; align-items: center; animation: cyc-pop .4s cubic-bezier(.2, .9, .3, 1.25) both; animation-delay: calc(var(--i) * 50ms); }
+.circles .circle { width: var(--d); height: var(--d); border-radius: 50%; object-fit: cover; display: block; background: #fff;
+  box-shadow: 0 0 0 .5vh rgba(255, 255, 255, .12), 0 1.5vh 4vh rgba(0, 0, 0, .55), 0 0 5vh rgba(255, 31, 61, .3); }
+.circles span.circle { display: grid; place-items: center; font-size: calc(var(--d) * .3); background: linear-gradient(135deg, #3a0a14, #140b10); }
+/* Featuring judges: the logo on each photo's bottom-right edge, as on "Introducing your judges" */
+.feat-pic { position: relative; display: block; }
+.feat-logo { position: absolute; right: -14%; bottom: -6%; width: 62%; height: 34%; object-fit: contain;
+  filter: drop-shadow(0 0 1vh rgba(0, 0, 0, .9)) drop-shadow(0 .8vh 2vh rgba(0, 0, 0, .8)); }
+/* Special thanks: picture, PRIZES, Provided by:, logo */
+.thx > li { gap: 1.4vh; text-align: center; }
+.thx-what { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .08em;
+  font-size: calc(var(--d) * .22); line-height: 1; color: #fff; margin-top: .6vh; text-shadow: 0 0 .1em rgba(255, 31, 61, .9), 0 0 .35em rgba(255, 31, 61, .5); }
+.thx-by { font-family: 'Oswald', 'Avenir Next Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .2em;
+  font-size: calc(var(--d) * .1); color: var(--muted); }
+.circles .circle.thx-logo { width: calc(var(--d) * .62); height: calc(var(--d) * .62); }
+/* Singers and prizes keep clear of the QR corner */
+/* Same bottom padding on every slide, so the footer never moves; only the prize title and list keep clear of the corner */
+.cycle-mode .prz { padding: 5vh 6vw 2.5vh; }
+.cycle-mode .prz-title, .cycle-mode .prz-list { padding-right: max(0px, calc(var(--jb-w, 0px) - 2vw)); }
+.cycle-mode .prz-title { font-size: 11vh; animation-duration: .4s; width: fit-content; max-width: calc(100% - var(--jb-w, 0px)); padding-right: 0; align-self: flex-start; }
+.cycle-mode .prz-row { animation-duration: .35s; animation-delay: calc(.1s + var(--i) * .1s); }
+.cycle-mode .prz-pic { animation-duration: .4s; animation-delay: calc(.2s + var(--i) * .1s); }
+.cycle-mode .sing { padding-bottom: 2.5vh; }
+.cycle-mode .sing-ring.ready .sing-pic { animation-duration: .3s; animation-delay: calc(var(--i) * 15ms); }
+.cycle-mode .sing-ring.ready .sing-title { animation-duration: .45s; animation-delay: calc(var(--n) * 10ms); }
+/* Scan to vote: the big QR code in the middle with the steps beside it */
+.scan-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 5vw; width: 100%; }
+.qr.scan-qr { width: 52vh; height: 52vh; flex-shrink: 0; background: #fff; border-radius: 2.5vh; padding: 1.8vh;
+  box-shadow: 0 0 0 .6vh rgba(255, 255, 255, .12), 0 0 8vh rgba(255, 31, 61, .45); }
+.qr.scan-qr svg { width: 100%; height: 100%; display: block; }
+.scan-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3vh; max-width: 46vw; }
+.scan-steps li { display: flex; align-items: center; gap: 2vw; font-family: 'Montserrat', sans-serif; font-size: 4vh; line-height: 1.2; color: #fff;
+  animation: cyc-pop .4s cubic-bezier(.2, .9, .3, 1.2) both; }
+.scan-steps li:nth-child(2) { animation-delay: 60ms; } .scan-steps li:nth-child(3) { animation-delay: 120ms; } .scan-steps li:nth-child(4) { animation-delay: 180ms; }
+.scan-steps b { flex-shrink: 0; width: 7vh; height: 7vh; border-radius: 50%; display: grid; place-items: center; background: var(--red); color: #fff;
+  font-family: 'Montserrat', sans-serif; font-weight: 900; font-size: 3.8vh; box-shadow: 0 0 3vh rgba(255, 31, 61, .6); }
+.scan-steps .code { font-weight: 800; letter-spacing: .2em; color: var(--gold); }
+@keyframes cyc-pop { from { opacity: 0; transform: scale(.7); } }
+@keyframes cyc-head-in { from { opacity: 0; transform: translateY(-1.5vh); } }
+/* Slide to slide: a quick cut. The footer and the QR code are the same on both, so they don't move (the QR glides to the middle for "Scan to vote") */
+.vt-cycle #screen .cd-foot, .vt-cycle #screen .cycle-mode .slide-foot { view-transition-name: cyc-foot; }
+.vt-cycle #screen .join-qr { view-transition-name: join-qr; }
+.vt-cycle::view-transition-old(cyc-foot) { animation: none; opacity: 0; }
+.vt-cycle::view-transition-new(cyc-foot) { animation: none; }
+.vt-cycle::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
+.vt-cycle::view-transition-old(screen-main) { animation: cyc-out .15s ease-in both; }
+.vt-cycle::view-transition-new(screen-main) { animation: cyc-in .25s cubic-bezier(.2, .9, .3, 1) .05s both; }
+.vt-cycle::view-transition-old(root), .vt-cycle::view-transition-new(root) { animation-duration: .15s; }
+@keyframes cyc-out { to { opacity: 0; } }
+@keyframes cyc-in { from { opacity: 0; transform: scale(1.02); } }
+/* Setup: the slide list */
+.slide-list li { flex-wrap: wrap; }
+.slide-list .switch { flex: 1; min-width: 220px; }
+.slide-note { flex: 1; min-width: 140px; }
+.slide-all { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 10px; }
+.slide-all input { width: 80px; }
+.sub-head { margin: 18px 0 4px; }
+/* Pre-show singers slide: heading on top, photos in rows */
+.sing-head { font-family: 'Montserrat', sans-serif; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: .1em; color: #fff;
+  font-size: min(10vh, 5vw); text-shadow: 0 0 .08em rgba(255, 31, 61, .95), 0 0 .3em rgba(255, 31, 61, .6), .04em .05em 0 #b0001f; }
+.sing-grid { gap: var(--gap, 2vh); margin-top: 1vh; }
+.sing-grid > li { animation-duration: .3s; animation-delay: calc(var(--i) * 15ms); }
+.sing-grid .circle { font-size: calc(var(--d) * .32); }

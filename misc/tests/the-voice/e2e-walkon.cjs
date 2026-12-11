@@ -55,7 +55,8 @@ function toneWav(seconds, rate = 44100) { // a made-up 12-second song
   host.on('dialog', (d) => d.accept());
   await signIn(host, 'host@example.com');
   await host.click('button[data-tab=setup]'); await sleep(300);
-  await host.click('#loadTest'); await sleep(6000);
+  await host.click('#loadTest');
+  await host.waitForFunction(() => /Test data loaded|Couldn't load/.test(document.body.textContent), null, { timeout: 30000 }); await sleep(800); // done loading, not a fixed wait
   await host.click('button[data-tab=judges]'); await sleep(500);
   const first = await host.$eval('#tab-judges [data-walkon]', (b) => b.dataset.walkon);
   check(/\+ Walk-on/.test(await host.textContent(`#tab-judges [data-walkon="${first}"]`)), 'each judge has a + Walk-on button');

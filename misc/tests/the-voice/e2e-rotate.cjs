@@ -46,7 +46,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const browser = await chromium.launch({ args: ['--no-proxy-server'] });
   const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
   const host = await page(browser, { viewport: { width: 1280, height: 900 } });
-  await signIn(host, 'host@example.com');
+  await signIn(host, 'host@example.com', '&fast'); // fast: a new code every 12s, the old one works for 6s
   await host.click('button[data-tab=audience]'); await sleep(400);
   // Before check-in opens, the audience only sees a countdown to the show
   const early = await page(browser, phone);
@@ -58,7 +58,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await early.close();
   // big screen open too: both must not double-rotate
   const screen = await page(browser, { viewport: { width: 1600, height: 900 } });
-  await signIn(screen, 'host@example.com', '&screen'); await sleep(1000);
+  await signIn(screen, 'host@example.com', '&screen&fast'); await sleep(1000);
   const codeA = (await host.textContent('#audTop .code')).trim();
   check((await screen.textContent('#screen')).includes(codeA), `screen shows code ${codeA}`);
   check(/New code in \d+s/.test(await host.textContent('#audTop')), 'host sees countdown to next code');
@@ -68,21 +68,21 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check(codeB !== codeA, `"New code now" changed it (${codeA} -> ${codeB})`);
   const t0 = Date.now();
   let codeC = codeB;
-  while (codeC === codeB && Date.now() - t0 < 70000) { await sleep(500); codeC = (await host.textContent('#audTop .code')).trim(); }
+  while (codeC === codeB && Date.now() - t0 < 20000) { await sleep(500); codeC = (await host.textContent('#audTop .code')).trim(); }
   const took = Math.round((Date.now() - t0) / 1000);
-  check(codeC !== codeB && took >= 58 && took <= 63, `code changed on its own after ~60s (${took}s): ${codeB} -> ${codeC}`);
+  check(codeC !== codeB && took >= 11 && took <= 14, `code changed on its own after ~12s (60s in a real show) (${took}s): ${codeB} -> ${codeC}`);
   await sleep(1500);
   check((await screen.textContent('#screen')).includes(codeC), 'big screen shows the new code');
   check((await host.textContent('#audTop .code')).trim() === codeC, 'only rotated once (host and screen both open)');
   // someone typing the old code a few seconds late still gets in
   const fan1 = await page(browser, phone); await signIn(fan1, 'fan1@example.com');
   await fan1.fill('#joinName', 'Late Typer'); await fan1.fill('#joinCode', codeB); await fan1.click('#joinBtn'); await sleep(1000);
-  check(await fan1.isVisible('#audience'), 'old code still works within 30s');
+  check(await fan1.isVisible('#audience'), 'old code still works for a while (30s in a real show)');
   // a leaked old code after the grace period does not
-  await sleep(31000);
+  await sleep(6500);
   const fan2 = await page(browser, phone); await signIn(fan2, 'fan2@example.com');
   await fan2.fill('#joinName', 'Friend At Home'); await fan2.fill('#joinCode', codeB); await fan2.click('#joinBtn'); await sleep(1000);
-  check(!(await fan2.isVisible('#audience')) && (await fan2.textContent('#notice')).includes('changes every minute'), 'leaked old code refused after 30s');
+  check(!(await fan2.isVisible('#audience')) && (await fan2.textContent('#notice')).includes('changes every minute'), 'leaked old code refused after that');
   const cur = (await host.textContent('#audTop .code')).trim();
   await fan2.fill('#joinCode', cur); await fan2.click('#joinBtn'); await sleep(1000);
   check(await fan2.isVisible('#audience'), 'current code works');

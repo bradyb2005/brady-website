@@ -50,7 +50,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   check(!(await host.isVisible('#who')), 'it replaces the Host badge');
   const narrow = async () => (await host.$eval('#viewAs', (e) => e.getBoundingClientRect().width));
   await host.click('button[data-tab=setup]'); await sleep(300);
-  await host.click('#loadTest'); await sleep(6000);
+  await host.click('#loadTest');
+  await host.waitForFunction(() => /Test data loaded|Couldn't load/.test(document.body.textContent), null, { timeout: 30000 }); await sleep(800); // done loading, not a fixed wait
   check(await narrow() < 110, `the picker is only as wide as "Host" (${Math.round(await narrow())}px)`);
   const opts = await host.$$eval('#viewAs option', (os) => os.map((o) => o.value));
   check(opts[0] === '' && opts.includes('audience') && opts.some((v) => v.startsWith('judge:')) && opts.some((v) => v.startsWith('singer:')), `picker lists host, audience, judges and singers (${opts.length})`);
