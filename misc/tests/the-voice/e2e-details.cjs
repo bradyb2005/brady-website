@@ -93,6 +93,8 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   check((await host.$$('.details-box [data-dk=captain] input[type=radio]')).length === 2, 'Team captain shows its two choices as radio buttons');
   check(await host.isChecked('.details-box [data-dk=pronouns] input[value="He/Him"]'), 'the current answer is selected');
   await host.check('.details-box [data-dk=kfFound] input[value=no]');
+  check((await host.$$('.details-box [data-dk=tempo] input[type=radio]')).length === 21, 'tempo is multiple choice, like the sign-up form');
+  await host.check('.details-box [data-dk=tempo] input[value="+10%"]');
   const locked = await host.$$eval('.details-box .d-locked input', (bs) => bs.map((b) => [b.disabled, b.checked]));
   await (await host.$('.details-box .d-locked')).evaluate((el) => el.closest('.d-row').scrollIntoView({ block: 'center' }));
   await host.screenshot({ path: `${OUT}/det-02-agreements.png` });
@@ -111,6 +113,7 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   check(view.includes('Toes') && view.includes('12345678'), 'saved changes show in the window');
   const saved = await readDetails(host, pid);
   check(saved.song === 'Toes' && saved.studentNumber === '12345678' && saved.kfFound === 'no' && saved.consentShare === true && saved.consentRules === true, `changes are saved, agreements untouched (${saved.song}, ${saved.studentNumber}, ${saved.kfFound}, ${saved.consentShare})`);
+  check(saved.tempo === '+10%', `the tempo choice is saved (${saved.tempo})`);
   check(saved.groupSize === '2 People (duo)' && saved.captain === 'No' && saved.captainName === 'Sam Lee' && saved.pronouns === 'Any', `radio answers are saved, typing in Other picks it (${saved.captain}, ${saved.captainName}, ${saved.pronouns})`);
   await host.click('.details-box [data-d=edit]'); await sleep(200);
   await host.check('.details-box [data-dk=groupSize] input[value="1 Person (solo)"]');

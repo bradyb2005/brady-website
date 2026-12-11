@@ -849,6 +849,7 @@ function draftFromConfig() {
     audienceWeight: config.audienceWeight ?? 1,
     instagram: config.instagram ?? 'karaokeclub_suo',
     prizeTitle: config.prizeTitle ?? '',
+    showAt: localInputValue(showMs()),
     prizes: [0, 1, 2].map((k) => ({ name: config.prizes?.[k]?.name || '' })),
     singerInfo: singerInfoText(),
   };
@@ -1046,6 +1047,11 @@ function renderSetup() {
       ${hostStatus ? `<p class="small muted">${esc(hostStatus)}</p>` : ''}
     </article>` : ''}
     <article class="card">
+      <h3>The show</h3>
+      <p class="hint">When the show starts. Before then, singers, judges and the audience see a countdown when they sign in, and so does the big screen.</p>
+      <label class="w show-at">Show starts <input type="datetime-local" data-k="showAt" value="${esc(draft.showAt || '')}"></label>
+    </article>
+    <article class="card">
       <h3>Big screen</h3>
       <p class="hint">Shown along the bottom of each singer's slide: "FOLLOW [logo] : @handle". The SUO Karaoke Club logo is built in; upload a different one here only if you want to replace it.</p>
       <ul class="edit-list"><li class="screen-row">
@@ -1109,6 +1115,7 @@ onSetup('input', (e) => {
   if (t.dataset.k === 'audienceWeight') draft.audienceWeight = t.value;
   else if (t.dataset.k === 'instagram') draft.instagram = t.value;
   else if (t.dataset.k === 'prizeTitle') draft.prizeTitle = t.value;
+  else if (t.dataset.k === 'showAt') draft.showAt = t.value;
   else if (t.dataset.k === 'singerInfo') draft.singerInfo = t.value;
   else draft[t.dataset.k][t.dataset.i][t.dataset.f] = t.value;
   draftDirty = true;
@@ -1588,7 +1595,7 @@ async function saveSetup() {
     }
     await fs.setDoc(fs.doc(db, 'voice', 'config'), {
       performers: ps.map(({ email, ...p }) => p), judges: js, judgeEmails: emails, singerInfo: draft.singerInfo === DEFAULT_SINGER_INFO ? null : String(draft.singerInfo ?? ''), instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
-      prizeTitle: String(draft.prizeTitle || '').trim(), prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
+      prizeTitle: String(draft.prizeTitle || '').trim(), showAt: draft.showAt ? fs.Timestamp.fromDate(new Date(draft.showAt)) : null, prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
     }, { merge: true });
     if (clash) await fs.deleteDoc(fs.doc(db, 'voiceAudience', clash.id));
     draftDirty = false;
@@ -1763,7 +1770,7 @@ function renderJudge() {
   if (list._sig !== sig) {
     list._sig = sig;
     list.innerHTML = `${locked ? '<p class="notice">The host has locked scoring. Your scores are final.</p>' : ''}
-      ${order.length ? '' : '<article class="card center"><h3>Nobody has performed yet.</h3><p class="muted">Each singer appears here as they take the stage.</p></article>'}
+      ${order.length ? '' : `<article class="card center"><h3>${showMs() && !showStarted() ? waitingHeadline(false) : 'Nobody has performed yet.'}</h3>${showMs() && !showStarted() ? `<p class="show-when">📅 ${esc(showWhenText())}</p>` : ''}<p class="muted">Each singer appears here as they take the stage.</p></article>`}
       ${order.map((p) => `<article class="card jcard${p.id === live.current ? ' live' : ''}${locked ? ' locked' : ''}" data-pid="${p.id}">
         <div class="jhead">${avatar(p.id, p.name, 'md')}<div class="jname"><h3>${esc(p.name)}</h3>${songLine(p) ? `<p class="muted">${songLine(p)}</p>` : ''}</div>
           ${p.id === live.current ? '<span class="phase phase-performing">On stage</span>' : ''}</div>
@@ -1928,8 +1935,9 @@ function renderAudienceStage() {
       ${upNext ? `<p class="up-next">Up next: ${avatar(upNext.id, upNext.name, 'sm')} <b>${esc(upNext.name)}</b></p>` : ''}`;
   } else if (!cur && myPid()) {
     const me = perfById(myPid());
-    html = `${avatar(me.id, me.name, 'lg')}<p class="eyebrow">You're singing tonight${me.first ? `, ${esc(me.first)}` : ''} 🎤</p>
-      <h2>${Object.keys(votesMine()).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
+    html = `${avatar(me.id, me.name, 'lg')}<p class="eyebrow">You're singing ${esc(showDayWord())}${me.first ? `, ${esc(me.first)}` : ''} 🎤</p>
+      <h2>${waitingHeadline(Object.keys(votesMine()).length)}</h2>
+      ${showMs() && !showStarted() ? `<p class="show-when">📅 ${esc(showWhenText())}</p>` : ''}
       <p class="muted">You're number <b>${perfNumber(me.id)}</b> of ${performers().length} in the running order. Keep this page open: you can vote on every other singer as soon as their song ends.</p>`;
   } else if (cur && cur.id === myPid()) {
     html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">${phase === 'performing' ? "You're on!" : phase === 'voting' ? 'Voting is open for you' : 'Voting closed'}</p>
@@ -1938,7 +1946,8 @@ function renderAudienceStage() {
       <p class="muted">${phase === 'performing' ? 'Break a leg! 🎤' : phase === 'voting' ? "You can't vote on your own song. The audience and judges are scoring you now." : 'Nice job! Your scores are revealed at the end of the show.'}</p>`;
   } else if (!cur) {
     html = `<p class="eyebrow">You're checked in${myJoin?.name ? `, ${esc(myJoin.name.split(' ')[0])}` : ''} 🎤</p>
-      <h2>${Object.keys(votesMine()).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
+      <h2>${waitingHeadline(Object.keys(votesMine()).length)}</h2>
+      ${showMs() && !showStarted() ? `<p class="show-when">📅 ${esc(showWhenText())}</p>` : ''}
       <p class="muted">Keep this page open. Voting shows up here as soon as each song ends.</p>`;
   } else if (phase === 'performing') {
     html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
@@ -2602,7 +2611,7 @@ $('singerNotes').addEventListener('click', (e) => {
   render();
   if (b.dataset.note === 'ok') notice('Thanks!', '', 2000);
 });
-// Singers' two tabs: Voting (the stage, like the audience) and My details (their sign-up form)
+// Singers' two tabs: Live (the stage, like the audience) and My details (their sign-up form)
 $('singerTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-stab]');
   if (!b) return;
@@ -2679,13 +2688,18 @@ function detailField(k, v) {
     const known = opts.some(([val]) => val === cur);
     const isOther = other && cur && !known;
     if (cur && !known && !other) opts = [...opts, [cur, cur]]; // keep an answer that isn't one of today's choices
-    return `<div class="opts d-opts${k === 'key' ? ' inline' : ''}" data-dk="${k}" data-kind="radio" role="radiogroup" aria-label="${esc(SLABELS[k])}">
+    return `<div class="opts d-opts${k === 'key' || k === 'tempo' ? ' inline' : ''}" data-dk="${k}" data-kind="radio" role="radiogroup" aria-label="${esc(SLABELS[k])}">
       ${opts.map(([val, label]) => `<label class="opt"><input type="radio" name="d-${k}" value="${esc(val)}"${cur === val ? ' checked' : ''}> <span>${esc(label)}</span></label>`).join('')}
       ${other ? `<label class="opt opt-other"><input type="radio" name="d-${k}" value="__other"${isOther ? ' checked' : ''}> <span>Other:</span> <input class="other-text" value="${isOther ? esc(cur) : ''}" maxlength="60" aria-label="Other"></label>` : ''}
     </div>`;
   };
   if (DETAIL_BOOL.has(k)) return radioSet([['true', 'Yes'], ['false', 'No']], String(!!v), false);
   if (k === 'kfFound') return radioSet([['yes', 'Yes'], ['no', 'No']], v || '', false);
+  // Tempo: the same steps as the sign-up form's slider (original first, then faster, then slower)
+  if (k === 'tempo') {
+    const steps = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, -5, -10, -15, -20, -25, -30, -35, -40, -45, -50].map(tempoText);
+    return radioSet(steps.map((t) => [t, t]), v || '', false);
+  }
   if (SQ[k]) return radioSet(SQ[k].map((o) => [o, o]), v || '', DETAIL_OTHER.has(k));
   if (k === 'about') return `<textarea data-dk="about" rows="4" maxlength="2000">${esc(v ?? '')}</textarea>`;
   return `<input data-dk="${k}" value="${esc(v ?? '')}" maxlength="${DETAIL_MAX[k] || 120}">`;
@@ -3212,6 +3226,35 @@ function musicStatus() {
 }
 
 // ---------------------------------------------------------------- render + timer
+// ---- When the show starts (Setup → The show). Before then, waiting screens and the big screen count down to it.
+const showMs = () => config.showAt?.toMillis?.() ?? null;
+const showStarted = () => !!live.current || (live.opened || []).length > 0;
+const localInputValue = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+function untilText(ms) {
+  const left = Math.max(0, ms - Date.now()), s = Math.floor(left / 1000);
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const two = (n) => String(n).padStart(2, '0');
+  return d ? `${d}d ${h}h ${two(m)}m` : h ? `${h}h ${two(m)}m ${two(sec)}s` : `${m}:${two(sec)}`;
+}
+// "tonight", "tomorrow night", or "on Fri, Dec 18"
+function showDayWord() {
+  const ms = showMs();
+  if (!ms) return 'tonight';
+  const day = (t) => new Date(t).toDateString(), at = new Date(ms);
+  if (day(ms) === day(Date.now())) return at.getHours() >= 17 ? 'tonight' : 'today';
+  if (day(ms) === day(Date.now() + 86400000)) return at.getHours() >= 17 ? 'tomorrow night' : 'tomorrow';
+  return `on ${at.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })}`;
+}
+const showWhenText = () => { const ms = showMs(); return ms ? new Date(ms).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; };
+// The big line on a waiting screen before anyone has sung
+function waitingHeadline(voted) {
+  if (voted || showStarted()) return 'Next singer coming up';
+  const ms = showMs();
+  if (ms && ms > Date.now()) return `The show starts in <span class="show-cd" data-show-cd>${untilText(ms)}</span>`;
+  if (ms) return 'The show will be starting shortly!';
+  return "The show hasn't started yet";
+}
+
 // Score tiles: a label that doesn't fit on one line goes onto two smaller lines (same height)
 function fitStatLabels() {
   for (const k of document.querySelectorAll('.stat .k')) {
@@ -3377,6 +3420,11 @@ function tick() {
   }
   const t = countdownText();
   for (const el of document.querySelectorAll('[data-countdown]')) el.textContent = t;
+  const sm = showMs(), cds = document.querySelectorAll('[data-show-cd]');
+  if (sm && cds.length) {
+    if (sm <= Date.now()) scheduleRender(); // "starting shortly"
+    else for (const el of cds) el.textContent = untilText(sm);
+  }
   if (live.phase === 'voting' && live.endsAt && secondsLeft() === 0) {
     // The host's control page closes voting when the timer runs out
     if (isOwner() && !SCREEN && !closing) { closing = true; closeVoting().finally(() => { closing = false; }); }

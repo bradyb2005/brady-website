@@ -149,5 +149,23 @@ const lineup = (p) => sdkDo(p, "return (await f.getDoc(f.doc(db, 'voice', 'confi
   await singer.reload(); await sleep(2500);
   await singer.click('[data-stab=details]'); await sleep(1000);
   check(await singer.isVisible('#sSubmit') && !(await singer.isDisabled('#sform input[name=song]')), 'No deadline opens it again');
+  // 5. Show date and time: a countdown before the show, "starting shortly" once it's past
+  const setShow = async (ms) => {
+    await host.click('button[data-tab=setup]'); await sleep(300);
+    await host.fill('#tab-setup [data-k=showAt]', new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+    await host.click('#tab-setup [data-setup=save]'); await sleep(1500);
+  };
+  await setShow(Date.now() + 2 * 3600000 + 120000);
+  await singer.click('[data-stab=vote]'); await sleep(1500);
+  check((await singer.textContent('[data-stab=vote]')).trim() === 'Live', 'the singer\'s first tab is called Live');
+  const wait1 = await singer.textContent('#stage');
+  check(/The show starts in 2h \d\dm \d\ds/.test(wait1) && /📅/.test(wait1), `the singer sees a countdown to the show (${wait1.replace(/\s+/g, ' ').trim().slice(0, 140)})`);
+  check(/You're singing (tonight|today|tomorrow|tomorrow night|on \w+)/.test(wait1), 'and when they\'re singing');
+  const t1 = await singer.textContent('[data-show-cd]'); await sleep(2200);
+  check(t1 !== await singer.textContent('[data-show-cd]'), 'the countdown ticks');
+  await singer.screenshot({ path: `${OUT}/chg-06-countdown.png` });
+  await setShow(Date.now() - 60000);
+  await sleep(1500);
+  check(/The show will be starting shortly!/.test(await singer.textContent('#stage')), 'once the time has passed: starting shortly');
   await browser.close();
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });
