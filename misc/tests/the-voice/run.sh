@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs The Voice tests against the Firebase emulators (nothing touches the real database).
 #   ./run.sh            all of them
-#   ./run.sh e2e.cjs    just one (rules.test.mjs, e2e.cjs, e2e-rotate.cjs, e2e-legacy.cjs, e2e-screen.cjs, e2e-transitions.cjs, e2e-finale.cjs, e2e-music.cjs, e2e-testdata.cjs, e2e-viewas.cjs)
+#   ./run.sh e2e.cjs    just one (rules.test.mjs, e2e.cjs, e2e-rotate.cjs, e2e-legacy.cjs, e2e-screen.cjs, e2e-transitions.cjs, e2e-finale.cjs, e2e-music.cjs, e2e-testdata.cjs, e2e-viewas.cjs, e2e-walkon.cjs)
 # Screenshots go in ./shots. Needs Node, Python 3, Java (for the Firestore emulator) and Playwright with Chromium.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,7 +19,7 @@ sleep 1
 cp ../../firestore.rules firestore.rules
 
 TESTS=("$@")
-[ ${#TESTS[@]} -gt 0 ] || TESTS=(rules.test.mjs e2e.cjs e2e-rotate.cjs e2e-legacy.cjs e2e-screen.cjs e2e-transitions.cjs e2e-finale.cjs e2e-music.cjs e2e-testdata.cjs, e2e-viewas.cjs)
+[ ${#TESTS[@]} -gt 0 ] || TESTS=(rules.test.mjs e2e.cjs e2e-rotate.cjs e2e-legacy.cjs e2e-screen.cjs e2e-transitions.cjs e2e-finale.cjs e2e-music.cjs e2e-testdata.cjs, e2e-viewas.cjs, e2e-walkon.cjs)
 FAILED=()
 for t in "${TESTS[@]}"; do
   echo "=== $t"

@@ -18,6 +18,7 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | `e2e-music.cjs` | The now-playing helper in pretend-music mode: the screen's card, the host's fade out / fade in buttons, other sites blocked |
 | `e2e-testdata.cjs` | Setup's "Load test data" (singers, judges, fans, scores) and "Put my setup back" |
 | `e2e-viewas.cjs` | The host's "View as" picker: audience, judge and singer views, nothing saved in a preview, back to host |
+| `e2e-walkon.cjs` | Judges' walk-on clips: pick a song, choose the start, save a 5-second clip; the big screen plays it as that judge appears, nothing for a judge without one; removing it |
 | `e2e-transitions.cjs` | Smooth phase changes on the big screen (fades, the singer gliding into the score); small updates do not animate. Mid-transition frames go in `shots/t-*.png` |
 
 Screenshots of each step go in `shots/` (not committed).

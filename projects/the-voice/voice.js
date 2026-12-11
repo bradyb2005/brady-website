@@ -20,6 +20,7 @@
 //   voiceJudgeScores/{pid_uid} { pid, uid, email, score 0-10, note, at }                  self + host read
 //   voicePhotos/{id}      { data: "data:image/jpeg;base64,…", updatedAt }  photo of a singer (performer id) or judge
 //                         (judge id). Shrunk in the browser so it fits in a document.           public read, host write
+//                         {judge id}-walkon holds "data:audio/wav;base64,…": the few seconds played as that judge is revealed
 //
 // No scores are ever shown to the room. The show ends with a results finale on the big screen (top 10 and top 5 in
 // running order, then 3rd, 2nd and 1st), which the host steps through one reveal at a time.
@@ -1003,6 +1004,7 @@ function renderSetup() {
         <input data-k="judges" data-i="${i}" data-f="email" value="${esc(j.email)}" placeholder="Google email" type="email" maxlength="120" aria-label="Judge ${i + 1} email">
         <input data-k="judges" data-i="${i}" data-f="title" value="${esc(j.title || '')}" placeholder="Title, e.g. VP Events, SUO Music Club" maxlength="60" title="Shown under their name when they're introduced" aria-label="Judge ${i + 1} title">
         <span class="photo-slot"><button class="photo-btn logo jlogo" data-photo="${j.id}-logo" title="${photo(`${j.id}-logo`) ? 'Change logo' : 'Add a logo shown next to their name when they are introduced (optional)'}">${photo(`${j.id}-logo`) ? `<img src="${photo(`${j.id}-logo`)}" alt="">` : '<span>+ Logo</span>'}</button>${photo(`${j.id}-logo`) ? `<button class="photo-del" data-photo-del="${j.id}-logo" title="Remove logo" aria-label="Remove logo">✕</button>` : ''}</span>
+        <span class="walkon-slot">${walkonButtons(j.id)}</span>
         <label class="w">Weight <input data-k="judges" data-i="${i}" data-f="weight" value="${esc(j.weight)}" type="number" min="0" step="0.5"></label>
         <span class="pct">${pct(j.weight)}</span>
         <button class="btn sm ghost trash" data-del="judges" data-i="${i}" title="Delete" aria-label="Delete ${esc(j.name || 'judge')}">${TRASH}</button>
@@ -1105,6 +1107,12 @@ onSetup('click', async (e) => {
   if (!t) return;
   if (t.dataset.flagPick) { openFlagPicker(t, Number(t.dataset.flagPick)); return; }
   if (t.dataset.photo) { pickPhoto(t.dataset.photo); return; }
+  if (t.dataset.walkon) { walkonFor = t.dataset.walkon; walkonInput.value = ''; walkonInput.click(); return; }
+  if (t.dataset.walkonPlay) { playWalkon(t.dataset.walkonPlay); return; }
+  if (t.dataset.walkonDel) {
+    if (confirm('Remove this walk-on clip?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', `${t.dataset.walkonDel}-walkon`)).catch(fail("Couldn't remove the clip"));
+    return;
+  }
   if (t.dataset.photoDel) {
     if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voicePhotos', t.dataset.photoDel)).catch(fail("Couldn't remove the photo"));
     return;
@@ -1177,6 +1185,110 @@ function openFlagPicker(btn, i, opts) {
 let photoFor = null;
 const photoInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', hidden: true });
 document.body.append(photoInput);
+// ---- judge walk-on clips: pick any song, choose where the clip starts and how long it runs, and it's trimmed
+// here (mono, 22 kHz WAV, faded out at the end) so it fits in a document. The big screen plays it as the judge appears.
+const WALKON_RATE = 22050, WALKON_MAX = 10;
+let walkonFor = '';
+const walkonInput = Object.assign(document.createElement('input'), { type: 'file', accept: 'audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac,.aif,.aiff', hidden: true });
+document.body.append(walkonInput);
+function walkonButtons(id) {
+  const has = !!photo(`${id}-walkon`);
+  return has
+    ? `<button class="btn sm ghost" data-walkon-play="${id}" title="Play the walk-on clip" aria-label="Play the walk-on clip">▶</button><button class="btn sm" data-walkon="${id}" title="Change the clip played when they're revealed">♪ Walk-on</button><button class="photo-del walkon-del" data-walkon-del="${id}" title="Remove the walk-on clip" aria-label="Remove the walk-on clip">✕</button>`
+    : `<button class="btn sm ghost" data-walkon="${id}" title="Pick a song: a few seconds of it play on the big screen when they're revealed (optional)">+ Walk-on</button>`;
+}
+const walkonPlayer = new Audio();
+function playWalkon(id) {
+  const clip = photo(`${id}-walkon`);
+  if (!clip) return;
+  if (!walkonPlayer.paused && walkonPlayer.src === clip) { walkonPlayer.pause(); return; }
+  walkonPlayer.src = clip; walkonPlayer.currentTime = 0; walkonPlayer.play().catch(() => {});
+}
+// Mono 16-bit WAV as a data URL
+function wavDataUrl(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 0x7fff, true);
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+async function cutWalkon(buffer, start, len) {
+  const off = new OfflineAudioContext(1, Math.ceil(len * WALKON_RATE), WALKON_RATE);
+  const src = off.createBufferSource(), g = off.createGain();
+  src.buffer = buffer; src.connect(g); g.connect(off.destination);
+  const fade = Math.min(0.6, len / 4);
+  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.03);
+  g.gain.setValueAtTime(1, len - fade); g.gain.linearRampToValueAtTime(0, len);
+  src.start(0, start, len);
+  return wavDataUrl((await off.startRendering()).getChannelData(0), WALKON_RATE);
+}
+const mss = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+// Resolves to the clip's data URL, or null if cancelled
+function walkonEditor(file, name) {
+  return new Promise((resolve, reject) => {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    file.arrayBuffer().then((b) => ac.decodeAudioData(b)).then((buffer) => {
+      const dur = buffer.duration;
+      const wrap = document.createElement('div');
+      wrap.className = 'crop-modal';
+      wrap.innerHTML = `<div class="crop-box walkon-box" role="dialog" aria-modal="true" aria-label="Walk-on clip">
+        <h3>Walk-on clip <span class="muted small">${esc(name)}</span></h3>
+        <p class="muted small">${esc(file.name)} · ${mss(dur)}</p>
+        <label class="field"><span>Starts at <b data-w="startTxt">0:00.0</b></span><input type="range" data-w="start" min="0" step="0.1" value="0"></label>
+        <label class="field"><span>Length (seconds)</span><input type="number" data-w="len" min="1" max="${WALKON_MAX}" step="0.5" value="5"></label>
+        <p class="hint">Plays on the big screen the moment they're revealed. It fades out at the end.</p>
+        <div class="actions"><button class="btn sm ghost" data-w="play">▶ Preview</button><span class="spacer"></span><button class="btn ghost" data-w="cancel">Cancel</button><button class="btn primary" data-w="save">Save</button></div>
+      </div>`;
+      document.body.append(wrap);
+      const q = (k) => wrap.querySelector(`[data-w="${k}"]`);
+      const len = () => Math.max(1, Math.min(WALKON_MAX, Number(q('len').value) || 5, dur));
+      const sync = () => { q('start').max = Math.max(0, dur - len()).toFixed(1); if (Number(q('start').value) > Number(q('start').max)) q('start').value = q('start').max; q('startTxt').textContent = mss(Number(q('start').value)); };
+      sync();
+      let playing = null;
+      const stop = () => { try { playing?.stop(); } catch { /* already stopped */ } playing = null; q('play').textContent = '▶ Preview'; };
+      const close = (v) => { stop(); wrap.remove(); ac.close(); resolve(v); };
+      q('start').addEventListener('input', () => { sync(); if (playing) { stop(); q('play').click(); } });
+      q('len').addEventListener('input', sync);
+      q('play').addEventListener('click', () => {
+        if (playing) return stop();
+        const src = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime, L = len(), fade = Math.min(0.6, L / 4);
+        src.buffer = buffer; src.connect(g); g.connect(ac.destination);
+        g.gain.setValueAtTime(1, t + L - fade); g.gain.linearRampToValueAtTime(0, t + L);
+        src.start(0, Number(q('start').value), L);
+        src.onended = () => { if (playing === src) stop(); };
+        playing = src; q('play').textContent = '■ Stop';
+      });
+      q('cancel').addEventListener('click', () => close(null));
+      wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(null); });
+      q('save').addEventListener('click', async () => {
+        q('save').disabled = true; q('save').textContent = 'Saving…';
+        try { const data = await cutWalkon(buffer, Number(q('start').value), len()); close(data); } catch (err) { stop(); wrap.remove(); ac.close(); reject(err); }
+      });
+      q('start').focus();
+    }).catch((err) => { ac.close(); reject(err); });
+  });
+}
+walkonInput.addEventListener('change', async () => {
+  const file = walkonInput.files[0], id = walkonFor;
+  if (!file || !id) return;
+  const j = judgeList().find((x) => x.id === id) || draft?.judges?.find((x) => x.id === id);
+  try {
+    const data = await walkonEditor(file, j?.name || 'Judge');
+    if (!data) return;
+    setupStatus = 'Saving walk-on clip…'; redrawSetup();
+    await fs.setDoc(fs.doc(db, 'voicePhotos', `${id}-walkon`), { data, updatedAt: fs.serverTimestamp() });
+    setupStatus = '✓ Walk-on clip saved';
+  } catch (err) {
+    setupStatus = err?.code ? `Couldn't save the clip: ${err.code}` : "Couldn't read that file. Try an MP3, M4A or WAV.";
+  }
+  redrawSetup();
+});
+
 function pickPhoto(id) {
   photoFor = id;
   photoInput.value = '';
@@ -2709,6 +2821,22 @@ function unlockSound() {
     .catch(() => { sound.muted = false; });
 }
 if (SCREEN) for (const ev of ['pointerdown', 'keydown']) document.addEventListener(ev, unlockSound);
+// A judge's walk-on clip plays the moment they appear on the "Introducing your judges" slides
+let lastWalkon;
+function maybeWalkon() {
+  if (!SCREEN || !isOwner()) return;
+  const js = judgeList();
+  for (const j of js) photo(`${j.id}-walkon`); // load them all well ahead of their reveal
+  const i = onJudges() ? Math.min(live.step || 0, js.length) : 0, key = i ? js[i - 1].id : '';
+  const first = lastWalkon === undefined;
+  if (key === lastWalkon) return;
+  lastWalkon = key;
+  if (!key) { walkonPlayer.pause(); return; }
+  if (first) return; // don't play when the screen opens partway through
+  const clip = photo(`${key}-walkon`);
+  if (!clip) { walkonPlayer.pause(); return; }
+  walkonPlayer.src = clip; walkonPlayer.currentTime = 0; walkonPlayer.play().catch(() => {});
+}
 function maybePlaySound() {
   if (!SCREEN || !isOwner()) return;
   const at = live.soundAt?.toMillis?.() ?? null;
@@ -3101,8 +3229,8 @@ function listenForRole() {
     window.voiceTestSignIn = (email, password) => auth.signInWithEmailAndPassword(authObj, email, password);
   }
 
-  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); scheduleRender(); }, fail("Couldn't load the show"));
-  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); maybeMusicCmd(); scheduleRender(); }, fail("Couldn't load the stage"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); maybeWalkon(); scheduleRender(); }, fail("Couldn't load the show"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); maybeWalkon(); maybeMusicCmd(); scheduleRender(); }, fail("Couldn't load the stage"));
 
   auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));
   $('signIn').onclick = signIn;

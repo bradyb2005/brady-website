@@ -724,6 +724,10 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .crop-zoom input { flex: 1; accent-color: var(--red); }
 .crop-box .actions { justify-content: flex-end; margin-top: 8px; }
 .crop-box .actions .spacer { flex: 1; }
+.walkon-slot { display: inline-flex; align-items: center; gap: 4px; position: relative; white-space: nowrap; flex: 0 0 152px; justify-content: flex-end; }
+.walkon-slot .walkon-del { position: static; }
+.walkon-box input[type=range] { width: 100%; }
+.walkon-box .field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 /* freeform crop: the whole picture on a checkerboard, a box with 8 handles, the rest dimmed */
 .free-stage { position: relative; margin: 10px auto; touch-action: none; user-select: none;
   background: repeating-conic-gradient(#2a2226 0 25%, #1a1418 0 50%) 0 0 / 20px 20px; }
