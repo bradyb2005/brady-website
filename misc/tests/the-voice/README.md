@@ -13,10 +13,7 @@ Automated checks for `projects/the-voice/`. They run against the Firebase emulat
 | `feud-rules.test.mjs` | The Christmas Family Feud parts of the same rules file: sending a response, opening and changing your own, nothing listed or deleted except by the owner, no changes once closed |
 | `e2e.cjs` | A whole show: setup and photos, check-in, judges scoring, audience voting, score maths, reveal, timer, intermission, results, remove and block |
 | `e2e-rotate.cjs` | The venue code changing every minute, and the 30-second grace period |
-| `e2e-legacy.cjs` | Photos for judges saved before judges had IDs |
-| `e2e-screen.cjs` | Big-screen layouts: before the show (check-in on and off), singer slides, very long singer details, the sign-in screen |
 | `e2e-finale.cjs` | The results finale: no scores in the room, one reveal per click (top 10, top 5, 3rd, 2nd, 1st with confetti), the host's "next reveal" card, back and end |
-| `e2e-music.cjs` | The now-playing helper in pretend-music mode: the screen's card, the host's fade out / fade in buttons, other sites blocked |
 | `e2e-testdata.cjs` | Setup's "Load test data" (singers, judges, fans, scores) and "Put my setup back" |
 | `e2e-viewas.cjs` | The host's "View as" picker: audience, judge and singer views, nothing saved in a preview, back to host |
 | `e2e-walkon.cjs` | Judges' walk-on clips: pick a song, choose the start, save a 5-second clip; the big screen plays it as that judge appears, nothing for a judge without one; removing it |
