@@ -3212,6 +3212,14 @@ function musicStatus() {
 }
 
 // ---------------------------------------------------------------- render + timer
+// Score tiles: a label that doesn't fit on one line goes onto two smaller lines (same height)
+function fitStatLabels() {
+  for (const k of document.querySelectorAll('.stat .k')) {
+    k.classList.remove('two');
+    if (k.scrollWidth > k.clientWidth + 1) k.classList.add('two');
+  }
+}
+addEventListener('resize', () => requestAnimationFrame(fitStatLabels));
 function render() {
   document.body.classList.toggle('screen-mode', SCREEN);
   // The host's control page is the Live Dashboard; voters keep "Live Voting"
@@ -3261,6 +3269,7 @@ function render() {
   else if (formOpen) renderSingerForm();
   else if ((audienceRole && myJoin) || (singerRole && myDetails)) renderAudienceStage();
   if (audienceRole && myJoin === null && !config.joinOpen && config.performers) notice('Check-in is closed right now. If you just arrived, find the host.');
+  fitStatLabels();
 }
 
 // ---- host: "View as" picker and the preview it draws

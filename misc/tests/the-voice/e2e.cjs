@@ -69,7 +69,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   }
   await host.click('button[data-tab=judges]'); await sleep(300);
   for (let i = 0; i < 4; i++) {
-    await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Maya', 'Theo', 'Sam', 'Riley'][i]);
+    await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Virgil Abou-Mechaiel Fitzgerald', 'Theo', 'Sam', 'Riley'][i]);
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=email]`, `judge${i + 1}@example.com`);
   }
   await host.click('#tab-judges [data-setup=save]'); await sleep(800);
@@ -160,7 +160,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await fan3.click('button[data-vote="1"]'); await sleep(600);
   // Judges score at their own pace, each a different way
   const desktop = { viewport: { width: 1280, height: 900 } };
-  check((await j1.textContent('#judgeHello')) === 'Hello Maya', 'judge greeted by name');
+  check((await j1.textContent('#judgeHello')) === 'Hello Virgil Abou-Mechaiel Fitzgerald', 'judge greeted by name');
   await j1.screenshot({ path: `${OUT}/08a-judge-unscored.png` });
   // judge 1 (phone): swipe the wheel to 8
   await j1.evaluate(() => { const p = document.querySelector('.picker'); p.dispatchEvent(new Event('touchstart')); p.scrollTo({ left: 16 * 56, behavior: 'smooth' }); });
@@ -204,6 +204,11 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const finalTxt = await host.textContent('.stat.total .v');
   check(finalTxt === '7.70', `final score = ${finalTxt} (expected 7.70)`);
   check((await host.textContent('#liveStats')).includes('7.50'), 'audience average 7.50 (removed person excluded)');
+  // A long judge name goes onto two smaller lines, and every tile stays the same height
+  const tiles = await host.$$eval('#liveStats .stat', (ts) => ts.map((t) => ({ h: Math.round(t.getBoundingClientRect().height), two: t.querySelector('.k').classList.contains('two'), cut: t.querySelector('.k').scrollHeight > t.querySelector('.k').clientHeight + 1 })));
+  check(tiles.length >= 3 && new Set(tiles.map((t) => t.h)).size === 1, `score tiles are all the same height (${tiles.map((t) => t.h)})`);
+  check(tiles[1].two && !tiles[0].two && !tiles.some((t) => t.cut), `the long name wraps onto two lines without being cut off (${JSON.stringify(tiles[1])})`);
+  await (await host.$('#liveStats .stats')).screenshot({ path: `${OUT}/stats-long-name.png` });
   check(!(await host.$('button[data-act=reveal]')), 'no way to reveal a score to the room');
   const revTxt = await fan1.textContent('#stage');
   check(!/7\.7|7\.5|final/i.test(revTxt) && /thanks for voting/i.test(revTxt), 'phones never show a score after voting closes');
