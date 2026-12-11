@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=95">
+<link rel="stylesheet" href="voice.css?v=96">
 </head>
 <body>
 <div class="spot"></div>
@@ -56,6 +56,9 @@
     </form>
   </section>
 
+  <!-- Singers: the hosts changed their details -->
+  <div id="singerNotes" class="card singer-notes" role="status" hidden></div>
+
   <!-- Singers who've sent their form: Voting / My details -->
   <div id="singerTabs" class="tabs" role="tablist" hidden>
     <button type="button" role="tab" data-stab="vote">Voting</button>
@@ -87,7 +90,7 @@
       <button id="host-tab-live" role="tab" aria-selected="true" aria-controls="tab-live" data-tab="live" class="on">Live</button>
       <button id="host-tab-results" role="tab" aria-selected="false" aria-controls="tab-results" data-tab="results">Results</button>
       <button id="host-tab-audience" role="tab" aria-selected="false" aria-controls="tab-audience" data-tab="audience">Audience <span id="audCount" class="count"></span></button>
-      <button id="host-tab-singers" role="tab" aria-selected="false" aria-controls="tab-singers" data-tab="singers">Performers <span id="singCount" class="count"></span></button>
+      <button id="host-tab-singers" role="tab" aria-selected="false" aria-controls="tab-singers" data-tab="singers">Performers <span id="singCount" class="count"></span><span id="changeCount" class="count" title="Singer changes to look at"></span></button>
       <button id="host-tab-judges" role="tab" aria-selected="false" aria-controls="tab-judges" data-tab="judges">Judges <span id="judgeCount" class="count"></span></button>
       <button id="host-tab-setup" role="tab" aria-selected="false" aria-controls="tab-setup" data-tab="setup">Setup</button>
       <a class="tablink" href="?screen" target="_blank">Open big screen ↗</a>
@@ -109,6 +112,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=105"></script>
+<script type="module" src="voice.js?v=106"></script>
 </body>
 </html>

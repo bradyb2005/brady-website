@@ -1,5 +1,5 @@
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc, deleteDoc, serverTimestamp, Timestamp, collection, query, where, getDocs } from 'firebase/firestore';
+import { doc, setDoc, getDoc, deleteDoc, serverTimestamp, Timestamp, collection, query, where, getDocs, addDoc, updateDoc } from 'firebase/firestore';
 import fs from 'node:fs';
 const OWNER = 'tzH8f0VRROT8mLOpDKfaMRP8dkN2';
 const env = await initializeTestEnvironment({ projectId: 'demo-voice', firestore: { rules: fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
@@ -126,6 +126,33 @@ await t('singer can still change other answers', assertSucceeds(form({ song: 'Ch
 await t('singer cannot un-agree to sharing', assertFails(form({ consentShare: false })));
 await t('singer cannot un-agree to the rules', assertFails(form({ consentRules: false })));
 await t('singer cannot drop an agreement field', assertFails(setDoc(doc(singer, 'voiceSingers/p9'), { pid: 'p9', uid: 's9', loginEmail: 'singer@example.com', about: '', consentRules: true, updatedAt: serverTimestamp() })));
+// Change notices
+const hostN = (extra = {}) => addDoc(collection(owner, 'voiceNotes'), { pid: 'p9', from: 'host', fields: ['song'], at: serverTimestamp(), seen: false, ...extra });
+const singerN = (extra = {}) => addDoc(collection(singer, 'voiceNotes'), { pid: 'p9', from: 'singer', fields: ['song'], at: serverTimestamp(), seen: false, ...extra });
+await t('host leaves a notice for a singer', assertSucceeds(hostN()));
+await t('singer leaves a notice for the hosts', assertSucceeds(singerN()));
+await t('singer cannot pretend to be a host', assertFails(singerN({ from: 'host' })));
+await t('singer cannot leave a notice about someone else', assertFails(singerN({ pid: 'p1' })));
+await t('audience cannot leave notices', assertFails(addDoc(collection(aud, 'voiceNotes'), { pid: 'p9', from: 'singer', fields: ['song'], at: serverTimestamp(), seen: false })));
+await t('no empty notices', assertFails(hostN({ fields: [] })));
+await t('singer reads notices about them', assertSucceeds(getDocs(query(collection(singer, 'voiceNotes'), where('pid', '==', 'p9')))));
+await t('singer cannot read all notices', assertFails(getDocs(collection(singer, 'voiceNotes'))));
+await t('audience cannot read notices', assertFails(getDocs(collection(aud, 'voiceNotes'))));
+const hn = await hostN(), sn = await singerN();
+await t('singer marks a host notice seen', assertSucceeds(updateDoc(doc(singer, 'voiceNotes', hn.id), { seen: true })));
+await t('singer cannot mark their own notice seen', assertFails(updateDoc(doc(singer, 'voiceNotes', sn.id), { seen: true })));
+await t('singer cannot change what a notice says', assertFails(updateDoc(doc(singer, 'voiceNotes', hn.id), { fields: ['about'] })));
+await t('host marks a singer notice seen', assertSucceeds(updateDoc(doc(owner, 'voiceNotes', sn.id), { seen: true })));
+// Lock date
+await t('host sets a lock date in the past', assertSucceeds(setDoc(doc(owner, 'voice/config'), { singerLockAt: new Date(Date.now() - 60000) }, { merge: true })));
+await t('after the lock, a singer cannot change their details', assertFails(form({ song: 'Something else' })));
+await t('after the lock, a singer cannot add a photo', assertFails(setDoc(doc(singer, 'voiceSingerPhotos/p9-1'), { data: 'data:image/jpeg;base64,AAAA', updatedAt: serverTimestamp() })));
+await t('after the lock, the host still can', assertSucceeds(setDoc(doc(owner, 'voiceSingers/p9'), { song: 'Host fix' }, { merge: true })));
+await t('host sets a lock date in the future', assertSucceeds(setDoc(doc(owner, 'voice/config'), { singerLockAt: new Date(Date.now() + 86400000) }, { merge: true })));
+await t('before the lock, a singer can change their details', assertSucceeds(form({ song: 'Something else' })));
+await t('before the lock, a singer can add a photo', assertSucceeds(setDoc(doc(singer, 'voiceSingerPhotos/p9-1'), { data: 'data:image/jpeg;base64,AAAA', updatedAt: serverTimestamp() })));
+await t('host clears the lock date', assertSucceeds(setDoc(doc(owner, 'voice/config'), { singerLockAt: null }, { merge: true })));
+await t('with no lock date, a singer can change their details', assertSucceeds(form({ song: 'Toes' })));
 console.log(`${pass} passed, ${failN} failed`);
 await env.cleanup();
 process.exit(failN ? 1 : 0);

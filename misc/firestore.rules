@@ -84,6 +84,13 @@ service cloud.firestore {
     function singerAccessPath() { return /databases/$(database)/documents/voiceSingerAccess/$(request.auth.token.email.lower()); }
     function isVoiceSinger() { return signedInEmail() && exists(singerAccessPath()); }
     function singerPid() { return get(singerAccessPath()).data.pid; }
+    // After the hosts' lock date (voice/config singerLockAt), singers can't change what they sent
+    function singerPhotosOpen() {
+      return singerCanChange() || !exists(/databases/$(database)/documents/voiceSingers/$(singerPid()));
+    }
+    function singerCanChange() {
+      return voiceDoc('config').get('singerLockAt', null) == null || request.time < voiceDoc('config').get('singerLockAt', null);
+    }
 
     // voice/secret and voice/hosts are hosts-only; only the owner changes who the hosts are
     match /voice/{docId} {
@@ -190,14 +197,33 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         // Once they've agreed to sharing and the rules, they can't take it back themselves (they'd be out of the competition: hosts handle that)
         && (request.method == 'create' || resource.data.get('consentShare', false) != true || request.resource.data.get('consentShare', false) == true)
-        && (request.method == 'create' || resource.data.get('consentRules', false) != true || request.resource.data.get('consentRules', false) == true));
+        && (request.method == 'create' || resource.data.get('consentRules', false) != true || request.resource.data.get('consentRules', false) == true)
+        && (request.method == 'create' || singerCanChange()));
+      allow delete: if isVoiceHost();
+    }
+
+    // Change notices: a host changed a singer's details (the singer sees it), or a singer changed their own (the hosts see it).
+    // Each side can only mark the other side's notices as seen.
+    match /voiceNotes/{id} {
+      allow read: if isVoiceHost() || (isVoiceSinger() && resource.data.pid == singerPid());
+      allow create: if request.resource.data.keys().hasOnly(['pid', 'from', 'fields', 'at', 'seen'])
+        && request.resource.data.pid is string && request.resource.data.fields is list
+        && request.resource.data.fields.size() > 0 && request.resource.data.fields.size() <= 40
+        && request.resource.data.at == request.time && request.resource.data.seen == false
+        && ((isVoiceHost() && request.resource.data.from == 'host')
+            || (isVoiceSinger() && request.resource.data.from == 'singer' && request.resource.data.pid == singerPid()));
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']) && request.resource.data.seen == true
+        && ((isVoiceHost() && resource.data.from == 'singer')
+            || (isVoiceSinger() && resource.data.from == 'host' && resource.data.pid == singerPid()));
       allow delete: if isVoiceHost();
     }
 
     // A singer's photos for their introduction, id "<pid>-1" to "<pid>-3" (shrunk JPEGs as data URLs)
     match /voiceSingerPhotos/{photoId} {
-      allow read, delete: if isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]'));
-      allow create, update: if (isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]')))
+      allow read: if isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]'));
+      // Singers: only before the lock date, unless they haven't sent their form yet
+      allow delete: if isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]') && singerPhotosOpen());
+      allow create, update: if (isVoiceHost() || (isVoiceSinger() && photoId.matches(singerPid() + '-[123]') && singerPhotosOpen()))
         && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
         && request.resource.data.data is string
         && request.resource.data.data.size() < 1000000

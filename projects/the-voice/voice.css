@@ -937,3 +937,16 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .d-row[hidden] { display: none; }
 .sform .agreed-lock { cursor: not-allowed; opacity: .85; }
 .sform .locked-note { margin: 4px 0 0; }
+/* Change notices, the lock date, and the singer's warning */
+.singer-notes { border-color: var(--gold, #f5c542); }
+.singer-notes p { margin: 0 0 10px; }
+.singer-notes .note-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.changes-card { border-color: var(--red); }
+.change-list { list-style: none; margin: 8px 0; padding: 0; }
+.change-list li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--line); }
+.change-list .change-what { flex: 1; min-width: 200px; }
+.lock-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 6px 0 10px; }
+.lock-row input[type=datetime-local] { margin-left: 6px; padding: 6px 8px; color-scheme: dark; }
+.change-warn { margin: 12px 0; padding: 12px 14px; border-radius: 10px; border: 1px solid #f5c542; background: rgba(245, 197, 66, .12); line-height: 1.45; }
+.change-warn.locked { border-color: var(--line); background: rgba(255, 255, 255, .05); }
+.sform .q.changed, .d-row.changed { background: rgba(245, 197, 66, .14); box-shadow: inset 3px 0 0 #f5c542; border-radius: 8px; padding-left: 10px; }

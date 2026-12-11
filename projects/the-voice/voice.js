@@ -193,6 +193,8 @@ let formPreview = false; // host: Setup > Preview the sign-up form (nothing is s
 const myPhotos = {}; // singer: n -> data URL
 let singerAccess = [], singerAccessLoaded = false, singerAccessErr = ''; // host: [{ email, pid, first, last }]
 let singerDetails = {}; // host: pid -> sign-up answers
+let notes = []; // voiceNotes: host sees every change notice; a singer sees the ones about them
+let formHighlight = new Set(); // singer: answers to highlight on their form (from "View details" on a change notice)
 const singerEmailFor = (pid) => singerAccess.find((a) => a.pid === pid)?.email || '';
 // Everyone whose audience votes count: checked-in audience, plus singers (they vote on everyone else)
 const voterIds = () => new Set([...audience.map((a) => a.id), ...Object.values(singerDetails).map((d) => d.uid).filter(Boolean)]);
@@ -962,9 +964,26 @@ function renderSetup() {
       ${draftDirty ? '<button class="btn ghost" data-setup="discard">Discard changes</button>' : ''}
       <span class="save-status" role="status">${esc(setupStatus)}</span>
     </div>`;
+  const changes = notes.filter((n) => n.from === 'singer' && !n.seen).sort((a, b) => noteMs(b) - noteMs(a));
+  const who = (pid) => { const p = perfById(pid), d = singerDetails[pid]; return p?.name || `${d?.first || ''} ${d?.last || ''}`.trim() || 'A singer'; };
+  const lk = lockAt(), localVal = lk ? new Date(lk - new Date(lk).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
   setHtml($('tab-singers'), `
+    ${changes.length ? `<article class="card changes-card">
+      <h3>🔔 Singer changes <span class="muted small">${changes.length} new</span></h3>
+      <ul class="change-list">${changes.map((n) => `<li>
+        <span class="change-what"><b>${esc(who(n.pid))}</b> changed ${esc(listLabels(n.fields || []))}</span>
+        <span class="muted small">${esc(whenText(noteMs(n)))}</span>
+        ${singerDetails[n.pid] ? `<button class="btn sm" data-details="${esc(n.pid)}" data-hl="${esc((n.fields || []).join(','))}">Details</button>` : ''}
+        <button class="btn sm ghost" data-note-dismiss="${esc(n.id)}">Dismiss</button></li>`).join('')}</ul>
+      ${changes.length > 1 ? '<button class="btn sm ghost" data-note-dismiss="all">Dismiss all</button>' : ''}
+    </article>` : ''}
     <article class="card">
       <h3>Performers <span class="muted small">in running order</span></h3>
+      <div class="lock-row">
+        <label>Singers can change their details until <input type="datetime-local" id="singerLock" value="${localVal}"></label>
+        <button class="btn sm" data-lock="save">Save date</button>${lk ? '<button class="btn sm ghost" data-lock="clear">No deadline</button>' : ''}
+        <span class="muted small">${lk ? (singerLocked() ? `🔒 Locked since ${esc(whenText(lk))}` : `Open until ${esc(whenText(lk))}`) : 'No deadline: singers can change their details any time.'}</span>
+      </div>
       <p class="hint">Tap <b>+ Photo</b> to add a picture. Photos save right away and show on the big screen, on phones and for the judges.
         Add a singer's Google email and they can sign in, fill in the sign-up form and vote on the other singers. <b>✓ Details</b> shows what they filled in.</p>
       ${singerAccessErr ? `<p class="notice">Singer emails can't load (${esc(singerAccessErr)}). Have the new Firestore rules been published?</p>` : ''}
@@ -1126,7 +1145,19 @@ onSetup('click', async (e) => {
   } else if (t.dataset.setup === 'discard') { draftDirty = false; setupStatus = ''; renderSetup(); }
   else if (t.dataset.setup === 'save') saveSetup();
   else if (t.dataset.setup === 'info-reset') { if (confirm('Put back the original sign-up form text?')) { draft.singerInfo = DEFAULT_SINGER_INFO; draftDirty = true; renderSetup(); } }
-  else if (t.dataset.details) openDetails(t.dataset.details);
+  else if (t.dataset.details) openDetails(t.dataset.details, (t.dataset.hl || '').split(',').filter(Boolean));
+  else if (t.dataset.noteDismiss) {
+    const ids = t.dataset.noteDismiss === 'all' ? notes.filter((n) => n.from === 'singer' && !n.seen).map((n) => n.id) : [t.dataset.noteDismiss];
+    for (const id of ids) { const n = notes.find((x) => x.id === id); if (n) n.seen = true; fs.updateDoc(fs.doc(db, 'voiceNotes', id), { seen: true }).catch(fail("Couldn't dismiss it")); }
+    redrawSetup(); scheduleRender();
+  } else if (t.dataset.lock) {
+    const v = $('singerLock')?.value;
+    if (t.dataset.lock === 'save' && !v) { notice('Pick a date and time first.', 'err'); return; }
+    const at = t.dataset.lock === 'save' ? fs.Timestamp.fromDate(new Date(v)) : null;
+    fs.setDoc(fs.doc(db, 'voice', 'config'), { singerLockAt: at }, { merge: true })
+      .then(() => notice(at ? `Singers can change their details until ${esc(whenText(at.toMillis()))}.` : 'No deadline: singers can change their details any time.', '', 4000))
+      .catch(fail("Couldn't save the date"));
+  }
   else if (t.dataset.setup === 'import') openImport();
   else if (t.dataset.setup === 'form-preview') { formPreview = true; $('sform')._for = null; for (const k of Object.keys(myPhotos)) delete myPhotos[k]; render(); scrollTo(0, 0); }
   else if (t.id === 'resetAll') resetAll();
@@ -1545,6 +1576,16 @@ async function saveSetup() {
   if (clash && !confirm(`${clash.name} (${clash.email}) is checked in as an audience member. Their audience votes stop counting once they're a judge. Continue?`)) return;
   setupStatus = 'Saving…'; renderSetup();
   try {
+    for (const p of ps) {
+      const d = singerDetails[p.id];
+      if (!d?.submittedAt) continue;
+      const ch = {};
+      for (const k of SYNC_FIELDS) if (p[k] && p[k] !== String(d[k] ?? '').trim()) ch[k] = p[k];
+      if (!Object.keys(ch).length) continue;
+      await fs.setDoc(fs.doc(db, 'voiceSingers', p.id), { ...ch, updatedAt: fs.serverTimestamp() }, { merge: true });
+      Object.assign(d, ch);
+      addNote(p.id, 'host', Object.keys(ch)); emailSinger(p.id, Object.keys(ch));
+    }
     await fs.setDoc(fs.doc(db, 'voice', 'config'), {
       performers: ps.map(({ email, ...p }) => p), judges: js, judgeEmails: emails, singerInfo: draft.singerInfo === DEFAULT_SINGER_INFO ? null : String(draft.singerInfo ?? ''), instagram: String(draft.instagram || '').trim().replace(/^@/, ''),
       prizeTitle: String(draft.prizeTitle || '').trim(), prizes: draft.prizes.map((p) => ({ name: String(p.name || '').trim() })), audienceWeight: Math.max(0, Number(draft.audienceWeight) || 0),
@@ -1688,7 +1729,9 @@ $('host').querySelector('.tabs').addEventListener('click', (e) => {
 });
 
 function renderHost() {
-  $('singCount').textContent = performers().length || ''; // saved singers and judges, like the audience count
+  $('singCount').textContent = performers().length || '';
+  const unseen = notes.filter((n) => n.from === 'singer' && !n.seen).length;
+  $('changeCount').textContent = unseen ? `🔔 ${unseen}` : ''; // saved singers and judges, like the audience count
   $('judgeCount').textContent = judges().length || '';
   renderLive();
   renderResults();
@@ -2053,12 +2096,87 @@ const agreeBox = (name, label, on, locked) => locked
   ? `<label class="opt agreed-lock"><input type="checkbox" name="${name}" checked disabled> <span>${label}</span></label><p class="hint locked-note">🔒 ${AGREED_NOTE}</p>`
   : `<label class="opt"><input type="checkbox" name="${name}"${on ? ' checked' : ''}> <span>${label}</span></label>`;
 const previewing = () => isOwner() && formPreview;
+
+// ---- Changes to a singer's details: notices, emails, syncing with the lineup, and the hosts' lock date
+const SYNC_FIELDS = ['first', 'last', 'song', 'artist', 'hometown']; // the singer's answers that also show in the Performers list
+const fieldLabel = (k) => ({ first: 'First name', last: 'Last name', photos: 'Photos', trackLink: 'Backing track' })[k] || SLABELS[k] || k;
+const listLabels = (fields) => [...new Set(fields.map(fieldLabel))].join(', ');
+const whenText = (ms) => new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const noteMs = (n) => n.at?.toMillis?.() ?? Date.now();
+// The date after which singers can't change their details (set by a host on the Performers tab)
+const lockAt = () => config.singerLockAt?.toMillis?.() ?? null;
+const singerLocked = () => lockAt() != null && Date.now() >= lockAt();
+function addNote(pid, from, fields) {
+  if (!fields.length) return Promise.resolve();
+  return fs.addDoc(fs.collection(db, 'voiceNotes'), { pid, from, fields: [...new Set(fields)].slice(0, 40), at: fs.serverTimestamp(), seen: false }).catch(() => {});
+}
+// A singer changed their own details after signing up: tell the hosts (on the page) and Brady (by email)
+function singerChanged(fields) {
+  if (!myDetails || !fields.length || previewing()) return;
+  addNote(myPid(), 'singer', fields);
+  emailOwner(`${myDetails.first || ''} ${myDetails.last || ''}`.trim() || 'A singer', fields);
+}
+// Email the singer that a host changed their details. Off until the mail worker is deployed (misc/voice-mailer): then put its address here.
+const MAILER_URL = 'https://voice-mailer.study-plan-notifier.workers.dev';
+async function emailSinger(pid, fields) {
+  if (!MAILER_URL || params.has('emulator') || !user) return;
+  try {
+    await fetch(MAILER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` }, body: JSON.stringify({ pid, fields }) });
+  } catch { /* the notice on the page still tells them */ }
+}
+// Email Brady when a singer changes their details. Web3Forms only sends to him (same key as the Family Feud survey).
+const NOTIFY_KEY = 'ea8cdc97-08e4-4901-82ea-15febb297aac';
+function emailOwner(name, fields) {
+  if (params.has('emulator')) return;
+  fetch('https://api.web3forms.com/submit', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ access_key: NOTIFY_KEY, subject: `The Voice: ${name} changed their details`, from_name: 'The Voice UBCO',
+      message: `${name} changed: ${listLabels(fields)}.\n\nSee the Performers tab: ${location.origin}${location.pathname}` }),
+  }).catch(() => {});
+}
+// Host: whenever a singer's name, song, artist or hometown differs from the lineup, the lineup follows their answers
+let syncBusy = false;
+async function syncLineup() {
+  if (!isOwner() || syncBusy || !config.performers) return;
+  let changed = false;
+  const next = performers().map((p) => {
+    const d = singerDetails[p.id];
+    if (!d?.submittedAt) return p;
+    const [f0, l0] = splitName(p.name);
+    const cur = { first: p.first ?? f0, last: p.last ?? l0, song: p.song || '', artist: p.artist || '', hometown: p.hometown || '' };
+    const want = {};
+    for (const k of SYNC_FIELDS) { const v = String(d[k] ?? '').trim(); if (v && v !== cur[k]) want[k] = v; }
+    if (!Object.keys(want).length) return p;
+    changed = true;
+    const q = { ...p, ...cur, ...want };
+    q.name = `${q.first} ${q.last}`.trim();
+    return q;
+  });
+  if (!changed) return;
+  syncBusy = true;
+  try { await fs.updateDoc(fs.doc(db, 'voice', 'config'), { performers: next }); } catch { /* another host may have done it */ }
+  syncBusy = false;
+}
+// When a singer's answers change, the unsaved Performers list (if any) follows too
+function syncDraft(before) {
+  let touched = false;
+  for (const row of draft?.performers || []) {
+    const d = singerDetails[row.id], old = before[row.id];
+    if (!d?.submittedAt) continue;
+    for (const k of SYNC_FIELDS) {
+      const v = String(d[k] ?? '').trim();
+      if (v && v !== String(old?.[k] ?? '').trim() && row[k] !== v) { row[k] = v; touched = true; }
+    }
+  }
+  return touched;
+}
 function renderSingerForm() {
   const pv = previewing();
   const pid = pv ? performers()[0]?.id : myPid(), me = perfById(pid), f = $('sform');
   const acc = pv ? { first: me?.first, last: me?.last } : singerDoc;
   const details = pv ? null : myDetails;
-  const key = `${pv ? 'preview' : pid}|${editingDetails}|${!!details}`;
+  const locked = !!details && !pv && singerLocked();
+  const key = `${pv ? 'preview' : pid}|${editingDetails}|${!!details}|${locked}|${lockAt()}|${[...formHighlight]}`;
   if (f._for === key) return drawMyPhotos(); // keep what they're typing
   f._for = key;
   let saved = {};
@@ -2072,6 +2190,9 @@ function renderSingerForm() {
       <p class="eyebrow">${details ? 'Your details' : `Welcome${v.first ? `, ${esc(v.first)}` : ''}! 🎤`}</p>
       <h2>THE VOICE UBCO: Competitor Survey</h2>
     </header>
+    ${details && !pv ? (locked
+      ? `<div class="change-warn locked" role="note">🔒 <b>Changes are closed</b> (since ${esc(whenText(lockAt()))}). If something needs fixing, contact the SUO Karaoke Club.</div>`
+      : `<div class="change-warn" role="note">⚠️ <b>WARNING:</b> Any changes to your information must be approved by the SUO Karaoke Club beforehand.${lockAt() ? `<br><span class="small">You can change your details until ${esc(whenText(lockAt()))}.</span>` : ''}</div>`) : ''}
     ${details ? `<details class="sform-info sform-fold"><summary>Information and rules</summary>${infoHtml(rulesOnly(singerInfoText()))}</details>` : `<div class="sform-info">${infoHtml(singerInfoText())}</div>`}
     ${sq('email', 'Email', text('email', { max: 120, type: 'email' }), { req: true, hint: 'Please provide the same email you used to buy your ticket!' })}
     ${sq('groupSize', 'How many people are singing?', radios('groupSize', SQ.groupSize, v.groupSize), { req: true })}
@@ -2121,6 +2242,18 @@ function renderSingerForm() {
   checkSong();
   checkInstagram();
   for (const sl of f.querySelectorAll('input[type=range]')) paintSlider(sl);
+  // What the form showed when it opened, so only what they actually change counts as a change
+  f._initial = details && !pv ? readSingerForm() : null;
+  // After the lock date their answers are view-only
+  if (locked) {
+    for (const el of f.querySelectorAll('input, textarea, select, button')) if (el.id !== 'sCancel') el.disabled = true;
+    $('sSubmit').hidden = true;
+    if ($('sCancel')) $('sCancel').textContent = 'Back';
+  }
+  // "View details" on a change notice: mark what the hosts changed
+  const marked = [...formHighlight].map((k) => f.querySelector(`[data-q="${k === 'first' || k === 'last' ? 'name' : k}"]`)).filter(Boolean);
+  for (const q of marked) q.classList.add('changed');
+  if (marked.length) setTimeout(() => marked[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
 }
 
 // ---- key and tempo sliders: 0 in the middle, slide left or right
@@ -2273,8 +2406,9 @@ function drawMyPhotos() {
   const box = $('sPhotos');
   if (!box) return;
   const have = [1, 2, 3].filter((n) => /^data:image\/(jpeg|png|webp);base64,/i.test(myPhotos[n] || ''));
-  const free = [1, 2, 3].find((n) => !myPhotos[n]);
-  const html = `${have.map((n) => `<span class="s-photo"><img src="${esc(myPhotos[n])}" alt="Photo ${n}"><button type="button" class="photo-del" data-sphoto-del="${n}" title="Remove photo" aria-label="Remove photo ${n}">✕</button></span>`).join('')}
+  const ro = !!myDetails && !previewing() && singerLocked();
+  const free = ro ? 0 : [1, 2, 3].find((n) => !myPhotos[n]);
+  const html = ro ? have.map((n) => `<span class="s-photo"><img src="${esc(myPhotos[n])}" alt="Photo ${n}"></span>`).join('') : `${have.map((n) => `<span class="s-photo"><img src="${esc(myPhotos[n])}" alt="Photo ${n}"><button type="button" class="photo-del" data-sphoto-del="${n}" title="Remove photo" aria-label="Remove photo ${n}">✕</button></span>`).join('')}
     ${free ? `<button type="button" class="s-photo-add" data-sphoto-add="${free}">${sPhotoBusy ? 'Uploading…' : '+ Add photo'}</button>` : ''}`;
   if (box._html !== html) { box._html = html; box.innerHTML = html; }
 }
@@ -2353,6 +2487,7 @@ sPhotoInput.addEventListener('change', async () => {
     const data = await shrinkPhoto(file);
     if (previewing()) { myPhotos[sPhotoFor] = data; sPhotoBusy = false; return drawMyPhotos(); }
     await fs.setDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${sPhotoFor}`), { data, updatedAt: fs.serverTimestamp() });
+    singerChanged(['photos']);
     $('sform').querySelector('[data-q="photos"]')?.classList.remove('bad');
   } catch (err) {
     notice(err?.code ? `Couldn't save the photo: ${esc(err.code)}` : "Couldn't read that image. Try a JPG or PNG.", 'err');
@@ -2396,10 +2531,13 @@ $('sform').addEventListener('click', (e) => {
     return;
   }
   if (b.id === 'sTrackPick') { if (!trackBusy) { sTrackInput.value = ''; sTrackInput.click(); } return; }
+  if ((b.dataset.sphotoAdd || b.dataset.sphotoDel || b.id === 'sTrackPick') && myDetails && !previewing() && singerLocked()) { notice('Changes are closed. Contact the SUO Karaoke Club if something needs fixing.', 'err'); return; }
   if (b.dataset.sphotoAdd) { if (sPhotoBusy) return; sPhotoFor = Number(b.dataset.sphotoAdd); sPhotoInput.value = ''; sPhotoInput.click(); }
   else if (b.dataset.sphotoDel && previewing()) { delete myPhotos[b.dataset.sphotoDel]; drawMyPhotos(); }
-  else if (b.dataset.sphotoDel) { if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${b.dataset.sphotoDel}`)).catch(fail("Couldn't remove the photo")); }
-  else if (b.id === 'sCancel') { editingDetails = false; formPreview = false; $('sform')._for = null; for (const id of SETUP_PANES) $(id)._html = null; render(); scrollTo(0, 0); }
+  else if (b.dataset.sphotoDel) {
+    if (confirm('Remove this photo?')) fs.deleteDoc(fs.doc(db, 'voiceSingerPhotos', `${myPid()}-${b.dataset.sphotoDel}`)).then(() => singerChanged(['photos'])).catch(fail("Couldn't remove the photo"));
+  }
+  else if (b.id === 'sCancel') { formHighlight = new Set(); editingDetails = false; formPreview = false; $('sform')._for = null; for (const id of SETUP_PANES) $(id)._html = null; render(); scrollTo(0, 0); }
 });
 $('sform').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2423,6 +2561,9 @@ $('sform').addEventListener('submit', async (e) => {
     return;
   }
   if (previewing()) { notice('Preview: every answer checks out, so a singer could submit this. Nothing was saved.'); return; }
+  if (myDetails && singerLocked()) { notice('Changes are closed. Contact the SUO Karaoke Club if something needs fixing.', 'err'); return; }
+  const was = f._initial || myDetails || {};
+  const changedKeys = myDetails ? SFIELDS.filter((k) => String(a[k] ?? '') !== String(was[k] ?? '') && k !== 'trackName') : [];
   $('sSubmit').disabled = true;
   try {
     await fs.setDoc(fs.doc(db, 'voiceSingers', myPid()), {
@@ -2430,7 +2571,8 @@ $('sform').addEventListener('submit', async (e) => {
       submittedAt: myDetails?.submittedAt || fs.serverTimestamp(), updatedAt: fs.serverTimestamp(),
     });
     localStorage.removeItem(formKey());
-    editingDetails = false; f._for = null;
+    singerChanged(changedKeys);
+    formHighlight = new Set(); editingDetails = false; f._for = null;
     notice(myDetails ? '✓ Your details are saved.' : "✓ Thanks! You're all signed up. Keep this page for the show: you'll vote on the other singers here.", '', myDetails ? 4000 : 10000);
     scrollTo(0, 0);
   } catch (err) {
@@ -2438,13 +2580,35 @@ $('sform').addEventListener('submit', async (e) => {
   }
   if ($('sSubmit')) $('sSubmit').disabled = false;
 });
+// Singer: a banner when a host changed their details, with "View details" (highlights what changed) and "Got it"
+function drawSingerNotes(show) {
+  const box = $('singerNotes'), mine = show ? notes.filter((n) => n.from === 'host' && !n.seen) : [];
+  box.hidden = !mine.length;
+  if (!mine.length) { box.innerHTML = ''; box._html = ''; return; }
+  const fields = mine.flatMap((n) => n.fields || []), last = Math.max(...mine.map(noteMs));
+  const html = `<p>📝 <b>The hosts updated your details:</b> ${esc(listLabels(fields))} <span class="muted small">(${esc(whenText(last))})</span></p>
+    <div class="note-actions"><button class="btn sm" type="button" data-note="view">View details</button><button class="btn sm primary" type="button" data-note="ok">Got it</button></div>`;
+  if (box._html !== html) { box._html = html; box.innerHTML = html; }
+}
+$('singerNotes').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-note]');
+  if (!b) return;
+  const mine = notes.filter((n) => n.from === 'host' && !n.seen);
+  if (b.dataset.note === 'view') {
+    formHighlight = new Set(mine.flatMap((n) => n.fields || []));
+    editingDetails = true; $('sform')._for = null;
+  }
+  for (const n of mine) { n.seen = true; fs.updateDoc(fs.doc(db, 'voiceNotes', n.id), { seen: true }).catch(() => {}); }
+  render();
+  if (b.dataset.note === 'ok') notice('Thanks!', '', 2000);
+});
 // Singers' two tabs: Voting (the stage, like the audience) and My details (their sign-up form)
 $('singerTabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-stab]');
   if (!b) return;
   const want = b.dataset.stab === 'details';
   if (want === editingDetails) return;
-  editingDetails = want; $('sform')._for = null; render(); scrollTo(0, 0);
+  editingDetails = want; formHighlight = new Set(); $('sform')._for = null; render(); scrollTo(0, 0);
 });
 
 
@@ -2526,7 +2690,8 @@ function detailField(k, v) {
   if (k === 'about') return `<textarea data-dk="about" rows="4" maxlength="2000">${esc(v ?? '')}</textarea>`;
   return `<input data-dk="${k}" value="${esc(v ?? '')}" maxlength="${DETAIL_MAX[k] || 120}">`;
 }
-async function openDetails(pid) {
+async function openDetails(pid, highlight = []) {
+  const hl = new Set(highlight);
   const d = singerDetails[pid], p = draft?.performers.find((x) => x.id === pid) || perfById(pid);
   if (!d) return;
   const wrap = document.createElement('div');
@@ -2535,12 +2700,12 @@ async function openDetails(pid) {
     ? `<audio controls preload="none" src="${esc(d[k])}"></audio><br><a href="${esc(d[k])}" target="_blank" rel="noopener noreferrer">${esc(d.trackName || 'Open the backing track')} ↗</a>`
     : esc(showAnswer(k, d[k])));
   const viewRows = () => Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
-    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${answer(k)}</dd></div>`).join('');
+    .map((k) => `<div class="d-row${hl.has(k) ? ' changed' : ''}"><dt>${esc(SLABELS[k])}</dt><dd>${answer(k)}</dd></div>`).join('');
   const editRows = () => Object.keys(SLABELS).filter((k) => k !== 'trackName' && !(DETAIL_READONLY.has(k) && (d[k] === '' || d[k] == null)))
     .map((k) => `<div class="d-row" data-row="${k}"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_CONSENT.has(k)
       ? `<label class="d-locked" title="Locked: only the singer can agree, on their form"><input type="checkbox" disabled${d[k] ? ' checked' : ''}> <span>${d[k] ? 'Agreed' : 'Not agreed'}</span> <span class="muted small">${d[k] ? '(locked once agreed; withdrawing means they can\'t compete)' : '(they must agree on their form to compete)'}</span></label>`
       : DETAIL_READONLY.has(k) ? `${answer(k)} <span class="muted small">${k === 'flag' ? '(change it with the flag button in their row)' : '(only they can upload a new one)'}</span>` : detailField(k, d[k])}</dd></div>`).join('');
-  const viewActions = '<button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer\'s row (then Save setup)">Use their name, song and hometown</button><button class="btn" data-d="edit">Edit details</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button>';
+  const viewActions = '<button class="btn" data-d="edit">Edit details</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button>';
   const editActions = '<span class="d-status muted small" role="status"></span><span class="spacer"></span><button class="btn ghost" data-d="cancel">Cancel</button><button class="btn primary" data-d="save">Save changes</button>';
   wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Singer details">
     <h3>${esc(`${d.first || ''} ${d.last || ''}`.trim() || p?.name || 'Singer')} <span class="muted small">signed in as ${esc(d.loginEmail || '')}</span></h3>
@@ -2594,18 +2759,13 @@ async function openDetails(pid) {
       try {
         await fs.setDoc(fs.doc(db, 'voiceSingers', pid), { ...changes, updatedAt: fs.serverTimestamp() }, { merge: true });
         Object.assign(d, changes);
+        // Tell the singer (on their page, and by email once the mailer is on); the lineup follows by itself
+        addNote(pid, 'host', Object.keys(changes)); emailSinger(pid, Object.keys(changes));
         list.classList.remove('editing'); list.innerHTML = viewRows(); acts.innerHTML = viewActions;
         notice(`Saved ${Object.keys(changes).length} change${Object.keys(changes).length === 1 ? '' : 's'} to ${esc(d.first || 'their')} details.`, '', 4000);
       } catch (err) { b.disabled = false; status.textContent = `Couldn't save: ${err.code || err.message}`; }
     }
-    else if (b.dataset.d === 'fill') {
-      if (!draft || !draftDirty) draft = draftFromConfig();
-      const row = draft.performers.find((x) => x.id === pid);
-      if (!row) return;
-      Object.assign(row, { first: d.first || row.first, last: d.last || row.last, song: d.song || row.song, artist: d.artist || row.artist, hometown: d.hometown || row.hometown, flag: d.flag ?? row.flag });
-      draftDirty = true; setupStatus = `Filled in from ${d.first || 'their'} details. Save setup to keep it.`;
-      close(); redrawSetup();
-    } else if (b.dataset.usePhoto) {
+    else if (b.dataset.usePhoto) {
       const src = b.closest('.d-photo').querySelector('img').src;
       const blob = await (await fetch(src)).blob();
       const data = await cropImage(blob, { aspect: 1, round: true, title: 'Profile photo' });
@@ -3090,6 +3250,7 @@ function render() {
   $('audience').hidden = !((audienceRole && myJoin) || (singerRole && myDetails && !editingDetails));
   $('singerForm').hidden = !(formOpen || preview);
   $('singerTabs').hidden = !(singerRole && myDetails && !preview);
+  drawSingerNotes(singerRole && !!myDetails && !preview);
   for (const b of $('singerTabs').querySelectorAll('button[data-stab]')) {
     const on = (b.dataset.stab === 'details') === editingDetails;
     b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on));
@@ -3233,7 +3394,7 @@ function listenForRole() {
   stops.forEach((s) => s());
   stops = [];
   audience = []; votes = []; jscores = []; secret = null; myJoin = undefined; myVotes = {}; myScores = {};
-  singerAccess = []; singerAccessLoaded = false; singerAccessErr = ''; singerDetails = {}; myDetails = undefined; editingDetails = false;
+  singerAccess = []; singerAccessLoaded = false; singerAccessErr = ''; singerDetails = {}; myDetails = undefined; editingDetails = false; notes = []; formHighlight = new Set();
   for (const k of Object.keys(myPhotos)) delete myPhotos[k];
   $('sform')._for = null;
   const on = (ref, fn, what) => stops.push(fs.onSnapshot(ref, fn, fail(`Couldn't load ${what}`)));
@@ -3255,7 +3416,13 @@ function listenForRole() {
       redrawSetup(); scheduleRender();
     }, (err) => { singerAccessErr = err.code || err.message; redrawSetup(); }));
     stops.push(fs.onSnapshot(fs.collection(db, 'voiceSingers'), (s) => {
+      const before = singerDetails;
       singerDetails = Object.fromEntries(s.docs.map((d) => [d.id, d.data()]));
+      if (syncDraft(before)) draftDirty = true;
+      syncLineup(); redrawSetup(); scheduleRender();
+    }, () => {}));
+    stops.push(fs.onSnapshot(fs.collection(db, 'voiceNotes'), (s) => {
+      notes = s.docs.map((d) => ({ id: d.id, ...d.data() }));
       redrawSetup(); scheduleRender();
     }, () => {}));
     if (SCREEN) loadQr().then(() => { $('screen')._html = null; render(); });
@@ -3267,6 +3434,10 @@ function listenForRole() {
   } else if (role?.startsWith('singer:')) {
     const pid = singerDoc.pid;
     on(fs.doc(db, 'voiceSingers', pid), (s) => { myDetails = s.exists() ? s.data() : null; scheduleRender(); }, 'your details');
+    stops.push(fs.onSnapshot(fs.query(fs.collection(db, 'voiceNotes'), fs.where('pid', '==', pid)), (s) => {
+      notes = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+      scheduleRender();
+    }, () => {}));
     for (const n of [1, 2, 3]) on(fs.doc(db, 'voiceSingerPhotos', `${pid}-${n}`), (s) => { myPhotos[n] = s.data()?.data || ''; drawMyPhotos(); }, 'your photos');
     on(fs.query(fs.collection(db, 'voiceVotes'), fs.where('uid', '==', user.uid)), (s) => {
       myVotes = Object.fromEntries(s.docs.map((d) => [d.data().pid, d.data().score]));
@@ -3304,7 +3475,7 @@ function listenForRole() {
     window.voiceTestSignIn = (email, password) => auth.signInWithEmailAndPassword(authObj, email, password);
   }
 
-  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); maybeWalkon(); scheduleRender(); }, fail("Couldn't load the show"));
+  fs.onSnapshot(fs.doc(db, 'voice', 'config'), (s) => { config = s.data() || {}; listenForRole(); maybeWalkon(); syncLineup(); scheduleRender(); }, fail("Couldn't load the show"));
   fs.onSnapshot(fs.doc(db, 'voice', 'live'), (s) => { live = s.data() || {}; pendingVote = null; maybePlaySound(); maybeWalkon(); maybeMusicCmd(); scheduleRender(); }, fail("Couldn't load the stage"));
 
   auth.getRedirectResult(authObj).catch((e) => notice(esc(e.message), 'err'));
