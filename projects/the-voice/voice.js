@@ -3169,7 +3169,7 @@ function cycleSlide(id) {
     const list = thanksList();
     return `<div class="slide cyc-slide"><h1 class="jin-head cyc-head"><span>Special thanks:</span></h1>
       <ul class="circles thx" style="${circleGrid(list.length, 30)}">${list.map((x, i) => { const pic = photo(`th-${x.id}`), logo = photo(`th-${x.id}-logo`); return `<li style="--i:${i}">
-        ${pic ? `<img class="circle" src="${pic}" alt="">` : ''}
+        ${pic ? `<img class="circle" src="${pic}" alt="">` : `<span class="circle" aria-hidden="true">${esc((x.what || x.by || '').trim().charAt(0).toUpperCase())}</span>`}
         ${x.what ? `<b class="thx-what">${esc(x.what)}</b>` : ''}
         ${logo ? `<span class="thx-by">Provided by:</span><img class="circle thx-logo" src="${logo}" alt="${esc(x.by || '')}">` : x.by ? `<span class="thx-by">Provided by: ${esc(x.by)}</span>` : ''}</li>`; }).join('')}</ul>${foot}</div>`;
   }
