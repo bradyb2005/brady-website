@@ -36,7 +36,10 @@ async function signIn(p, email, extra = '') {
   await p.goto(URL0 + extra);
   await p.waitForFunction(() => window.voiceTestSignIn);
   await p.evaluate((e) => window.voiceTestSignIn(e, 'password1'), email);
-  await sleep(800);
+  // Carry on once the page shows they're signed in (a role's section, or the big screen), not after a fixed wait
+  await p.waitForFunction(() => [...document.querySelectorAll('body section[id]')].some((s) => !s.hidden && s.id !== 'welcome')
+    || (document.querySelector('#screen .screen-inner') && !document.querySelector('#screenSignIn')), null, { timeout: 5000 }).catch(() => {});
+  await sleep(250);
 }
 const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!cond) process.exitCode = 1; };
 // Smooth phase changes: each new phase fades/glides in, small updates don't animate.

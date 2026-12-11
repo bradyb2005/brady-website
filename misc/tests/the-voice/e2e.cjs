@@ -36,9 +36,23 @@ async function signIn(p, email, extra = '') {
   await p.goto(URL0 + extra);
   await p.waitForFunction(() => window.voiceTestSignIn);
   await p.evaluate((e) => window.voiceTestSignIn(e, 'password1'), email);
-  await sleep(800);
+  // Carry on once the page shows they're signed in (a role's section, or the big screen), not after a fixed wait
+  await p.waitForFunction(() => [...document.querySelectorAll('body section[id]')].some((s) => !s.hidden && s.id !== 'welcome')
+    || (document.querySelector('#screen .screen-inner') && !document.querySelector('#screenSignIn')), null, { timeout: 5000 }).catch(() => {});
+  await sleep(250);
 }
 const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!cond) process.exitCode = 1; };
+// Instead of a fixed pause before a check: try it every 0.1s and pass as soon as it's true (fail only after ms)
+async function checkSoon(cond, msg, ms = 4000) {
+  const end = Date.now() + ms;
+  let ok = false;
+  for (;;) {
+    try { ok = !!(await cond()); } catch { ok = false; }
+    if (ok || Date.now() > end) break;
+    await sleep(100);
+  }
+  check(ok, await msg());
+}
 
 (async () => {
   await mkUser(OWNER, 'host@example.com');
@@ -72,8 +86,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=name]`, ['Virgil Abou-Mechaiel Fitzgerald', 'Theo', 'Sam', 'Riley'][i]);
     await host.fill(`input[data-k=judges][data-i="${i}"][data-f=email]`, `judge${i + 1}@example.com`);
   }
-  await host.click('#tab-judges [data-setup=save]'); await sleep(800);
-  check((await host.textContent('#tab-judges .sticky-save .save-status')).includes('Saved'), 'setup saved');
+  await host.click('#tab-judges [data-setup=save]');
+  await checkSoon(async () => (await host.textContent('#tab-judges .sticky-save .save-status')).includes('Saved'), async () => 'setup saved', 4000);
   // Photos: a big singer photo and a judge photo
   for (const [tab, sel, file] of [['singers', '#tab-singers .edit-list .photo-btn', path.join(__dirname, 'fixtures/singer.jpg')], ['judges', '#tab-judges .edit-list.judges .photo-btn', path.join(__dirname, 'fixtures/judge.jpg')]]) {
     await host.click(`button[data-tab=${tab}]`); await sleep(300);
@@ -115,10 +129,10 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await signIn(fan1, 'fan1@example.com', `&code=${code}`);
   check(await fan1.isVisible('#join'), 'fan sees check-in');
   check((await fan1.inputValue('#joinCode')) === code, 'code prefilled from link');
-  await fan1.fill('#joinCode', 'ZZZZ'); await fan1.click('#joinBtn'); await sleep(800);
-  check((await fan1.textContent('#notice')).includes("didn't work"), 'wrong code refused');
-  await fan1.fill('#joinName', 'Casey Fan'); await fan1.fill('#joinCode', code.toLowerCase()); await fan1.click('#joinBtn'); await sleep(900);
-  check(await fan1.isVisible('#audience'), 'fan checked in');
+  await fan1.fill('#joinCode', 'ZZZZ'); await fan1.click('#joinBtn');
+  await checkSoon(async () => (await fan1.textContent('#notice')).includes("didn't work"), async () => 'wrong code refused', 4000);
+  await fan1.fill('#joinName', 'Casey Fan'); await fan1.fill('#joinCode', code.toLowerCase()); await fan1.click('#joinBtn');
+  await checkSoon(async () => await fan1.isVisible('#audience'), async () => 'fan checked in', 4000);
   await fan1.screenshot({ path: `${OUT}/04-fan-waiting.png` });
   const fan2 = await page(browser, phone); await signIn(fan2, 'fan2@example.com');
   await fan2.fill('#joinName', 'Drew'); await fan2.fill('#joinCode', code); await fan2.click('#joinBtn'); await sleep(800);
@@ -133,8 +147,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
 
   // Show: first singer
   await host.click('button[data-tab=live]'); await sleep(300);
-  await host.click('button[data-act=start]'); await sleep(800);
-  check((await fan1.textContent('#stage')).includes('Alex Chen'), 'audience sees now performing');
+  await host.click('button[data-act=start]');
+  await checkSoon(async () => (await fan1.textContent('#stage')).includes('Alex Chen'), async () => 'audience sees now performing', 4000);
   await sleep(800);
   check(!!(await fan1.$('#stage img.avatar')), 'audience phone shows the singer photo');
   check(!!(await j1.$('.jcard img.avatar')), 'judge card shows the singer photo');
@@ -153,8 +167,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-act=open]'); await sleep(800);
   await screen.screenshot({ path: `${OUT}/06-screen-voting.png` });
   await fan1.click('button[data-vote="7"]'); await sleep(600);
-  await fan1.click('button[data-vote="9"]'); await sleep(800);
-  check((await fan1.textContent('.vote-msg')).includes('9'), 'fan changed vote to 9');
+  await fan1.click('button[data-vote="9"]');
+  await checkSoon(async () => (await fan1.textContent('.vote-msg')).includes('9'), async () => 'fan changed vote to 9', 4000);
   await fan1.screenshot({ path: `${OUT}/07-fan-voting.png` });
   await fan2.click('button[data-vote="6"]'); await sleep(600);
   await fan3.click('button[data-vote="1"]'); await sleep(600);
@@ -164,30 +178,28 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await j1.screenshot({ path: `${OUT}/08a-judge-unscored.png` });
   // judge 1 (phone): swipe the wheel to 8
   await j1.evaluate(() => { const p = document.querySelector('.picker'); p.dispatchEvent(new Event('touchstart')); p.scrollTo({ left: 16 * 56, behavior: 'smooth' }); });
-  await sleep(1500);
-  check((await j1.locator('.jcard .save-status').first().textContent()).includes('Saved'), 'judge 1 swiped to a score and it saved');
+  await checkSoon(async () => (await j1.locator('.jcard .save-status').first().textContent()).includes('Saved'), async () => 'judge 1 swiped to a score and it saved', 4500);
   check(await j1.evaluate(() => document.querySelector('.pick.mid').dataset.v) === '8', 'wheel settled on 8');
   // judge 2 (computer): type 7.5
   const j2 = await page(browser, desktop); await signIn(j2, 'judge2@example.com');
-  await j2.fill('.jscore-input', '7.5'); await sleep(1400);
-  check((await j2.locator('.jcard .save-status').first().textContent()).includes('Saved'), 'judge 2 typed score saved');
+  await j2.fill('.jscore-input', '7.5');
+  await checkSoon(async () => (await j2.locator('.jcard .save-status').first().textContent()).includes('Saved'), async () => 'judge 2 typed score saved', 4200);
   const left2 = await j2.evaluate(() => document.querySelector('.picker').scrollLeft);
   check(Math.abs(left2 - 15 * 56) < 2, `wheel moved to the typed score (scrollLeft ${left2})`);
   await j2.screenshot({ path: `${OUT}/08b-judge-desktop.png` });
   // judge 3: tap the 9 on the wheel
   const j3 = await page(browser, phone); await signIn(j3, 'judge3@example.com');
-  await j3.click('.pick[data-v="9"]', { force: true }); await sleep(1500);
-  check(await j3.evaluate(() => document.querySelector('.pick.mid').dataset.v) === '9', 'judge 3 tapped 9');
+  await j3.click('.pick[data-v="9"]', { force: true });
+  await checkSoon(async () => await j3.evaluate(() => document.querySelector('.pick.mid').dataset.v) === '9', async () => 'judge 3 tapped 9', 4500);
   // judge 4: keyboard — first press starts at 5, then 3 lefts = 3.5, then 6 rights = 6.5
   const j4 = await page(browser, desktop); await signIn(j4, 'judge4@example.com');
   await j4.focus('.picker'); await j4.keyboard.press('ArrowRight');
   for (let i = 0; i < 3; i++) await j4.keyboard.press('ArrowLeft');
   for (let i = 0; i < 6; i++) await j4.keyboard.press('ArrowRight');
-  await sleep(1500);
-  check((await j4.inputValue('.jscore-input')) === '6.5', `judge 4 used arrow keys (${await j4.inputValue('.jscore-input')})`);
+  await checkSoon(async () => (await j4.inputValue('.jscore-input')) === '6.5', async () => `judge 4 used arrow keys (${await j4.inputValue('.jscore-input')})`, 4500);
   // typed out-of-range gets clamped/rounded
-  await j4.fill('.jscore-input', '6.4'); await j4.press('.jscore-input', 'Tab'); await sleep(1300);
-  check((await j4.inputValue('.jscore-input')) === '6.5', 'typed 6.4 rounds to 6.5');
+  await j4.fill('.jscore-input', '6.4'); await j4.press('.jscore-input', 'Tab');
+  await checkSoon(async () => (await j4.inputValue('.jscore-input')) === '6.5', async () => 'typed 6.4 rounds to 6.5', 4000);
   await j1.locator('.jcard textarea').first().fill('Great high notes');
   await sleep(1200);
   await j1.screenshot({ path: `${OUT}/08-judge.png` });
@@ -198,8 +210,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('button[data-tab=audience]'); await sleep(400);
   await host.locator('.people li', { hasText: 'Spammer' }).locator('button[data-remove]').click(); await sleep(1200);
   await host.click('button[data-tab=live]'); await sleep(400);
-  await host.click('button[data-act=close]'); await sleep(800);
-  check((await fan1.$$('button[data-vote]')).length === 0, 'vote buttons gone after close');
+  await host.click('button[data-act=close]');
+  await checkSoon(async () => (await fan1.$$('button[data-vote]')).length === 0, async () => 'vote buttons gone after close', 4000);
   // expected: audience avg (9+6)/2=7.5; final (8+7.5+9+6.5+7.5)/5 = 7.7
   const finalTxt = await host.textContent('.stat.total .v');
   check(finalTxt === '7.70', `final score = ${finalTxt} (expected 7.70)`);
@@ -224,7 +236,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await screen.screenshot({ path: `${OUT}/05c-screen-no-photo.png` });
   await host.fill('#voteSeconds', '3'); await host.dispatchEvent('#voteSeconds', 'change');
   await host.click('button[data-act=open]'); await sleep(500);
-  await fan2.click('button[data-vote="8"]'); await sleep(4500);
+  await fan2.click('button[data-vote="8"]');
+  await host.waitForFunction(() => /closed/i.test(document.querySelector('.now .phase')?.textContent || ''), null, { timeout: 8000 }).catch(() => {});
   check((await host.textContent('.now .phase')).includes('closed'), 'timer auto-closed voting');
   // Intermission (with the sound effect on the big screen)
   await screen.evaluate(() => {
@@ -254,12 +267,12 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await screen.screenshot({ path: `${OUT}/17-screen-intermission.png` });
   await fan1.screenshot({ path: `${OUT}/18-fan-intermission.png` });
   await host.screenshot({ path: `${OUT}/19-host-intermission.png` });
-  await host.click('button[data-act=sound]'); await sleep(1500);
-  check((await screen.evaluate(() => window.__plays.length)) === 2, '"Play sound again" plays it again');
-  await host.click('button[data-act=more-break]'); await sleep(1200);
-  check((await screen.textContent('#screen')).includes('about 11 minutes'), '+1 minute adds a minute');
-  await host.click('button[data-act=start]'); await sleep(1200);
-  check((await screen.textContent('#screen')).includes('Performance #3:'), 'next singer ends the intermission');
+  await host.click('button[data-act=sound]');
+  await checkSoon(async () => (await screen.evaluate(() => window.__plays.length)) === 2, async () => '"Play sound again" plays it again', 4500);
+  await host.click('button[data-act=more-break]');
+  await checkSoon(async () => (await screen.textContent('#screen')).includes('about 11 minutes'), async () => '+1 minute adds a minute', 4000);
+  await host.click('button[data-act=start]');
+  await checkSoon(async () => (await screen.textContent('#screen')).includes('Performance #3:'), async () => 'next singer ends the intermission', 4000);
   check((await screen.evaluate(() => window.__plays.length)) === 2, 'no sound when the show resumes');
 
   // Results tab
@@ -269,8 +282,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.screenshot({ path: `${OUT}/12-host-results.png`, fullPage: true });
   check(!(await screen.textContent('#screen')).toLowerCase().includes('leaderboard'), 'big screen has no leaderboard');
   // Lock judging
-  await host.check('#lockToggle'); await sleep(800);
-  check(await j1.isVisible('.jcard.locked'), 'judge controls disabled when locked');
+  await host.check('#lockToggle');
+  await checkSoon(async () => await j1.isVisible('.jcard.locked'), async () => 'judge controls disabled when locked', 4000);
 
   // Remove vs Block
   await host.click('button[data-tab=audience]'); await sleep(500);
