@@ -42,8 +42,11 @@ n=0; RUN_START=$SECONDS
 for t in "${TESTS[@]}"; do
   n=$((n + 1)); T0=$SECONDS
   echo "▶ [$n/${#TESTS[@]}] $t (started $(date +%-I:%M:%S))"
-  curl -s -o /dev/null -X DELETE "http://127.0.0.1:8080/emulator/v1/projects/demo-voice/databases/(default)/documents"
-  curl -s -o /dev/null -X DELETE "http://127.0.0.1:9099/emulator/v1/projects/demo-voice/accounts"
+  # Empty the database and accounts. The pages use the site's real project id (in the emulator), the rules tests demo-voice
+  for proj in bradywebsite-fdb45 demo-voice; do
+    curl -s -o /dev/null -X DELETE "http://127.0.0.1:8080/emulator/v1/projects/$proj/databases/(default)/documents"
+    curl -s -o /dev/null -X DELETE "http://127.0.0.1:9099/emulator/v1/projects/$proj/accounts"
+  done
   LOG=$(mktemp)
   # Results show up as they happen, not only when the file is done
   set +e
