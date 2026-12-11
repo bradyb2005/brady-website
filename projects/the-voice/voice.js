@@ -174,7 +174,16 @@ const isJudge = () => !!user && !isOwner() && (config.judgeEmails || []).include
 // which only hosts and that singer can read (emails stay out of the public voice/config).
 let singerDoc = undefined, singerStop = null; // my access doc: undefined = loading, null = not a singer
 const isSinger = () => !!user && !isOwner() && !isJudge() && !!singerDoc?.pid && !!perfById(singerDoc.pid);
-const myPid = () => (isSinger() ? singerDoc.pid : null);
+// Host: "View as" another role. Only changes what's drawn; votes and scores made there stay on this screen.
+let viewAs = ''; // '' = host, 'judge:<email>', 'singer:<pid>', 'audience'
+let previewVotes = {}, previewScores = {}; // what the host tried in a preview, never saved
+const viewRole = () => (isOwner() && !SCREEN && viewAs ? viewAs.split(':')[0] : '');
+const viewId = () => viewAs.slice(viewAs.indexOf(':') + 1);
+const myPid = () => (viewRole() === 'singer' ? viewId() : viewRole() ? null : isSinger() ? singerDoc.pid : null);
+const judgeEmail = () => (viewRole() === 'judge' ? viewId() : myEmail());
+const judgeScores = () => (viewRole() !== 'judge' ? myScores
+  : { ...Object.fromEntries(jscores.filter((j) => j.email === viewId()).map((j) => [j.pid, j])), ...previewScores });
+const votesMine = () => (viewRole() ? previewVotes : myVotes);
 let myDetails = undefined; // singer: voiceSingers/{pid}, their sign-up answers (undefined = loading, null = not filled in yet)
 let editingDetails = false;
 let formPreview = false; // host: Setup > Preview the sign-up form (nothing is saved)
@@ -1582,10 +1591,10 @@ const SCORES = Array.from({ length: 21 }, (_, i) => i / 2); // 0, 0.5, … 10
 const ITEM_W = 56; // px, keep in step with .pick in voice.css
 const saveTimers = {};
 const dirtyScores = new Set();
-const judgeName = () => judges().find((j) => j.email === myEmail())?.name || user?.displayName || '';
+const judgeName = () => judges().find((j) => j.email === judgeEmail())?.name || user?.displayName || '';
 
 function renderJudge() {
-  const me = judges().find((j) => j.email === myEmail());
+  const me = judges().find((j) => j.email === judgeEmail());
   setHtml($('judgeHello'), `${me ? avatar(judgeId(me), me.name, 'md') : ''}<span>${esc(`Hello ${judgeName()}`.trim())}</span>`);
   const opened = performers().filter((p) => (live.opened || []).includes(p.id));
   // Newest first, with whoever's on stage at the top
@@ -1620,7 +1629,7 @@ function renderJudge() {
   for (const card of list.querySelectorAll('.jcard')) {
     const pid = card.dataset.pid;
     if (dirtyScores.has(pid)) continue;
-    const s = myScores[pid];
+    const s = judgeScores()[pid];
     showScore(card, s ? s.score : null, false);
     const ta = card.querySelector('textarea');
     if (document.activeElement !== ta) ta.value = s?.note || '';
@@ -1684,6 +1693,12 @@ function queueScore(card, score) {
     dirtyScores.delete(pid);
     return;
   }
+  if (viewRole()) { // host preview: keep it on this screen only
+    previewScores[pid] = { pid, score: card._score, note: card.querySelector('textarea').value.slice(0, 500) };
+    card.querySelector('.save-status').textContent = 'Preview: not saved';
+    dirtyScores.delete(pid);
+    return;
+  }
   card.querySelector('.save-status').textContent = 'Saving…';
   clearTimeout(saveTimers[pid]);
   saveTimers[pid] = setTimeout(async () => {
@@ -1742,7 +1757,7 @@ let pendingVote = null; // optimistic score while saving
 function renderAudienceStage() {
   const cur = perfById(live.current);
   const phase = cur ? live.phase : 'preshow';
-  const mine = cur ? (pendingVote?.pid === cur.id ? pendingVote.score : myVotes[cur.id]) : null;
+  const mine = cur ? (pendingVote?.pid === cur.id ? pendingVote.score : votesMine()[cur.id]) : null;
   let html;
   const upNext = nextPerformer();
   if (inFinale()) {
@@ -1757,7 +1772,7 @@ function renderAudienceStage() {
   } else if (!cur && myPid()) {
     const me = perfById(myPid());
     html = `${avatar(me.id, me.name, 'lg')}<p class="eyebrow">You're singing tonight${me.first ? `, ${esc(me.first)}` : ''} 🎤</p>
-      <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
+      <h2>${Object.keys(votesMine()).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
       <p class="muted">You're number <b>${perfNumber(me.id)}</b> of ${performers().length} in the running order. Keep this page open: you can vote on every other singer as soon as their song ends.</p>`;
   } else if (cur && cur.id === myPid()) {
     html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">${phase === 'performing' ? "You're on!" : phase === 'voting' ? 'Voting is open for you' : 'Voting closed'}</p>
@@ -1766,7 +1781,7 @@ function renderAudienceStage() {
       <p class="muted">${phase === 'performing' ? 'Break a leg! 🎤' : phase === 'voting' ? "You can't vote on your own song. The audience and judges are scoring you now." : 'Nice job! Your scores are revealed at the end of the show.'}</p>`;
   } else if (!cur) {
     html = `<p class="eyebrow">You're checked in${myJoin?.name ? `, ${esc(myJoin.name.split(' ')[0])}` : ''} 🎤</p>
-      <h2>${Object.keys(myVotes).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
+      <h2>${Object.keys(votesMine()).length ? 'Next singer coming up' : "The show hasn't started yet"}</h2>
       <p class="muted">Keep this page open. Voting shows up here as soon as each song ends.</p>`;
   } else if (phase === 'performing') {
     html = `${avatar(cur.id, cur.name, 'xl')}<p class="eyebrow">Now performing</p><h2 class="stage-name">${esc(cur.name)}</h2>
@@ -1796,6 +1811,7 @@ $('stage').addEventListener('click', async (e) => {
   if (!b || !live.current || live.current === myPid()) return;
   const score = Number(b.dataset.vote);
   const pid = live.current;
+  if (viewRole()) { previewVotes[pid] = score; return renderAudienceStage(); } // host preview: nothing saved
   pendingVote = { pid, score };
   renderAudienceStage();
   try {
@@ -2845,6 +2861,10 @@ function render() {
   const preview = isOwner() && formPreview;
   $('who').hidden = !signedIn;
   $('who').textContent = signedIn ? (isOwner() ? 'Host' : isJudge() ? 'Judge' : isSinger() ? 'Singer' : 'Audience') : '';
+  renderViewAs();
+  const vr = viewRole();
+  if (vr) return renderPreview(vr);
+  $('viewBanner').hidden = true;
   // Who's signed in: Google photo, name and email (same as the Family Feud page)
   $('me').hidden = !signedIn;
   const meKey = signedIn ? `${user.uid}|${user.photoURL}|${user.displayName}|${user.email}` : '';
@@ -2876,6 +2896,49 @@ function render() {
   else if ((audienceRole && myJoin) || (singerRole && myDetails)) renderAudienceStage();
   if (audienceRole && myJoin === null && !config.joinOpen && config.performers) notice('Check-in is closed right now. If you just arrived, find the host.');
 }
+
+// ---- host: "View as" picker and the preview it draws
+function renderViewAs() {
+  const sel = $('viewAs');
+  sel.hidden = !isOwner();
+  $('who').hidden = !user || isOwner();
+  if (!isOwner()) return;
+  // Drop a judge or singer who's been removed since
+  if ((viewRole() === 'judge' && !judges().some((j) => j.email === viewId())) || (viewRole() === 'singer' && !perfById(viewId()))) viewAs = '';
+  const opt = (v, label) => `<option value="${esc(v)}"${v === viewAs ? ' selected' : ''}>${esc(label)}</option>`;
+  const html = `${opt('', 'Host')}${opt('audience', 'Audience')}
+    ${judges().length ? `<optgroup label="Judge">${judges().map((j) => opt(`judge:${j.email}`, `Judge: ${j.name || j.email}`)).join('')}</optgroup>` : ''}
+    ${performers().length ? `<optgroup label="Singer">${performers().map((p) => opt(`singer:${p.id}`, `Singer: ${p.name}`)).join('')}</optgroup>` : ''}`;
+  if (sel._html !== html) { sel._html = html; sel.innerHTML = html; }
+  sel.value = viewAs;
+}
+$('viewAs').addEventListener('change', (e) => {
+  viewAs = e.target.value;
+  previewVotes = {}; previewScores = {}; pendingVote = null; dirtyScores.clear();
+  $('judgeList')._sig = null;
+  notice('');
+  render();
+  scrollTo(0, 0);
+});
+function renderPreview(vr) {
+  const name = vr === 'judge' ? judgeName() : vr === 'singer' ? perfById(viewId())?.name : '';
+  $('viewBanner').hidden = false;
+  $('viewBanner').innerHTML = `Viewing as <b>${esc(vr === 'audience' ? 'an audience member' : `${vr} ${name}`)}</b>. It follows the live show; votes and scores you try here aren't saved. <button class="btn sm" type="button" id="viewBack">Back to host</button>`;
+  $('welcome').hidden = true;
+  $('host').hidden = true;
+  $('join').hidden = true;
+  $('singerForm').hidden = true;
+  $('singerTabs').hidden = true;
+  $('judge').hidden = vr !== 'judge';
+  $('audience').hidden = vr === 'judge';
+  if (vr === 'judge') renderJudge();
+  else renderAudienceStage();
+}
+$('viewBanner').addEventListener('click', (e) => {
+  if (e.target.id !== 'viewBack') return;
+  $('viewAs').value = '';
+  $('viewAs').dispatchEvent(new Event('change'));
+});
 
 // Render at most a few times a second while votes pour in
 let renderQueued = false;

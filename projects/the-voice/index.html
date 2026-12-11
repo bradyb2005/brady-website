@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=86">
+<link rel="stylesheet" href="voice.css?v=87">
 </head>
 <body>
 <div class="spot"></div>
@@ -23,12 +23,14 @@
     <div class="links">
       <span id="me" class="me" hidden></span>
       <span id="who" class="who" hidden></span>
+      <select id="viewAs" class="who view-as" aria-label="View the page as" title="See what each role sees" hidden></select>
       <button id="signOut" class="linkbtn" hidden>Sign out</button>
       <span id="pageVersion" class="page-version" hidden></span>
     </div>
   </nav>
 
   <div id="notice" class="notice" role="status" hidden></div>
+  <p id="viewBanner" class="notice view-banner" hidden></p>
 
   <!-- Not signed in -->
   <section id="welcome" hidden>
@@ -107,6 +109,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=96"></script>
+<script type="module" src="voice.js?v=97"></script>
 </body>
 </html>

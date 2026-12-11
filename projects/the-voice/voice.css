@@ -52,6 +52,12 @@ nav { display: flex; align-items: center; justify-content: space-between; paddin
 .page-version { position: absolute; right: 0; top: calc(100% + 4px); font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .who { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap;
   max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+.view-as { background: transparent; font: inherit; font-size: 13px; cursor: pointer; padding-right: 22px; appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 12px) 55%, calc(100% - 8px) 55%; background-size: 4px 4px; background-repeat: no-repeat; }
+.view-as option, .view-as optgroup { background: #111; color: #eee; }
+.view-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.view-banner .btn { margin-left: auto; }
 .me { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .me img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
 .me-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; font-size: 14px; text-align: right; }
