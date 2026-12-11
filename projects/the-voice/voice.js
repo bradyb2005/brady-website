@@ -2500,6 +2500,8 @@ const showAnswer = (k, v) => (k === 'flag' ? (v === 'none' ? 'No flag' : `${code
 // Host: every answer can be changed in the Details window. Flag and backing track are changed elsewhere (row / upload).
 const DETAIL_READONLY = new Set(['flag', 'trackLink', 'trackName']);
 const DETAIL_BOOL = new Set(['consentShare', 'consentRules']);
+// What the singer agreed to in order to compete: shown, but only the singer can change it
+const DETAIL_CONSENT = new Set(['consentShare', 'consentRules']);
 const DETAIL_MAX = { about: 2000, email: 120, studentNumber: 20, instagram: 40, song: 80, artist: 60, hometown: 60, first: 30, last: 30 };
 const DETAIL_OTHER = new Set(['pronouns', 'timing']); // like the sign-up form, these take an "Other" answer
 function detailField(k, v) {
@@ -2530,7 +2532,9 @@ async function openDetails(pid) {
   const viewRows = () => Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
     .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${answer(k)}</dd></div>`).join('');
   const editRows = () => Object.keys(SLABELS).filter((k) => k !== 'trackName' && !(DETAIL_READONLY.has(k) && (d[k] === '' || d[k] == null)))
-    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_READONLY.has(k) ? `${answer(k)} <span class="muted small">${k === 'flag' ? '(change it with the flag button in their row)' : '(only they can upload a new one)'}</span>` : detailField(k, d[k])}</dd></div>`).join('');
+    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_CONSENT.has(k)
+      ? `<label class="d-locked" title="Only the singer can agree to this"><input type="checkbox" disabled${d[k] ? ' checked' : ''}> <span>${d[k] ? 'Agreed' : 'Not agreed'}</span> <span class="muted small">(only they can change this)</span></label>`
+      : DETAIL_READONLY.has(k) ? `${answer(k)} <span class="muted small">${k === 'flag' ? '(change it with the flag button in their row)' : '(only they can upload a new one)'}</span>` : detailField(k, d[k])}</dd></div>`).join('');
   const viewActions = '<button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer\'s row (then Save setup)">Use their name, song and hometown</button><button class="btn" data-d="edit">Edit details</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button>';
   const editActions = '<span class="d-status muted small" role="status"></span><span class="spacer"></span><button class="btn ghost" data-d="cancel">Cancel</button><button class="btn primary" data-d="save">Save changes</button>';
   wrap.innerHTML = `<div class="crop-box details-box" role="dialog" aria-modal="true" aria-label="Singer details">

@@ -90,7 +90,11 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   check((await host.$$('.details-box [data-dk=captain] input[type=radio]')).length === 2, 'Team captain shows its two choices as radio buttons');
   check(await host.isChecked('.details-box [data-dk=pronouns] input[value="He/Him"]'), 'the current answer is selected');
   await host.check('.details-box [data-dk=kfFound] input[value=no]');
-  await host.check('.details-box [data-dk=consentShare] input[value=false]');
+  const locked = await host.$$eval('.details-box .d-locked input', (bs) => bs.map((b) => [b.disabled, b.checked]));
+  await (await host.$('.details-box .d-locked')).evaluate((el) => el.closest('.d-row').scrollIntoView({ block: 'center' }));
+  await host.screenshot({ path: `${OUT}/det-02-agreements.png` });
+  check(locked.length === 2 && locked.every(([dis, on]) => dis && on), 'the two agreements show as ticked checkboxes that can\'t be changed');
+  check(!(await host.$('.details-box [data-dk=consentShare], .details-box [data-dk=consentRules]')), 'the agreements aren\'t part of what gets saved');
   await host.check('.details-box [data-dk=captain] input[value=No]');
   await host.fill('.details-box [data-dk=pronouns] .other-text', 'Any');
   await host.screenshot({ path: `${OUT}/det-01-edit.png` });
@@ -98,7 +102,7 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   const view = await host.textContent('.details-box .d-list');
   check(view.includes('Toes') && view.includes('12345678'), 'saved changes show in the window');
   const saved = await readDetails(host, pid);
-  check(saved.song === 'Toes' && saved.studentNumber === '12345678' && saved.kfFound === 'no' && saved.consentShare === false, `changes are saved (${saved.song}, ${saved.studentNumber}, ${saved.kfFound}, ${saved.consentShare})`);
+  check(saved.song === 'Toes' && saved.studentNumber === '12345678' && saved.kfFound === 'no' && saved.consentShare === true && saved.consentRules === true, `changes are saved, agreements untouched (${saved.song}, ${saved.studentNumber}, ${saved.kfFound}, ${saved.consentShare})`);
   check(saved.captain === 'No' && saved.pronouns === 'Any', `radio answers are saved, typing in Other picks it (${saved.captain}, ${saved.pronouns})`);
   check(saved.artist === 'Zac Brown Band' && saved.uid === 'singer-uid', 'answers that weren\'t changed are kept');
   await host.click('.details-box [data-d=edit]'); await sleep(200);
