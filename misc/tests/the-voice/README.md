@@ -38,4 +38,4 @@ Speed: `run.sh` runs 3 files at a time (4 overloads a MacBook Air and makes timi
 
 ## In the cloud
 
-`.github/workflows/voice-tests.yml` runs the unit tests and all of these on GitHub's computers whenever a push changes The Voice, Family Feud, the rules or the tests, or from the Actions tab ("Voice tests" → "Run workflow"). Screenshots and the timed logs are under Artifacts on each run.
+`.github/workflows/voice-tests.yml` runs on GitHub's computers. Every push runs the unit tests (about 15 seconds). These browser tests run only when asked for: Actions tab → "Voice tests" → "Run workflow", or `gh workflow run voice-tests.yml` (about 3 minutes). Screenshots and the timed logs are under Artifacts on each browser run.

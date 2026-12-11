@@ -1,30 +1,35 @@
-# Runs the site's tests on GitHub's computers instead of your Mac.
-# Starts on its own when a push changes The Voice, Family Feud, the database rules or their tests,
-# and from the Actions tab: "Voice tests" → "Run workflow".
-# Results: the Actions tab (✓/✗ and the dots summary); screenshots and timed logs are under "Artifacts" on the run.
+# The site's tests, on GitHub's computers instead of your Mac.
+#   Every push: the unit tests (about 15 seconds).
+#   On demand: the browser tests too (about 3 minutes). Actions tab → "Voice tests" → "Run workflow",
+#   or from a terminal: gh workflow run voice-tests.yml
+# Results: the Actions tab (✓/✗ and a summary); a browser run's screenshots and timed logs are under "Artifacts".
 name: Voice tests
 
 on:
-  workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'projects/the-voice/**'
-      - 'projects/family-feud/**'
-      - 'projects/quota.js'
-      - 'projects/daily-agenda/firebase-config.js'
-      - 'misc/firestore.rules'
-      - 'misc/tests/the-voice/**'
-      - 'tests/**'
-      - '.github/workflows/voice-tests.yml'
+  workflow_dispatch:
 
-# A newer push cancels a run that's still going
+# A newer run of the same kind cancels one still going (a push never cancels a browser run)
 concurrency:
-  group: voice-tests
+  group: voice-tests-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  test:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests (under a second)
+        run: node --test 'tests/*.test.js'
+
+  browser:
+    if: github.event_name == 'workflow_dispatch'
+    needs: unit
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -44,10 +49,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-
-      - name: Unit tests (under a second)
-        working-directory: .
-        run: node --test 'tests/*.test.js'
 
       # Chrome and the database program are kept between runs (saved even when a run fails or is cancelled)
       - name: Bring back saved downloads
