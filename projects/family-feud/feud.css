@@ -212,15 +212,6 @@ body.preview-hidden .hero, body.preview-hidden #survey, body.preview-hidden #tha
   #tab-review .pending li { flex-wrap: wrap; }
 }
 
-/* possible repeat responses (Review tab) */
-.repeats { border-color: rgba(232, 137, 43, .6); }
-.repeats h3 { margin-top: 0; }
-.repeat-set { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.repeat-set + .repeat-set { margin-top: 14px; }
-.repeat-set li { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.repeat-set .when { color: var(--muted); font-size: 13px; white-space: nowrap; min-width: 110px; }
-.repeat-set .repeat-ok { justify-content: flex-end; }
-.repeat-set .gist { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* "Rejected X · Undo" bar after a reject */
 .undo-bar { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 14px;

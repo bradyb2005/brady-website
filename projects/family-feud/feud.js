@@ -2,8 +2,7 @@
 // Firestore:
 //   feud/config     { open, questions: [{ id, text }], limit: { n, per: 'total' | 'question' }, full: [qid] }
 //                                                                       public read, owner write
-//   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]},
-//                     notRepeats: {fingerprint: how many responses the organizer said were fine} }
+//   feud/approved   { answers: {qid: [canonical]}, aliases: {qid: {key: canonical}}, rejected: {qid: [key]} }
 //                                                                       public read (autofill), owner write
 //   feudResponses/* { groups: [groupId], answers: {qid: text}, createdAt }  anonymous; anyone creates, only the owner reads
 // Answers are tallied at read time, so approving or merging later regroups every past response.
@@ -201,9 +200,7 @@ $('questions').addEventListener('keydown', (e) => {
 // Each browser gets a random id, kept in localStorage, a cookie and IndexedDB, so clearing one of them doesn't reset it.
 // A response is saved under that id, and only the organizer can overwrite one, so a second response from the same
 // browser is refused by the database itself. The id also ends in a fingerprint of the device (screen, timezone,
-// browser and so on), which a private window or another browser on the same device shares: the organizer sees
-// responses with the same fingerprint flagged as possible repeats. Two of the same phone can share one too, so
-// those are only flagged, never blocked.
+// browser and so on).
 const DEVICE_KEY = 'feud-device';
 const cookieGet = (k) => document.cookie.split('; ').find((c) => c.startsWith(`${k}=`))?.slice(k.length + 1) || '';
 const cookieSet = (k, v) => { document.cookie = `${k}=${v}; max-age=${60 * 60 * 24 * 400}; path=/; SameSite=Lax`; };
@@ -251,7 +248,6 @@ async function fingerprint() {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts));
   return [...new Uint8Array(h)].slice(0, 6).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
-const fpOf = (docId) => (/^[a-z0-9]{16}-([0-9a-f]{12})$/.exec(docId || '') || [])[1] || '';
 
 // Questions still taking answers: with a response limit, the organizer's page lists the ones that are full
 const openQuestions = () => questions().filter((q) => !(config?.full || []).includes(q.id));
@@ -424,27 +420,8 @@ function renderReview() {
   }).join('');
   $('pendingCount').textContent = totalPending || '';
   $('tab-review').innerHTML = questions().length
-    ? `${repeatsCard()}<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
+    ? `<p class="hint">Approve an answer to add it to everyone's suggestions. Use <b>Same as…</b> to count a spelling as an answer you've already approved (you can rename that answer as you do). Click an approved answer's name to rename it. Rejected answers aren't counted or suggested.</p>${html}`
     : '<p class="hint">Add some questions in the <b>Questions</b> tab first.</p>';
-}
-
-// Responses whose device fingerprint matches: maybe one person answering again from a private window or another browser
-// on the same device, maybe two people with the same model of phone. Only flagged; the organizer decides.
-function repeatsCard() {
-  const by = new Map();
-  for (const r of allResponses) { const fp = fpOf(r._id); if (fp) by.set(fp, [...(by.get(fp) || []), r]); }
-  // A set marked "Not repeats" stays hidden until another response with that fingerprint arrives
-  const ok = approved.notRepeats || {};
-  const sets = [...by.entries()].filter(([fp, l]) => l.length > 1 && l.length > (ok[fp] || 0));
-  if (!sets.length) return '';
-  const when = (r) => r.createdAt?.toDate?.().toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) || 'just now';
-  const gist = (r) => questions().map((q) => r.answers?.[q.id]).filter(Boolean).slice(0, 4).map(esc).join(' · ');
-  return `<article class="card repeats"><h3>⚠️ Possible repeat responses</h3>
-    <p class="hint">These came from devices that look identical (same screen, browser, timezone and so on): maybe the same person again in a private window, maybe two people with the same phone. Delete any you think are repeats, or mark a group as <b>Not repeats</b> to hide it.</p>
-    ${sets.map(([fp, l]) => `<ul class="repeat-set">${l.map((r) => `<li><span class="when">${when(r)}</span><span class="gist">${gist(r)}</span>
-      <button class="btn sm ghost" data-act="del-response" data-id="${esc(r._id)}">Delete</button></li>`).join('')}
-      <li class="repeat-ok"><button class="btn sm" data-act="not-repeats" data-fp="${esc(fp)}" data-n="${l.length}">Not repeats — hide this</button></li></ul>`).join('')}
-  </article>`;
 }
 
 // ---- Undo a reject: each one can be undone for UNDO_SECS; the bar shows the latest still undoable
@@ -507,19 +484,6 @@ function renameApproved(next, qid, from, to) {
 const clone = () => JSON.parse(JSON.stringify({ answers: {}, aliases: {}, rejected: {}, ...approved }));
 
 $('tab-review').addEventListener('click', async (e) => {
-  const del = e.target.closest('[data-act="del-response"]');
-  if (del) {
-    if (!confirm('Delete this response? This can\'t be undone.')) return;
-    try { await fs.deleteDoc(fs.doc(db, 'feudResponses', del.dataset.id)); } catch (err) { notice(`Couldn't delete: ${esc(err.message)}`); }
-    return;
-  }
-  const ok = e.target.closest('[data-act="not-repeats"]');
-  if (ok) {
-    const next = clone();
-    next.notRepeats = { ...(next.notRepeats || {}), [ok.dataset.fp]: Number(ok.dataset.n) };
-    saveApproved(next);
-    return;
-  }
   const b = e.target.closest('button[data-act]');
   if (!b) return;
   const li = b.closest('li');
