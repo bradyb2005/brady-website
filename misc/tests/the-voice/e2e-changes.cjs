@@ -137,6 +137,9 @@ const lineup = (p) => sdkDo(p, "return (await f.getDoc(f.doc(db, 'voice', 'confi
   await host.fill('#singerLock', local);
   await host.click('#tab-singers [data-lock=save]'); await sleep(1500);
   check(/Locked since/.test(await host.textContent('#tab-singers .lock-row')), 'the host sets a lock date');
+  const parts = await host.$$eval('#tab-singers .lock-row > label, #tab-singers .lock-row input, #tab-singers .lock-row [data-lock=save]', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
+  check(parts.length === 3 && Math.max(...parts) - Math.min(...parts) < 8, `the label, date and Save date sit on one line (${parts.map(Math.round)})`);
+  await (await host.$('#tab-singers .lock-row')).screenshot({ path: `${OUT}/chg-05-lock-row.png` });
   await singer.reload(); await sleep(2500);
   await singer.click('[data-stab=details]'); await sleep(1000);
   check(/Changes are closed/.test(await singer.textContent('#sform .change-warn')), 'after it, the singer sees changes are closed');
