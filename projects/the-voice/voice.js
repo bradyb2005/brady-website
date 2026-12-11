@@ -3899,8 +3899,9 @@ function listenForRole() {
   authObj = auth.getAuth(app);
   // Local testing against the Firebase emulators: add ?emulator to the URL
   if (params.has('emulator')) {
-    fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
-    auth.connectAuthEmulator(authObj, 'http://127.0.0.1:9099', { disableWarnings: true });
+    // Tests running side by side each have their own emulators: &fsPort= and &authPort= say which
+    fs.connectFirestoreEmulator(db, '127.0.0.1', Number(params.get('fsPort')) || 8080);
+    auth.connectAuthEmulator(authObj, `http://127.0.0.1:${Number(params.get('authPort')) || 9099}`, { disableWarnings: true });
     window.voiceTestSignIn = (email, password) => auth.signInWithEmailAndPassword(authObj, email, password);
     window.voiceTestAudio = () => ({ track: { src: trackPlayer.getAttribute('src') || '', paused: trackPlayer.paused, time: trackPlayer.currentTime, volume: trackPlayer.volume }, levels: Object.fromEntries([...levels].filter(([k]) => !k.startsWith('data:'))) });
   }

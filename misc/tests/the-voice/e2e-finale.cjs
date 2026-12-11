@@ -4,7 +4,9 @@ const SITE = path.resolve(__dirname, '../../..'), NM = path.join(__dirname, 'nod
 const OUT = path.join(__dirname, 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 const OWNER = 'tzH8f0VRROT8mLOpDKfaMRP8dkN2';
-const AUTH = 'http://127.0.0.1:9099';
+// Which test database to use (run.sh gives each parallel run its own)
+const FS_PORT = process.env.FS_PORT || '8080', AUTH_PORT = process.env.AUTH_PORT || '9099';
+const AUTH = `http://127.0.0.1:${AUTH_PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function mkUser(localId, email) {
   const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-voice/accounts`, {
@@ -31,7 +33,7 @@ async function page(browser, opts = {}) {
   p.on('console', (m) => { if (m.type() === 'error' && !/PERMISSION_DENIED|evaluation error/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 200)); });
   return p;
 }
-const URL0 = 'http://127.0.0.1:5055/brady-website/projects/the-voice/?emulator';
+const URL0 = `http://127.0.0.1:5055/brady-website/projects/the-voice/?emulator&fsPort=${FS_PORT}&authPort=${AUTH_PORT}`;
 async function signIn(p, email, extra = '') {
   await p.goto(URL0 + extra);
   await p.waitForFunction(() => window.voiceTestSignIn);
@@ -51,7 +53,7 @@ const ids = NAMES.map((_, i) => `p${String(i + 1).padStart(2, '0')}`);
   await mkUser('fan1', 'fan@example.com');
   const { initializeTestEnvironment } = await import('@firebase/rules-unit-testing');
   const F = await import('firebase/firestore');
-  const env = await initializeTestEnvironment({ projectId: 'bradywebsite-fdb45', firestore: { host: '127.0.0.1', port: 8080 } });
+  const env = await initializeTestEnvironment({ projectId: 'bradywebsite-fdb45', firestore: { host: '127.0.0.1', port: Number(FS_PORT) } });
   const img = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(__dirname, 'fixtures/singer.jpg')).toString('base64');
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
@@ -64,7 +66,7 @@ const ids = NAMES.map((_, i) => `p${String(i + 1).padStart(2, '0')}`);
     await F.setDoc(F.doc(db, 'voiceAudience/fan1'), { name: 'Casey Fan', email: 'fan@example.com', code: 'K7Q2', joinedAt: F.Timestamp.now() });
   });
   await env.cleanup();
-  const chk = await (await fetch('http://127.0.0.1:8080/v1/projects/bradywebsite-fdb45/databases/(default)/documents/voice/config', { headers: { Authorization: 'Bearer owner' } })).text();
+  const chk = await (await fetch(`http://127.0.0.1:${FS_PORT}/v1/projects/bradywebsite-fdb45/databases/(default)/documents/voice/config`, { headers: { Authorization: 'Bearer owner' } })).text();
   if (!chk.includes('Finn Walsh')) throw new Error('seeding failed');
 
   const browser = await chromium.launch({ args: ['--no-proxy-server'] });

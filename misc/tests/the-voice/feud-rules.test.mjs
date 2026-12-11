@@ -3,7 +3,7 @@ import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebas
 import { doc, setDoc, getDoc, updateDoc, deleteDoc, serverTimestamp, collection, getDocs } from 'firebase/firestore';
 import fs from 'node:fs';
 const OWNER = 'tzH8f0VRROT8mLOpDKfaMRP8dkN2';
-const env = await initializeTestEnvironment({ projectId: 'demo-voice', firestore: { rules: fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8080 } });
+const env = await initializeTestEnvironment({ projectId: 'demo-voice', firestore: { rules: fs.readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: Number(process.env.FS_PORT || 8080) } });
 const owner = env.authenticatedContext(OWNER, { email: 'brady@example.com', email_verified: true }).firestore();
 const anon = env.unauthenticatedContext().firestore();
 let pass = 0, failN = 0;

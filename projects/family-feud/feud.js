@@ -955,7 +955,8 @@ function render() {
   // Keep a copy of what's been read on this device, so a reload only fetches what changed (fewer reads on the free plan)
   try { db = EMULATOR ? fs.getFirestore(app) : fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
   catch { db = fs.getFirestore(app); }
-  if (EMULATOR) fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  // Tests running side by side each have their own emulators: &fsPort= and &authPort= say which
+  if (EMULATOR) fs.connectFirestoreEmulator(db, '127.0.0.1', Number(new URLSearchParams(location.search).get('fsPort')) || 8080);
 
   checkMineStillThere();
   fs.onSnapshot(fs.doc(db, 'feud', 'config'), (s) => { config = s.data() || null; render(); },
@@ -967,7 +968,7 @@ function render() {
 
   const a = auth.getAuth(app);
   if (EMULATOR) {
-    auth.connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true });
+    auth.connectAuthEmulator(a, `http://127.0.0.1:${Number(new URLSearchParams(location.search).get('authPort')) || 9099}`, { disableWarnings: true });
     window.feudTestSignIn = (email, password) => auth.signInWithEmailAndPassword(a, email, password);
   }
   auth.getRedirectResult(a).catch((e) => notice(esc(e.message)));

@@ -4,7 +4,9 @@ const SITE = path.resolve(__dirname, '../../..'), NM = path.join(__dirname, 'nod
 const OUT = path.join(__dirname, 'shots');
 fs.mkdirSync(OUT, { recursive: true });
 const OWNER = 'tzH8f0VRROT8mLOpDKfaMRP8dkN2';
-const AUTH = 'http://127.0.0.1:9099';
+// Which test database to use (run.sh gives each parallel run its own)
+const FS_PORT = process.env.FS_PORT || '8080', AUTH_PORT = process.env.AUTH_PORT || '9099';
+const AUTH = `http://127.0.0.1:${AUTH_PORT}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function mkUser(localId, email) {
   const r = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/demo-voice/accounts`, {
@@ -31,7 +33,7 @@ async function page(browser, opts = {}) {
   p.on('console', (m) => { if (m.type() === 'error' && !/PERMISSION_DENIED|evaluation error/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 200)); });
   return p;
 }
-const FEUD = 'http://127.0.0.1:5055/brady-website/projects/family-feud/?emulator';
+const FEUD = `http://127.0.0.1:5055/brady-website/projects/family-feud/?emulator&fsPort=${FS_PORT}&authPort=${AUTH_PORT}`;
 const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!cond) process.exitCode = 1; };
 // Christmas Family Feud survey: someone who already answered changes their answers; the organizer sees and deletes responses
 (async () => {

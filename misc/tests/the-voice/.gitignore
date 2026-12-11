@@ -2,3 +2,4 @@ node_modules
 shots/
 *.log
 firestore.rules
+firebase-w*.json
