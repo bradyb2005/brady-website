@@ -579,7 +579,7 @@ function renderLive() {
       <button class="btn primary big-btn" data-act="judges-next">Reveal ${esc(nx.name)} ▶</button>` : '<p class="muted">Every judge has been introduced.</p>'}
       <button class="btn" data-act="judges-back"${i ? '' : ' disabled'}>◀ Back</button>`;
   } else if (onBetween()) {
-    controls = `<p class="muted">The big screen shows the logo${next ? ` and <b>Next up: ${esc(next.name)}</b>` : ''}.</p>`;
+    controls = `<p class="muted">The big screen shows the welcome slide${next ? ` with <b>Next up: ${esc(next.name)}</b>` : ''}.</p>`;
     if (!performers().length) controls = `<p class="muted">Add your performers in <b>Performers</b> first.</p>`;
   } else if (!cur) {
     controls = performers().length
@@ -610,7 +610,7 @@ function renderLive() {
       <div class="now-head">${modeSeg}
         ${pre ? '' : `<span class="phase phase-${phase}">${cur || onBreak() || inFinale() || onSingers() || onPrizes() || onJudges() || onBetween() ? PHASE_LABEL[phase] : 'Stage empty'}</span>`}${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
       </div>
-      ${pre ? '' : `<div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : onPrizes() ? esc(prizeTitle().replace(/:$/, '')) : onJudges() ? 'Introducing your judges' : '—'}</h2></div>`}
+      ${pre ? '' : `<div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : onPrizes() ? esc(prizeTitle().replace(/:$/, '')) : onJudges() ? 'Introducing your judges' : onBetween() && next ? `Next up: ${esc(next.name)}` : '—'}</h2></div>`}
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions${pre ? ' ps-actions' : ''}">${controls}</div>
       ${cur ? trackRow() : ''}
