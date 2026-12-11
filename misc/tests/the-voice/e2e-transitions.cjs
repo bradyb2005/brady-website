@@ -58,7 +58,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('#loadTest');
   await host.waitForFunction(() => /Test data loaded|Couldn't load/.test(document.body.textContent), null, { timeout: 30000 }); await sleep(800); // done loading, not a fixed wait
   console.log('INFO test data loaded');
-  await host.click('button[data-act=preshow]').catch(() => {});
+  // (no "back to welcome" click here: that button is on the Live tab, so it sat through a 30s timeout and never clicked)
   await host.click('button[data-tab=audience]'); await sleep(500);
   await host.check('#joinToggle'); await sleep(800);
   await host.click('button[data-tab=live]'); await sleep(400);
