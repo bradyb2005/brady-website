@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
 const guard = (file) => {
   const html = readFileSync(new URL(file, root), 'utf8');
-  const js = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  // The page's first inline script is the redirect (found by position, not parsed: these are our own fixed files)
+  const start = html.indexOf('<script>') + '<script>'.length;
+  const js = html.slice(start, html.indexOf('</script>', start));
   return (href) => {
     const u = new URL(href);
     let went = null;
