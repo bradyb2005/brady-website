@@ -3267,6 +3267,13 @@ function fitCycle() {
     let f = parseFloat(getComputedStyle(h).fontSize);
     for (let k = 0; k < 30 && (h.firstElementChild || h).scrollWidth > h.clientWidth + 1; k++) { f *= 0.95; h.style.fontSize = `${f}px`; }
   }
+  // The prize pool's title too
+  const pt = el.querySelector('.cycle-mode .prz-title');
+  if (pt) {
+    pt.style.fontSize = '';
+    let f = parseFloat(getComputedStyle(pt).fontSize);
+    for (let k = 0; k < 30 && pt.scrollWidth > pt.clientWidth + 1; k++) { f *= 0.95; pt.style.fontSize = `${f}px`; }
+  }
   // Singer photos: as big as they can be with everyone fitting in rows
   const g = el.querySelector('.sing-grid');
   if (g) {
