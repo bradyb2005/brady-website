@@ -48,8 +48,10 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await signIn(host, 'host@example.com');
   check(await host.isVisible('#viewAs'), 'the host sees the View as picker');
   check(!(await host.isVisible('#who')), 'it replaces the Host badge');
+  const narrow = async () => (await host.$eval('#viewAs', (e) => e.getBoundingClientRect().width));
   await host.click('button[data-tab=setup]'); await sleep(300);
   await host.click('#loadTest'); await sleep(6000);
+  check(await narrow() < 110, `the picker is only as wide as "Host" (${Math.round(await narrow())}px)`);
   const opts = await host.$$eval('#viewAs option', (os) => os.map((o) => o.value));
   check(opts[0] === '' && opts.includes('audience') && opts.some((v) => v.startsWith('judge:')) && opts.some((v) => v.startsWith('singer:')), `picker lists host, audience, judges and singers (${opts.length})`);
 
@@ -70,6 +72,8 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const judgeOpt = opts.find((v) => v.startsWith('judge:'));
   await host.selectOption('#viewAs', judgeOpt); await sleep(600);
   check(await host.isVisible('#judge') && !(await host.isVisible('#audience')), 'Judge view shows the scoring cards');
+  const jw = await narrow();
+  check(jw > 110 && jw < 400, `the picker grows to fit a judge's name (${Math.round(jw)}px)`);
   const cards = await host.$$('#judgeList .jcard');
   check(cards.length > 0, `the judge sees the singers who sang (${cards.length})`);
   await host.screenshot({ path: `${OUT}/va-02-judge.png`, fullPage: true });

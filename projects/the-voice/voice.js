@@ -2911,7 +2911,21 @@ function renderViewAs() {
     ${performers().length ? `<optgroup label="Singer">${performers().map((p) => opt(`singer:${p.id}`, `Singer: ${p.name}`)).join('')}</optgroup>` : ''}`;
   if (sel._html !== html) { sel._html = html; sel.innerHTML = html; }
   sel.value = viewAs;
+  fitViewAs();
 }
+// A <select> is as wide as its longest option; make it fit the one showing instead
+function fitViewAs() {
+  const sel = $('viewAs');
+  const label = sel.selectedOptions[0]?.text || '';
+  if (sel.hidden || sel._fit === label) return;
+  const cs = getComputedStyle(sel);
+  const ctx = (fitViewAs.c ||= document.createElement('canvas').getContext('2d'));
+  ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth);
+  sel.style.width = `${Math.ceil(ctx.measureText(label).width + pad + 2)}px`;
+  sel._fit = label;
+}
+document.fonts?.ready.then(() => { $('viewAs')._fit = null; fitViewAs(); }); // measure again with the real font
 $('viewAs').addEventListener('change', (e) => {
   viewAs = e.target.value;
   previewVotes = {}; previewScores = {}; pendingVote = null; dirtyScores.clear();
@@ -2923,7 +2937,7 @@ $('viewAs').addEventListener('change', (e) => {
 function renderPreview(vr) {
   const name = vr === 'judge' ? judgeName() : vr === 'singer' ? perfById(viewId())?.name : '';
   $('viewBanner').hidden = false;
-  $('viewBanner').innerHTML = `Viewing as <b>${esc(vr === 'audience' ? 'an audience member' : `${vr} ${name}`)}</b>. It follows the live show; votes and scores you try here aren't saved. <button class="btn sm" type="button" id="viewBack">Back to host</button>`;
+  $('viewBanner').innerHTML = `<span>Viewing as <b>${esc(vr === 'audience' ? 'an audience member' : `${vr} ${name}`)}</b>. It follows the live show; votes and scores you try here aren't saved.</span> <button class="btn sm" type="button" id="viewBack">Back to host</button>`;
   $('welcome').hidden = true;
   $('host').hidden = true;
   $('join').hidden = true;
