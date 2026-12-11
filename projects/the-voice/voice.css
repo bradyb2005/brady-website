@@ -835,12 +835,12 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
   .perf-line > .perf-email { flex-basis: 100%; }
 }
 /* Host's view of a singer's answers */
-.details-box { width: min(640px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.details-box { width: min(880px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
 .d-photos { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
 .d-photo { margin: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .d-photo img { height: 150px; width: auto; max-width: 180px; object-fit: cover; border-radius: 10px; display: block; }
 .d-list { margin: 0 0 8px; }
-.d-row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
+.d-row { display: grid; grid-template-columns: minmax(120px, 30%) 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); }
 .d-row dt { color: var(--muted); font-size: 13px; }
 .d-row dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .d-row a { color: inherit; }
@@ -951,3 +951,5 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .change-warn { margin: 12px 0; padding: 12px 14px; border-radius: 10px; border: 1px solid #f5c542; background: rgba(245, 197, 66, .12); line-height: 1.45; }
 .change-warn.locked { border-color: var(--line); background: rgba(255, 255, 255, .05); }
 .sform .q.changed, .d-row.changed { background: rgba(245, 197, 66, .14); box-shadow: inset 3px 0 0 #f5c542; border-radius: 8px; padding-left: 10px; }
+.d-locked span { white-space: nowrap; overflow-wrap: normal; }
+.d-locked-note { display: block; margin-top: 2px; white-space: normal; }

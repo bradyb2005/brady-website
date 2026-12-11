@@ -96,6 +96,9 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   const locked = await host.$$eval('.details-box .d-locked input', (bs) => bs.map((b) => [b.disabled, b.checked]));
   await (await host.$('.details-box .d-locked')).evaluate((el) => el.closest('.d-row').scrollIntoView({ block: 'center' }));
   await host.screenshot({ path: `${OUT}/det-02-agreements.png` });
+  const agreed = await host.$$eval('.details-box .d-locked span', (els) => els.map((e) => e.getClientRects().length === 1 && e.getBoundingClientRect().height < 30));
+  check(agreed.length === 2 && agreed.every(Boolean), '"Agreed" stays on one line');
+  check(await host.$eval('.details-box', (b) => b.getBoundingClientRect().width) > 800, 'the Details window is wide on a computer');
   check(locked.length === 2 && locked.every(([dis, on]) => dis && on), 'the two agreements show as ticked checkboxes that can\'t be changed');
   check(!(await host.$('.details-box [data-dk=consentShare], .details-box [data-dk=consentRules]')), 'the agreements aren\'t part of what gets saved');
   await host.check('.details-box [data-dk=captain] input[value=No]');
