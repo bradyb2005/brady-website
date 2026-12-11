@@ -7,7 +7,7 @@ const env = await initializeTestEnvironment({ projectId: 'demo-voice', firestore
 const owner = env.authenticatedContext(OWNER, { email: 'brady@example.com', email_verified: true }).firestore();
 const anon = env.unauthenticatedContext().firestore();
 let pass = 0, failN = 0;
-const t = async (name, p) => { try { await p; pass++; } catch (e) { failN++; console.log('FAIL', name, e.message.slice(0, 200)); } };
+const t = async (name, p) => { try { await p; pass++; console.log('PASS', name); } catch (e) { failN++; console.log('FAIL', name, e.message.slice(0, 200)); } };
 const ID = 'abcdefghijklmnop-0123456789ab', OTHER = 'zzzzzzzzzzzzzzzz-ba9876543210';
 const send = (db, id) => setDoc(doc(db, 'feudResponses', id), { groups: ['student'], answers: { q1: 'Elf' }, createdAt: serverTimestamp() });
 const change = (db, id, extra = {}) => updateDoc(doc(db, 'feudResponses', id), { answers: { q1: 'Die Hard', q2: 'Ham' }, editedAt: serverTimestamp(), ...extra });

@@ -54,12 +54,15 @@ for w in $(seq 1 "$JOBS"); do
     sleep 1
   done
 done
-echo "▶ Running $TOTAL file(s), $JOBS at a time (started $(date +%-I:%M:%S))"
+echo "▶ Running $TOTAL file(s), $JOBS at a time (started $(date +%-I:%M:%S))   . passed  F failed  E page error"
 
 # A queue of files: each run takes the next one (mv is atomic, so two runs never take the same file)
 mkdir "$TMP/queue" "$TMP/taken" "$TMP/done"
 n=0
 for t in "${TESTS[@]}"; do n=$((n + 1)); echo "$t" > "$TMP/queue/$(printf %03d $n)"; done
+
+# Colours only when printing to a terminal (a pasted copy stays plain text)
+if [ -t 1 ]; then G=$'\033[32m'; R=$'\033[31m'; Y=$'\033[33m'; N=$'\033[0m'; else G=; R=; Y=; N=; fi
 
 worker() {
   set +e
@@ -70,32 +73,45 @@ worker() {
     [ -n "$f" ] || break
     mv "$TMP/queue/$f" "$TMP/taken/$f" 2>/dev/null || continue
     t=$(cat "$TMP/taken/$f"); T0=$SECONDS
-    echo "▶ $t started"
     # Empty this run's database and accounts (the pages use the site's project id, the rules tests demo-voice)
     for proj in bradywebsite-fdb45 demo-voice; do
       curl -s -o /dev/null -X DELETE "http://127.0.0.1:$fsp/emulator/v1/projects/$proj/databases/(default)/documents"
       curl -s -o /dev/null -X DELETE "http://127.0.0.1:$aup/emulator/v1/projects/$proj/accounts"
     done
+    # One character per check as it happens: . passed, F failed, E error on the page
     FS_PORT=$fsp AUTH_PORT=$aup FIRESTORE_EMULATOR_HOST=127.0.0.1:$fsp FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:$aup GCLOUD_PROJECT=demo-voice \
-      node "$t" >"$TMP/$t.log" 2>&1
-    code=$?
+      node "$t" 2>&1 | tee "$TMP/$t.log" | awk -v g="$G" -v r="$R" -v y="$Y" -v n="$N" '
+        /^PASS/ { printf "%s.%s", g, n; fflush() }
+        /^FAIL/ { printf "%sF%s", r, n; fflush() }
+        /^PAGEERROR/ { printf "%sE%s", y, n; fflush() }'
+    code=${PIPESTATUS[0]}
     if [ $code -eq 0 ] && ! grep -q '^FAIL' "$TMP/$t.log"; then ok=1; else ok=0; fi
-    echo $ok > "$TMP/done/$t"
-    # Print this file's results in one go, so files running side by side don't mix their lines
-    {
-      grep -E '^(PASS|FAIL)|passed|failed|PAGEERROR|^Error' "$TMP/$t.log"
-      [ $ok -eq 1 ] || { echo "--- end of $t's output:"; tail -15 "$TMP/$t.log"; }
-      echo "  ↳ $t $([ $ok -eq 1 ] && echo passed || echo FAILED) in $((SECONDS - T0))s ($(ls "$TMP/done" | wc -l | tr -d ' ')/$TOTAL done)"
-    } > "$TMP/$t.out"
-    cat "$TMP/$t.out"
+    # A crash with no FAIL line still shows as a failure
+    [ $code -eq 0 ] || grep -q '^FAIL' "$TMP/$t.log" || printf "%sF%s" "$R" "$N"
+    echo "$ok $((SECONDS - T0)) $(grep -c '^PASS' "$TMP/$t.log") $(grep -c '^FAIL' "$TMP/$t.log") $code" > "$TMP/done/$t"
   done
 }
 PIDS=""
 for w in $(seq 1 "$JOBS"); do worker $w & PIDS="$PIDS $!"; done
 for p in $PIDS; do wait $p; done
 
-echo
-echo "▶ Finished $TOTAL file(s) in $(( (SECONDS - RUN_START) / 60 ))m $(( (SECONDS - RUN_START) % 60 ))s"
+echo; echo
+echo "Finished $TOTAL file(s) in $(( (SECONDS - RUN_START) / 60 ))m $(( (SECONDS - RUN_START) % 60 ))s"
 FAILED=""
-for t in "${TESTS[@]}"; do [ "$(cat "$TMP/done/$t" 2>/dev/null)" = 1 ] || FAILED="$FAILED $t"; done
-if [ -z "$FAILED" ]; then echo "All passed."; else echo "Failed:$FAILED"; exit 1; fi
+for t in "${TESTS[@]}"; do
+  read ok secs np nf code 2>/dev/null < "$TMP/done/$t" || { ok=0 secs=? np=0 nf=0 code=?; }
+  if [ "$ok" = 1 ]; then printf "  %s✓%s %-22s %3s passed  %4ss\n" "$G" "$N" "$t" "$np" "$secs"
+  else printf "  %s✗%s %-22s %3s passed, %s failed  %4ss\n" "$R" "$N" "$t" "$np" "$nf" "$secs"; FAILED="$FAILED $t"; fi
+done
+# Details only for what went wrong
+for t in "${TESTS[@]}"; do
+  read ok secs np nf code 2>/dev/null < "$TMP/done/$t" || { ok=0; code=?; }
+  errs=$(grep -E '^(FAIL|PAGEERROR)' "$TMP/$t.log" 2>/dev/null)
+  [ "$ok" = 1 ] && [ -z "$errs" ] && continue
+  echo; echo "── $t"
+  [ -z "$errs" ] || echo "$errs"
+  # It stopped early: show where
+  if [ "$code" != 0 ] && [ "$ok" != 1 ]; then echo "  (stopped with exit code $code; last lines:)"; tail -8 "$TMP/$t.log" 2>/dev/null | grep -vE '^(PASS|CONSOLE)' | sed 's/^/  /'; fi
+done
+echo
+if [ -z "$FAILED" ]; then echo "${G}All passed.${N}"; else echo "${R}Failed:${N}$FAILED"; exit 1; fi

@@ -8,7 +8,7 @@ const owner = as(OWNER, 'brady@example.com');
 const aud = as('aud1', 'aud1@example.com'), aud2 = as('aud2', 'aud2@example.com');
 const judge = as('j1', 'Judge1@Example.com'), anon = env.unauthenticatedContext().firestore();
 let pass = 0, failN = 0;
-const t = async (name, p) => { try { await p; pass++; } catch (e) { failN++; console.log('FAIL', name, e.message.slice(0, 200)); } };
+const t = async (name, p) => { try { await p; pass++; console.log('PASS', name); } catch (e) { failN++; console.log('FAIL', name, e.message.slice(0, 200)); } };
 
 await t('owner writes config', assertSucceeds(setDoc(doc(owner, 'voice/config'), { performers: [{ id: 'p1', name: 'A' }, { id: 'p2', name: 'B' }], judges: [{ name: 'J', email: 'judge1@example.com', weight: 1 }], judgeEmails: ['judge1@example.com'], audienceWeight: 1, joinOpen: true })));
 await t('owner writes secret', assertSucceeds(setDoc(doc(owner, 'voice/secret'), { code: 'K7Q2', banned: ['bad'] })));
