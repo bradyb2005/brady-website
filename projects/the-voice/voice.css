@@ -987,7 +987,7 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .cyc-slide { padding: 2.5vh 4vw 2.5vh; width: 100%; min-width: 0; }
 .cyc-head { font-size: min(9vh, 4.6vw); width: calc(100vw - 2 * var(--jb-w, 0px) - 8vw); max-width: 100%; text-align: center; overflow: hidden;
   /* as tall as the QR corner, so what's below never runs under it */
-  min-height: max(0px, calc(var(--jb-h, 0px) - 2.5vh)); display: flex; align-items: center; justify-content: center;
+  min-height: max(0px, calc(var(--jb-h, 0px) - 1vh)); display: flex; align-items: center; justify-content: center;
   animation: cyc-head-in .35s cubic-bezier(.2, .8, .3, 1) both; }
 .cyc-scan .cyc-head { width: 100%; min-height: 0; margin-top: 1vh; }
 .cyc-head > span { white-space: nowrap; }
@@ -1016,7 +1016,7 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
   /* centred, and only as wide as the space between the two corners, so it never runs under the QR code (shrinks to fit: fitCycle) */
   width: calc(100vw - 2 * var(--jb-w, 0px) - 8vw); max-width: 100%;
   /* as tall as the QR corner, so the prizes below never run under it */
-  min-height: max(0px, calc(var(--jb-h, 0px) - 3vh)); display: flex; align-items: center; justify-content: center; }
+  min-height: max(0px, calc(var(--jb-h, 0px) - 1.5vh)); display: flex; align-items: center; justify-content: center; }
 .cycle-mode .prz-row { animation-duration: .35s; animation-delay: calc(.1s + var(--i) * .1s); }
 .cycle-mode .prz-pic { animation-duration: .4s; animation-delay: calc(.2s + var(--i) * .1s); }
 .cycle-mode .sing { padding-bottom: 2.5vh; }
