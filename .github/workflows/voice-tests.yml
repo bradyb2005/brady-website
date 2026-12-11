@@ -47,7 +47,7 @@ jobs:
 
       - name: Unit tests (under a second)
         working-directory: .
-        run: node --test tests/
+        run: node --test 'tests/*.test.js'
 
       - name: Install test tools
         run: |
