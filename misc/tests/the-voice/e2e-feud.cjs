@@ -89,8 +89,17 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await owner.click('#tab-review [data-act=del-response]'); await sleep(1500);
   check(!(await owner.$('#tab-review .responses')), 'Delete removes the response');
 
-  // After a delete there is nothing left to change
+  // After a delete they can answer again: the button reopens a blank survey...
   await fan.click('#editMine'); await sleep(1200);
-  check(/Couldn't find/.test(await fan.textContent('#notice')), 'changing a deleted response says it could not be found');
+  check(/removed, so you can answer again/.test(await fan.textContent('#notice')) && await fan.isVisible('#survey'), 'after a delete, the button lets them answer again');
+  check(await fan.inputValue('#q-q1') === '' && (await fan.textContent('#submit')).includes('Submit answers'), 'with a blank survey');
+  await fan.fill('#q-q1', 'Elf'); await fan.click('#submit'); await sleep(1500);
+  check(await fan.isVisible('#thanks'), 'and sending again works');
+  await owner.reload(); await sleep(2500);
+  check((await owner.textContent('#tab-review .responses')).includes('1 in all'), 'the organizer sees the new response');
+  // ...and opening the page after a delete reopens the survey by itself
+  await owner.click('#tab-review [data-act=del-response]'); await sleep(1500);
+  await fan.reload(); await sleep(2500);
+  check(await fan.isVisible('#survey') && /answer again/.test(await fan.textContent('#notice')), 'reloading after a delete reopens the survey');
   await browser.close();
 })().catch((e) => { console.log('FAIL', e.message); process.exit(1); });

@@ -357,19 +357,39 @@ function endEdit() {
   $('questions').innerHTML = '';
   renderSurvey();
 }
+// This device's response, or null if there isn't one any more (the organizer deleted it)
+async function findMine() {
+  let stored = '';
+  try { stored = localStorage.getItem(RESPONSE_KEY) || ''; } catch { /* storage blocked */ }
+  const ids = [...new Set([stored, `${device.id}-${await fingerprint()}`].filter(Boolean))];
+  for (const id of ids) {
+    const snap = await fs.getDoc(fs.doc(db, 'feudResponses', id));
+    if (snap.exists()) return { id, ...snap.data() };
+  }
+  return null;
+}
+// Their response was deleted: let them answer again from scratch
+async function answerAgain() {
+  device.done = false;
+  await saveDevice();
+  try { localStorage.removeItem(RESPONSE_KEY); localStorage.removeItem('feud-submitted'); } catch { /* storage blocked */ }
+  $('form').reset();
+  $('questions').innerHTML = '';
+  renderSurvey();
+}
+// On opening the page after answering, check the response is still there; if the organizer removed it, reopen the survey
+async function checkMineStillThere() {
+  if (!device.done || !fs?.getDoc) return;
+  try {
+    if (!(await findMine())) { await answerAgain(); notice('Your earlier answers were removed, so you can answer again.'); }
+  } catch { /* offline or can't check: keep the thank-you */ }
+}
 $('editMine').addEventListener('click', async () => {
   const b = $('editMine');
   b.disabled = true;
   try {
-    let stored = '';
-    try { stored = localStorage.getItem(RESPONSE_KEY) || ''; } catch { /* storage blocked */ }
-    const ids = [...new Set([stored, `${device.id}-${await fingerprint()}`].filter(Boolean))];
-    let found = null;
-    for (const id of ids) {
-      const snap = await fs.getDoc(fs.doc(db, 'feudResponses', id));
-      if (snap.exists()) { found = { id, ...snap.data() }; break; }
-    }
-    if (!found) return notice("Couldn't find your answers from this device. They're still counted; they just can't be changed from here.");
+    const found = await findMine();
+    if (!found) { await answerAgain(); notice('Your earlier answers were removed, so you can answer again.'); return; }
     try { localStorage.setItem(RESPONSE_KEY, found.id); } catch { /* storage blocked */ }
     editing = { id: found.id, answers: found.answers || {}, groups: found.groups || [] };
     $('questions').innerHTML = ''; // start from their answers, not what was in the boxes before
@@ -937,6 +957,7 @@ function render() {
   catch { db = fs.getFirestore(app); }
   if (EMULATOR) fs.connectFirestoreEmulator(db, '127.0.0.1', 8080);
 
+  checkMineStillThere();
   fs.onSnapshot(fs.doc(db, 'feud', 'config'), (s) => { config = s.data() || null; render(); },
     (err) => notice(`Couldn't load the survey: ${esc(err.code)}`));
   fs.onSnapshot(fs.doc(db, 'feud', 'approved'), (s) => {
