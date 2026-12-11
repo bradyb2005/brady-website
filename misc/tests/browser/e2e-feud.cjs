@@ -19,7 +19,7 @@ async function page(browser, opts = {}) {
   const ctx = await browser.newContext(opts);
   await ctx.route('**/*', (route) => {
     const u = new URL(route.request().url());
-    if (u.host === 'www.gstatic.com') return route.fulfill({ path: path.join(NM, 'firebase', path.basename(u.pathname)), contentType: 'text/javascript' });
+    if (u.host === 'www.gstatic.com') return route.fulfill({ path: path.join(NM, 'firebase-web', path.basename(u.pathname)), contentType: 'text/javascript' });
     if (u.host === 'cdn.jsdelivr.net') return route.fulfill({ path: path.join(NM, 'qrcode-generator/qrcode.js'), contentType: 'text/javascript' });
     if (u.host === 'site.test') {
       let f = path.join(SITE, u.pathname.replace(/^\/brady-website/, ''));

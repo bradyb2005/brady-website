@@ -7,13 +7,14 @@
   },
   "dependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
-    "firebase": "10.14.1",
+    "firebase": "^13.5.0",
     "firebase-tools": "^15.39.0",
+    "firebase-web": "npm:firebase@10.14.1",
     "qrcode-generator": "^1.4.4"
   },
   "overrides": {
     "undici": "^6.29.2",
     "@grpc/grpc-js": "^1.13.6"
   },
-  "//firebase": "Kept at exactly the SDK version the pages load from gstatic (10.14.1): the browser tests serve these files in its place. Change both together."
+  "//firebase-web": "firebase-web is the exact SDK the pages load from gstatic (10.14.1); the browser tests serve its files in place of gstatic. Change both together. firebase (13) is for the rules tests."
 }
