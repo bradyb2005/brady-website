@@ -104,8 +104,12 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   await host.click('#newCode'); await sleep(1500); // a new venue code: only the code on the screen changes
   check((await vt()).length === before, 'small updates on the same screen do not animate');
   await host.click('button[data-tab=live]'); await sleep(300);
-  t = await step('6-end-break', () => host.click('button[data-act=preshow]'));
-  check(t.length === 1 && t[0].includes('vt-swap'), 'ending the intermission fades back to the title page');
+  t = await step('6-end-break', () => host.click('button[data-act=clear]'));
+  check(t.length === 1 && t[0].includes('vt-swap'), 'ending the intermission fades in');
+  const between = await screen.textContent('#screen');
+  check(!!(await screen.$('#screen .between .screen-logo')) && /Next up/i.test(between) && !(await screen.$('#screen .cycle-mode')), `mid-show, a cleared stage shows the logo and who's next, not the pre-show slides (${between.replace(/\s+/g, ' ').trim().slice(0, 60)})`);
+  t = await step('6-slides', () => host.click('button[data-act=preshow]'));
+  check(t.length === 1 && !!(await screen.$('#screen .cycle-mode')), '"Back to pre-show slides" brings the slides back');
   // Introducing the judges: intro → judge 1 fades the whole slide; judge → judge keeps the heading and footer still
   t = await step('6a-judges', () => host.click('button[data-act=judges]'));
   check(t.length === 1, 'the judges intro fades in');

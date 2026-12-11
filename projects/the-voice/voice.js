@@ -293,7 +293,7 @@ const joinUrl = (code) => `${location.origin}${location.pathname}?code=${encodeU
 const secondsLeft = () => L.secondsLeft(live.phase, live.endsAt?.toMillis?.(), Date.now());
 const countdownText = () => { const s = secondsLeft(); return s == null ? '' : L.mmss(s); };
 
-const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', finale: 'Results finale', singers: 'Singers slide', prizes: 'Prize pool slide', judges: 'Introducing the judges' };
+const PHASE_LABEL = { preshow: 'Before the show', performing: 'Performing', voting: 'Audience voting open', closed: 'Voting closed', intermission: 'Intermission', between: 'Between singers', finale: 'Results finale', singers: 'Singers slide', prizes: 'Prize pool slide', judges: 'Introducing the judges' };
 const cleanBreakMins = L.cleanBreakMins;
 let breakMins = cleanBreakMins(localStorage.getItem('voice-break-mins')) || 5;
 const clockAt = (ms) => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -307,6 +307,8 @@ const onSingers = () => !live.current && live.phase === 'singers'; // the "31 am
 const onPrizes = () => !live.current && live.phase === 'prizes'; // the "Prize pool:" slide
 // "Introducing your judges": step 0 is the heading on its own, then one click per judge (in the Judges tab's order)
 const onJudges = () => !live.current && live.phase === 'judges';
+// Stage cleared once the show is going: the big screen shows the logo and who's next (not the pre-show slides)
+const onBetween = () => !live.current && live.phase === 'between';
 const judgeList = () => judges().filter((j) => (j.name || '').trim()).map((j) => ({ ...j, id: judgeId(j) }));
 function judgesMove(dir) {
   const i = L.judgesStep(judgeList().length, live.step, dir);
@@ -515,6 +517,8 @@ function renderLive() {
       ${nx ? `<div class="fin-up">${avatar(nx.id, nx.name, 'md')}<div><span class="k">Next reveal</span><b class="fin-up-name">${esc(nx.name)}</b>${nx.title ? `<span class="fin-up-song">${esc(nx.title)}</span>` : ''}</div></div>
       <button class="btn primary big-btn" data-act="judges-next">Reveal ${esc(nx.name)} ▶</button>` : '<p class="muted">Every judge has been introduced.</p>'}
       <button class="btn" data-act="judges-back"${i ? '' : ' disabled'}>◀ Back</button>`;
+  } else if (onBetween()) {
+    controls = `<p class="muted">The big screen shows the logo${next ? ` and <b>Next up: ${esc(next.name)}</b>` : ''}.</p>`;
   } else if (!cur) {
     controls = performers().length
       ? `<p class="muted">Nobody's on stage. Start with the first singer when you're ready.</p><p class="muted small">Until then the big screen cycles through the pre-show slides (Setup → Pre-show slides).</p>`
@@ -529,7 +533,11 @@ function renderLive() {
   }
   const nextBtn = next ? `<button class="btn ${cur && phase !== 'closed' ? '' : 'primary'}" data-act="start" data-pid="${next.id}">Next: ${esc(next.name)} ▶</button>` : '';
   const onSlide = onSingers() || onPrizes() || onJudges();
-  const toPreshow = cur || onBreak() || inFinale() || onSlide ? `<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">${onBreak() ? 'End intermission' : inFinale() ? 'End finale' : onSlide ? 'Back to welcome' : 'Clear stage'}</button>` : '';
+  const started = showStarted();
+  const toPreshow = inFinale() ? '<button class="btn ghost" data-act="preshow" title="Back to the welcome screen">End finale</button>'
+    : cur || onBreak() || onSlide ? `<button class="btn ghost" data-act="clear" title="${started ? 'The big screen shows the logo and who\'s next' : 'Back to the welcome screen'}">${onBreak() ? 'End intermission' : !started && onSlide ? 'Back to welcome' : 'Clear stage'}</button>` : '';
+  // Once the show is going, the pre-show slides only come back when asked for
+  const slidesBtn = started && !inFinale() && live.phase !== 'preshow' ? '<button class="btn ghost" data-act="preshow" title="The welcome, sponsors, prizes… slides, on a loop">Back to pre-show slides</button>' : '';
   const singersBtn = !cur && !onBreak() && !inFinale() && !onSingers() && performers().length ? `<button class="btn" data-act="singers" title="Every singer's photo around &quot;${performers().length} amazing singers&quot;">Singers slide 🎤</button>` : '';
   const judgesBtn = !cur && !onBreak() && !inFinale() && !onJudges() && judgeList().length ? '<button class="btn" data-act="judges" title="&quot;Introducing your judges&quot;, then one judge per click">Introduce judges 🎙️</button>' : '';
   const prizesBtn = !cur && !onBreak() && !inFinale() && !onPrizes() && prizeList().length ? '<button class="btn" data-act="prizes" title="The prizes for 1st, 2nd and 3rd (set them in Setup → Prize pool)">Prize pool slide 🎁</button>' : '';
@@ -540,13 +548,13 @@ function renderLive() {
 
   setScene($('liveNow'), `<article class="card now">
       <div class="now-head">
-        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() || onSingers() || onPrizes() || onJudges() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
+        <span class="phase phase-${phase}">${cur || onBreak() || inFinale() || onSingers() || onPrizes() || onJudges() || onBetween() ? PHASE_LABEL[phase] : 'Stage empty'}</span>${config.testData ? '<span class="phase test-pill">Test data</span>' : ''}
       </div>
       <div class="now-who">${cur ? avatar(cur.id, cur.name, 'lg') : ''}<h2 class="now-name">${cur ? esc(cur.name) : onBreak() ? 'Intermission time' : inFinale() ? 'The results' : onSingers() ? `${performers().length} amazing singer${performers().length === 1 ? '' : 's'}` : onPrizes() ? esc(prizeTitle().replace(/:$/, '')) : onJudges() ? 'Introducing your judges' : '—'}</h2></div>
       ${cur && songLine(cur) ? `<p class="now-song">${songLine(cur)}</p>` : ''}
       <div class="actions">${controls}</div>
       ${cur ? trackRow() : ''}
-      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${judgesBtn}${singersBtn}${prizesBtn}${breakBtn}${finaleBtn}${toPreshow}</div>
+      <div class="actions sub-actions">${inFinale() ? '' : nextBtn}${judgesBtn}${singersBtn}${prizesBtn}${breakBtn}${finaleBtn}${toPreshow}${slidesBtn}</div>
       ${musicRow()}
     </article>`, `${inFinale() ? 'finale' : onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? 'judges' : cur?.id || 'empty'}|${phase}`);
 
@@ -601,7 +609,11 @@ $('tab-live').addEventListener('click', (e) => {
   else if (act === 'judges-next') judgesMove(1);
   else if (act === 'judges-back') judgesMove(-1);
   else if (act === 'prizes') setLive({ current: null, phase: 'prizes', endsAt: null, resumeAt: null, step: null, shown: null });
-  else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null, preshowAt: fs.Timestamp.now() });
+  else if (act === 'clear') {
+    // Mid-show, clearing the stage shows the logo and who's next; before anyone has sung it's the pre-show slides
+    if (showStarted()) setLive({ current: null, phase: 'between', endsAt: null, resumeAt: null, step: null, shown: null });
+    else setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null, preshowAt: fs.Timestamp.now() });
+  } else if (act === 'preshow') setLive({ current: null, phase: 'preshow', endsAt: null, resumeAt: null, step: null, shown: null, preshowAt: fs.Timestamp.now() });
   else if (act === 'finale') startFinale();
   else if (act === 'track') setLive({ track: { pid: live.current, cmd: b.dataset.cmd, n: (live.track?.n || 0) + 1, at: fs.Timestamp.now() } });
   else if (act === 'music-out' || act === 'music-in') setLive({ musicCmd: { cmd: act === 'music-out' ? 'fade-out' : 'fade-in', seconds: FADE_SECONDS, at: fs.Timestamp.now() } });
@@ -1055,7 +1067,7 @@ function renderSetup() {
       <p class="hint">Use this after a rehearsal. It deletes every audience vote and judge score, and clears the stage and the results finale. Performers and judges stay.</p>
       <label class="switch"><input type="checkbox" id="resetAudience"> Also remove everyone who checked in</label>
       <div class="actions"><button class="btn danger" id="resetAll">Reset votes and scores</button></div>
-      <p class="hint">To practise the show: <b>Load test data</b> swaps in ${TEST_SINGERS.length} test singers (${TEST_OPENED} already sung and scored, the rest still to go), 4 test judges and ${TEST_FANS} checked-in test fans with votes. Your own singers and judges are saved first, and <b>Put my setup back</b> restores them.</p>
+      <p class="hint">To practise the show: <b>Load test data</b> swaps in ${TEST_SINGERS.length} test singers (each with a made-up email and a filled-in sign-up; ${TEST_OPENED} already sung and scored, the rest still to go), 4 test judges, ${TEST_SPONSORS.length} sponsors and ${TEST_THANKS.length} special thanks for the pre-show slides, and ${TEST_FANS} checked-in test fans with votes. Your own singers and judges are saved first, and <b>Put my setup back</b> restores them.</p>
       <div class="actions"><button class="btn" id="loadTest">${config.testData ? 'Reload test data' : 'Load test data'}</button>
         ${secret?.setupBackup ? '<button class="btn" id="restoreSetup">Put my setup back</button>' : ''}</div>
     </article>`);
@@ -1676,24 +1688,68 @@ const TEST_SINGERS = [
   ['Singer 7', 'Someone Like You', 'Adele', 'Seoul, South Korea'], ['Singer 8', 'Shallow', 'Lady Gaga & Bradley Cooper', 'Montreal, QC'],
   ['Singer 9', 'Halo', 'Beyoncé', 'Toronto, ON'], ['Singer 10', 'Take On Me', 'a-ha', 'Penticton, BC'],
   ['Singer 11', 'Bohemian Rhapsody', 'Queen', 'Edmonton, AB'], ['Singer 12', 'Lucky', 'Jason Mraz & Colbie Caillat', 'Honolulu, USA'],
+  ['Singer 13', 'Jolene', 'Dolly Parton', 'Nashville, USA'], ['Singer 14', 'Bad Guy', 'Billie Eilish', 'Surrey, BC'],
+  ['Singer 15', 'Shake It Off', 'Taylor Swift', 'Victoria, BC'], ['Singer 16', 'Hallelujah', 'Leonard Cohen', 'Halifax, NS'],
+  ['Singer 17', 'Respect', 'Aretha Franklin', 'Lagos, Nigeria'], ['Singer 18', 'Viva la Vida', 'Coldplay', 'London, UK'],
+  ['Singer 19', 'Driver\'s License', 'Olivia Rodrigo', 'Kamloops, BC'], ['Singer 20', 'Love Story', 'Taylor Swift', 'Manila, Philippines'],
+  ['Singer 21', 'Wonderwall', 'Oasis', 'Manchester, UK'], ['Singer 22', 'Stay With Me', 'Sam Smith', 'Saskatoon, SK'],
+  ['Singer 23', 'Thinking Out Loud', 'Ed Sheeran', 'Winnipeg, MB'], ['Singer 24', 'Ironic', 'Alanis Morissette', 'Ottawa, ON'],
+  ['Singer 25', 'Before He Cheats', 'Carrie Underwood', 'Vernon, BC'], ['Singer 26', 'Rolling in the Deep', 'Adele', 'Nairobi, Kenya'],
+  ['Singer 27', 'Hotel California', 'Eagles', 'Los Angeles, USA'], ['Singer 28', 'Fix You', 'Coldplay', 'Regina, SK'],
+  ['Singer 29', 'Bennie and the Jets', 'Elton John', 'Sydney, Australia'], ['Singer 30', 'Wrecking Ball', 'Miley Cyrus', 'Prince George, BC'],
+  ['Singer 31', 'All of Me', 'John Legend', 'Kingston, Jamaica'], ['Singer 32', 'Total Eclipse of the Heart', 'Bonnie Tyler', 'Cardiff, Wales'],
 ];
+// Each test singer signs in with a made-up email and has filled in the sign-up form, so their details can be opened and edited
+const testSingerEmail = (i) => `singer${i + 1}.test@example.com`;
 const TEST_JUDGES = [['Judge Maya', 'maya.test@example.com'], ['Judge Theo', 'theo.test@example.com'], ['Judge Sam', 'sam.test@example.com'], ['Judge Riley', 'riley.test@example.com']];
 const TEST_OPENED = 10, TEST_FANS = 24;
+// Pre-show slides: 4 "Brought to you by" logos and 3 "Special thanks" (made-up names; pictures drawn below)
+const TEST_SPONSORS = [['ts1', 'Northside Pizza', '#e8513d'], ['ts2', 'Lakeview Coffee', '#7a4a2a'], ['ts3', 'Summit Sound Co.', '#2a6fdb'], ['ts4', 'Campus Print Shop', '#1f9d6b']];
+const TEST_THANKS = [['tt1', 'Food', 'Northside Pizza', '#f5a623', '#e8513d'], ['tt2', 'Drinks', 'Lakeview Coffee', '#c2185b', '#7a4a2a'], ['tt3', 'Sound', 'Summit Sound Co.', '#00a3c4', null]];
+// A square picture with words on a coloured background (shown cropped to a circle)
+function testPicture(text, bg) {
+  const c = document.createElement('canvas'); c.width = c.height = 240;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 240, 240);
+  const words = text.toUpperCase().split(' ');
+  x.font = '900 40px Montserrat, Arial, sans-serif';
+  const size = Math.min(40, Math.floor(40 * 170 / Math.max(...words.map((w) => x.measureText(w).width))));
+  x.font = `900 ${size}px Montserrat, Arial, sans-serif`;
+  x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  words.forEach((w, i) => x.fillText(w, 120, 120 + (i - (words.length - 1) / 2) * size * 1.15));
+  return c.toDataURL('image/jpeg', 0.85);
+}
 async function loadTestData() {
-  if (!confirm(`Load test data? This deletes every vote, judge score and check-in, and swaps in ${TEST_SINGERS.length} test singers and 4 test judges.${config.testData ? '' : ' Your own singers and judges are saved first; "Put my setup back" restores them.'}`)) return;
+  if (!confirm(`Load test data? This deletes every vote, judge score and check-in, and swaps in ${TEST_SINGERS.length} test singers, 4 test judges, ${TEST_SPONSORS.length} sponsors and ${TEST_THANKS.length} special thanks.${config.testData ? '' : ' Your own singers, judges, sponsors and thanks are saved first; "Put my setup back" restores them.'}`)) return;
   setupStatus = 'Loading test data…'; renderSetup();
   try {
     await wipe(['voiceVotes', 'voiceJudgeScores', 'voiceAudience']);
     if (!config.testData) {
-      await fs.setDoc(fs.doc(db, 'voice', 'secret'), { setupBackup: { performers: performers(), judges: judges(), audienceWeight: config.audienceWeight ?? 1 } }, { merge: true });
+      await fs.setDoc(fs.doc(db, 'voice', 'secret'), { setupBackup: { performers: performers(), judges: judges(), audienceWeight: config.audienceWeight ?? 1, sponsors: config.sponsors || [], thanks: config.thanks || [] } }, { merge: true });
     }
     const ps = TEST_SINGERS.map(([name, song, artist, hometown], i) => ({ id: `t${String(i + 1).padStart(2, '0')}`, name, song, artist, hometown }));
     const js = TEST_JUDGES.map(([name, email], i) => ({ id: `tj${i + 1}`, name, email, weight: 1 }));
-    await fs.setDoc(fs.doc(db, 'voice', 'config'), { performers: ps, judges: js, judgeEmails: js.map((j) => j.email), audienceWeight: 1, testData: true, judgingLocked: false }, { merge: true });
+    const sponsors = TEST_SPONSORS.map(([id, name]) => ({ id, name }));
+    const thanks = TEST_THANKS.map(([id, what, by]) => ({ id, what, by }));
+    await fs.setDoc(fs.doc(db, 'voice', 'config'), { performers: ps, judges: js, judgeEmails: js.map((j) => j.email), audienceWeight: 1, testData: true, judgingLocked: false, sponsors, thanks }, { merge: true });
+    const pic = (id, data) => fs.setDoc(fs.doc(db, 'voicePhotos', id), { data, updatedAt: fs.serverTimestamp() });
+    await Promise.all([
+      ...TEST_SPONSORS.map(([id, name, bg]) => pic(`sp-${id}`, testPicture(name, bg))),
+      ...TEST_THANKS.flatMap(([id, what, by, bg, logoBg]) => [pic(`th-${id}`, testPicture(what, bg)), ...(logoBg ? [pic(`th-${id}-logo`, testPicture(by, logoBg))] : [])]),
+    ]);
     const opened = ps.slice(0, TEST_OPENED).map((p) => p.id);
     await clearStage(opened);
+    const signups = ps.flatMap((p, i) => {
+      const email = testSingerEmail(i), [first, last] = splitName(p.name);
+      return [[fs.doc(db, 'voiceSingerAccess', email), { pid: p.id, first, last }],
+        [fs.doc(db, 'voiceSingers', p.id), { pid: p.id, uid: `test-s${String(i + 1).padStart(2, '0')}`, loginEmail: email, email, groupSize: '1 Person (solo)',
+          first, last, pronouns: ['She/Her', 'He/Him', 'They/Them'][i % 3], hometown: p.hometown, studentNumber: String(30000000 + i * 1379),
+          song: p.song, artist: p.artist, karafun: 'Yes, I would like to play the KaraFun version.', kfFound: 'yes', key: '0 (Original Key)',
+          about: `Test singer ${i + 1}. Loves ${p.artist}.`, instagram: `testsinger${i + 1}`, consentShare: true, consentRules: true,
+          submittedAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() }]];
+    });
     // Each singer gets a "true" level; judges and fans score around it
-    const docs = [];
+    const docs = [...signups];
     const fans = Array.from({ length: TEST_FANS }, (_, i) => `test-f${String(i + 1).padStart(2, '0')}`);
     fans.forEach((uid, i) => docs.push([fs.doc(db, 'voiceAudience', uid), { name: `Test fan ${i + 1}`, email: `fan${i + 1}.test@example.com`, code: 'TEST', joinedAt: fs.serverTimestamp() }]));
     const jitter = (n) => (Math.random() + Math.random() + Math.random() - 1.5) * n;
@@ -1710,7 +1766,7 @@ async function loadTestData() {
       await b.commit();
     }
     draftDirty = false;
-    setupStatus = `✓ Test data loaded: ${ps.length} singers (${TEST_OPENED} scored), ${TEST_FANS} fans`;
+    setupStatus = `✓ Test data loaded: ${ps.length} singers (${TEST_OPENED} scored), ${TEST_FANS} fans, ${sponsors.length} sponsors, ${thanks.length} special thanks`;
   } catch (err) {
     setupStatus = err.code === 'permission-denied'
       ? "Couldn't load test data: publish the latest misc/firestore.rules in the Firebase console first."
@@ -1720,13 +1776,19 @@ async function loadTestData() {
 }
 async function restoreSetup() {
   const b = secret?.setupBackup;
-  if (!b || !confirm(`Put your own setup back (${(b.performers || []).length} singers, ${(b.judges || []).length} judges)? This deletes the test data: every vote, judge score and check-in.`)) return;
+  if (!b || !confirm(`Put your own setup back (${(b.performers || []).length} singers, ${(b.judges || []).length} judges, ${(b.sponsors || []).length} sponsors, ${(b.thanks || []).length} special thanks)? This deletes the test data: every vote, judge score and check-in.`)) return;
   setupStatus = 'Restoring…'; renderSetup();
   try {
     await wipe(['voiceVotes', 'voiceJudgeScores', 'voiceAudience']);
     await clearStage();
     const js = b.judges || [];
-    await fs.setDoc(fs.doc(db, 'voice', 'config'), { performers: b.performers || [], judges: js, judgeEmails: js.map((j) => j.email), audienceWeight: b.audienceWeight ?? 1, testData: false }, { merge: true });
+    await fs.setDoc(fs.doc(db, 'voice', 'config'), { performers: b.performers || [], judges: js, judgeEmails: js.map((j) => j.email), audienceWeight: b.audienceWeight ?? 1, testData: false,
+      sponsors: b.sponsors || [], thanks: b.thanks || [] }, { merge: true });
+    // The test singers' sign-ups and the test pictures go too
+    await Promise.all(TEST_SINGERS.flatMap((_, i) => [fs.doc(db, 'voiceSingerAccess', testSingerEmail(i)), fs.doc(db, 'voiceSingers', `t${String(i + 1).padStart(2, '0')}`)])
+      .map((ref) => fs.deleteDoc(ref).catch(() => {})));
+    await Promise.all([...TEST_SPONSORS.map(([id]) => `sp-${id}`), ...TEST_THANKS.flatMap(([id]) => [`th-${id}`, `th-${id}-logo`])]
+      .map((id) => fs.deleteDoc(fs.doc(db, 'voicePhotos', id)).catch(() => {})));
     await fs.updateDoc(fs.doc(db, 'voice', 'secret'), { setupBackup: fs.deleteField() });
     draftDirty = false;
     setupStatus = '✓ Your setup is back';
@@ -3130,7 +3192,7 @@ function slideNote(id) {
 const cycleList = () => L.cycleList(SLIDES.map(([id]) => id), config.slideOff || [], slideHas, slideSecs);
 // fast tests: a slide "second" is half a second
 const cycleNow = () => L.cycleAt(cycleList(), (Date.now() - (live.preshowAt?.toMillis?.() ?? 0)) / (FAST ? 500 : 1000));
-const onCycle = () => SCREEN && !live.current && !onBreak() && !inFinale() && !onSingers() && !onPrizes() && !onJudges();
+const onCycle = () => SCREEN && !live.current && !onBreak() && !inFinale() && !onSingers() && !onPrizes() && !onJudges() && !onBetween();
 // "[THE VOICE UBCO 2027] starts in: 1h 02m 33s" along the bottom of slides 2 to 7 (the time is filled in by tick())
 function cycleFoot() {
   const sm = showMs();
@@ -3262,6 +3324,12 @@ function renderScreen() {
     main = prizesSlide();
   } else if (onJudges()) {
     main = judgesSlide();
+  } else if (onBetween()) {
+    const upNext = nextPerformer();
+    main = `<div class="screen-center between">
+      <h1 class="screen-logo"><img src="img/voice-ubco-2027-logo.png" alt="The Voice UBCO 2027"></h1>
+      ${upNext ? `<div class="break-next"><span class="k">Next up</span>${avatar(upNext.id, upNext.name, 'next-pic')}<b>${esc(upNext.name)}</b></div>` : ''}
+    </div>`;
   } else if (!cur) {
     main = cycleSlide(cyc.id);
   } else {
@@ -3271,7 +3339,7 @@ function renderScreen() {
   const soundNote = soundReady ? '' : '<button class="sound-note" id="soundNote">🔇 Click to turn on sound</button>';
   const preshow = !!cyc && cyc.id === 'welcome';
   const cycCls = cyc ? ` cycle-mode cyc-${cyc.id}${cyc.id === 'prizes' ? ' prizes-mode' : ''}` : '';
-  const sceneKey = finale ? `finale-${live.step || 0}|` : cyc ? `pre-${cyc.id}|preshow` : `${onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? `judges-${live.step || 0}` : cur?.id || 'pre'}|${phase}`;
+  const sceneKey = finale ? `finale-${live.step || 0}|` : cyc ? `pre-${cyc.id}|preshow` : `${onBreak() ? 'break' : onSingers() ? 'singers' : onPrizes() ? 'prizes' : onJudges() ? `judges-${live.step || 0}` : onBetween() ? `between-${nextPerformer()?.id || ''}` : cur?.id || 'pre'}|${phase}`;
   const after = () => { fitCycle(); fitSlide(); layoutSingers(); fitPrizes(); fitJudge(); tick(); startConfetti(); };
   const full = `${soundNote}<div class="screen-inner${cycCls}${slide ? ' slide-mode' : ''}${preshow ? ' preshow-mode' : ''}${finale ? ' finale-mode' : ''}${onSingers() ? ' singers-mode' : ''}${onPrizes() ? ' prizes-mode' : ''}${onJudges() ? ' judges-mode' : ''}">${cur ? '<header class="screen-top"><img class="brandmark-logo" src="img/voice-ubco-2027-logo-text-no-slant.png" alt="The Voice UBCO 2027"></header>' : ''}
     <main>${main}</main>${join}</div>`;

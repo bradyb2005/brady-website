@@ -1033,17 +1033,27 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .scan-steps .code { font-weight: 800; letter-spacing: .2em; color: var(--gold); }
 @keyframes cyc-pop { from { opacity: 0; transform: scale(.7); } }
 @keyframes cyc-head-in { from { opacity: 0; transform: translateY(-1.5vh); } }
-/* Slide to slide: a quick cut. The footer and the QR code are the same on both, so they don't move (the QR glides to the middle for "Scan to vote") */
+/* Slide to slide: a soft crossfade. The footer and the QR code are the same on both, so they don't move (the QR glides to the middle for "Scan to vote") */
 .vt-cycle #screen .cd-foot, .vt-cycle #screen .cycle-mode .slide-foot { view-transition-name: cyc-foot; }
 .vt-cycle #screen .join-qr { view-transition-name: join-qr; }
 .vt-cycle::view-transition-old(cyc-foot) { animation: none; opacity: 0; }
 .vt-cycle::view-transition-new(cyc-foot) { animation: none; }
-.vt-cycle::view-transition-group(*) { animation-duration: .35s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
-.vt-cycle::view-transition-old(screen-main) { animation: cyc-out .15s ease-in both; }
-.vt-cycle::view-transition-new(screen-main) { animation: cyc-in .25s cubic-bezier(.2, .9, .3, 1) .05s both; }
-.vt-cycle::view-transition-old(root), .vt-cycle::view-transition-new(root) { animation-duration: .15s; }
-@keyframes cyc-out { to { opacity: 0; } }
-@keyframes cyc-in { from { opacity: 0; transform: scale(1.02); } }
+.vt-cycle::view-transition-group(*) { animation-duration: .8s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+.vt-cycle::view-transition-old(screen-main) { animation: cyc-out .55s cubic-bezier(.4, 0, 1, 1) both; }
+.vt-cycle::view-transition-new(screen-main) { animation: cyc-in .8s cubic-bezier(.2, .8, .2, 1) .2s both; }
+.vt-cycle::view-transition-old(root), .vt-cycle::view-transition-new(root) { animation-duration: .5s; }
+@keyframes cyc-out { to { opacity: 0; transform: scale(.985); filter: blur(4px); } }
+@keyframes cyc-in { from { opacity: 0; transform: scale(1.015); filter: blur(4px); } }
+/* Each slide's own pop-ins wait for the crossfade, so they're seen rather than played behind it */
+.cycle-mode .cyc-head { animation-duration: .6s; animation-delay: .35s; }
+.cycle-mode .circles > li { animation-duration: .55s; animation-delay: calc(.4s + var(--i) * 60ms); }
+.cycle-mode .scan-steps li { animation-duration: .55s; }
+.cycle-mode .scan-steps li:nth-child(1) { animation-delay: .4s; } .cycle-mode .scan-steps li:nth-child(2) { animation-delay: .48s; }
+.cycle-mode .scan-steps li:nth-child(3) { animation-delay: .56s; } .cycle-mode .scan-steps li:nth-child(4) { animation-delay: .64s; }
+/* Between singers: the logo and who's next */
+.between { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5vh; }
+.between .screen-logo img { width: min(62vw, 110vh); height: auto; }
+.between .break-next { animation: cyc-pop .6s cubic-bezier(.2, .9, .3, 1.2) .3s both; }
 /* Setup: the slide list */
 .slide-list li { flex-wrap: wrap; }
 .slide-list .switch { flex: 1; min-width: 220px; }

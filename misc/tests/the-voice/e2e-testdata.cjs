@@ -73,6 +73,14 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const firstFinal = await host.textContent('#tab-results tbody tr td.num.strong');
   check(/^\d+\.\d\d$/.test(firstFinal.trim()), `they have full scores (${firstFinal.trim()})`);
   await host.screenshot({ path: `${OUT}/td-01-results.png`, fullPage: true });
+  await host.click('button[data-tab=singers]'); await sleep(1000);
+  const det = await host.$$('#tab-singers [data-details]');
+  check(det.length === 32, `all 32 test singers have filled-in details to open (${det.length})`);
+  await det[4].click(); await sleep(600);
+  check(/Dreams/.test(await host.textContent('.details-box')), "singer 5's details open, with their song");
+  await host.keyboard.press('Escape'); await sleep(300);
+  await host.click('button[data-tab=setup]'); await sleep(500);
+  check((await host.$$('#tab-setup [data-k=sponsors]')).length === 4 && (await host.$$('#tab-setup [data-k=thanks][data-f=what]')).length === 3, '4 sponsors and 3 special thanks in Pre-show slides');
   await host.click('button[data-tab=audience]'); await sleep(600);
   check((await host.textContent('#tab-audience')).includes('Test fan 24'), '24 test fans are checked in');
   await host.click('button[data-tab=live]'); await sleep(500);
@@ -90,6 +98,7 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
     && await host.inputValue('input[data-k=performers][data-i="0"][data-f=last]') === 'Real Singer', 'my own singer is back');
   check(await host.inputValue('input[data-k=judges][data-i="0"][data-f=email]') === 'real1@example.com', 'my own judges are back');
   check(!(await host.$('#restoreSetup')), 'no restore button once restored');
+  check(!(await host.$$eval('#tab-setup input[data-k=sponsors]', (els) => els.some((e) => e.value === 'Northside Pizza'))), 'test sponsors are gone');
   await host.click('button[data-tab=audience]'); await sleep(500);
   check(!(await host.textContent('#tab-audience')).includes('Test fan'), 'test fans are gone');
   await host.click('button[data-tab=results]'); await sleep(500);
