@@ -2532,7 +2532,7 @@ async function openDetails(pid) {
   const viewRows = () => Object.keys(SLABELS).filter((k) => d[k] !== '' && d[k] != null && k !== 'trackName')
     .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${answer(k)}</dd></div>`).join('');
   const editRows = () => Object.keys(SLABELS).filter((k) => k !== 'trackName' && !(DETAIL_READONLY.has(k) && (d[k] === '' || d[k] == null)))
-    .map((k) => `<div class="d-row"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_CONSENT.has(k)
+    .map((k) => `<div class="d-row" data-row="${k}"><dt>${esc(SLABELS[k])}</dt><dd>${DETAIL_CONSENT.has(k)
       ? `<label class="d-locked" title="Only the singer can agree to this"><input type="checkbox" disabled${d[k] ? ' checked' : ''}> <span>${d[k] ? 'Agreed' : 'Not agreed'}</span> <span class="muted small">(only they can change this)</span></label>`
       : DETAIL_READONLY.has(k) ? `${answer(k)} <span class="muted small">${k === 'flag' ? '(change it with the flag button in their row)' : '(only they can upload a new one)'}</span>` : detailField(k, d[k])}</dd></div>`).join('');
   const viewActions = '<button class="btn" data-d="fill" title="Copies their name, song, artist, hometown and flag into this singer\'s row (then Save setup)">Use their name, song and hometown</button><button class="btn" data-d="edit">Edit details</button><span class="spacer"></span><button class="btn primary" data-d="close">Close</button>';
@@ -2550,16 +2550,26 @@ async function openDetails(pid) {
   let downOnBackdrop = false;
   wrap.addEventListener('pointerdown', (e) => { downOnBackdrop = e.target === wrap; });
   wrap.addEventListener('input', (e) => { if (e.target.matches('.other-text')) e.target.closest('.opt-other').querySelector('input[type=radio]').checked = true; });
+  // The captain questions only show for a duo (and "their captain" only when they said they aren't it), as on the form
+  const picked = (k) => wrap.querySelector(`[data-dk="${k}"] input[type=radio]:checked`)?.value || '';
+  function syncCaptain() {
+    const duo = picked('groupSize') === SQ.groupSize[1];
+    const cap = wrap.querySelector('[data-row="captain"]'), name = wrap.querySelector('[data-row="captainName"]');
+    if (cap) cap.hidden = !duo;
+    if (name) name.hidden = !duo || picked('captain') !== 'No';
+  }
+  wrap.addEventListener('change', (e) => { if (e.target.matches('[data-dk="groupSize"] input, [data-dk="captain"] input')) syncCaptain(); });
   wrap.addEventListener('click', async (e) => {
     if (e.target === wrap && downOnBackdrop) return close();
     const b = e.target.closest('button');
     if (!b) return;
     const list = wrap.querySelector('.d-list'), acts = wrap.querySelector('.d-actions');
     if (b.dataset.d === 'close') close();
-    else if (b.dataset.d === 'edit') { list.classList.add('editing'); list.innerHTML = editRows(); acts.innerHTML = editActions; list.querySelector('[data-dk]')?.focus(); }
+    else if (b.dataset.d === 'edit') { list.classList.add('editing'); list.innerHTML = editRows(); acts.innerHTML = editActions; syncCaptain(); list.querySelector('[data-dk]')?.focus(); }
     else if (b.dataset.d === 'cancel') { list.classList.remove('editing'); list.innerHTML = viewRows(); acts.innerHTML = viewActions; }
     else if (b.dataset.d === 'save') {
       const changes = {};
+      const vals = {};
       for (const el of list.querySelectorAll('[data-dk]')) {
         const k = el.dataset.dk;
         let raw = el.value;
@@ -2567,9 +2577,12 @@ async function openDetails(pid) {
           const on = el.querySelector('input[type=radio]:checked');
           raw = !on ? '' : on.value === '__other' ? el.querySelector('.other-text').value : on.value;
         }
-        const val = DETAIL_BOOL.has(k) ? raw === 'true' : k === 'instagram' ? raw.trim().replace(/^@/, '') : raw.trim();
-        if (val !== (DETAIL_BOOL.has(k) ? !!d[k] : (d[k] ?? ''))) changes[k] = val;
+        vals[k] = DETAIL_BOOL.has(k) ? raw === 'true' : k === 'instagram' ? raw.trim().replace(/^@/, '') : raw.trim();
       }
+      // Same as the sign-up form: captain questions only count for a duo, and "their captain" only if they aren't it
+      if (vals.groupSize !== SQ.groupSize[1]) { vals.captain = ''; vals.captainName = ''; }
+      if (vals.captain !== 'No') vals.captainName = '';
+      for (const [k, val] of Object.entries(vals)) if (val !== (DETAIL_BOOL.has(k) ? !!d[k] : (d[k] ?? ''))) changes[k] = val;
       const status = acts.querySelector('.d-status');
       if (!Object.keys(changes).length) { b.closest('.actions').querySelector('[data-d=cancel]').click(); return; }
       b.disabled = true; status.textContent = 'Saving…';

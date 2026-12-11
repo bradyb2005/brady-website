@@ -87,6 +87,9 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   await host.fill('.details-box [data-dk=song]', 'Toes');
   await host.fill('.details-box [data-dk=studentNumber]', '12345678');
   check(!(await host.$('.details-box select, .details-box datalist')), 'no dropdowns: choices are radio buttons');
+  check(!(await host.isVisible('.details-box [data-row=captain]')) && !(await host.isVisible('.details-box [data-row=captainName]')), 'a solo singer has no team captain questions');
+  await host.check('.details-box [data-dk=groupSize] input[value="2 People (duo)"]');
+  check(await host.isVisible('.details-box [data-row=captain]') && !(await host.isVisible('.details-box [data-row=captainName]')), 'switching to a duo shows "Team captain?"');
   check((await host.$$('.details-box [data-dk=captain] input[type=radio]')).length === 2, 'Team captain shows its two choices as radio buttons');
   check(await host.isChecked('.details-box [data-dk=pronouns] input[value="He/Him"]'), 'the current answer is selected');
   await host.check('.details-box [data-dk=kfFound] input[value=no]');
@@ -96,6 +99,8 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   check(locked.length === 2 && locked.every(([dis, on]) => dis && on), 'the two agreements show as ticked checkboxes that can\'t be changed');
   check(!(await host.$('.details-box [data-dk=consentShare], .details-box [data-dk=consentRules]')), 'the agreements aren\'t part of what gets saved');
   await host.check('.details-box [data-dk=captain] input[value=No]');
+  check(await host.isVisible('.details-box [data-row=captainName]'), 'answering No shows "Their team captain"');
+  await host.fill('.details-box [data-dk=captainName]', 'Sam Lee');
   await host.fill('.details-box [data-dk=pronouns] .other-text', 'Any');
   await host.screenshot({ path: `${OUT}/det-01-edit.png` });
   await host.click('.details-box [data-d=save]'); await sleep(1200);
@@ -103,7 +108,13 @@ const readDetails = (p, pid) => p.evaluate(async (pid) => {
   check(view.includes('Toes') && view.includes('12345678'), 'saved changes show in the window');
   const saved = await readDetails(host, pid);
   check(saved.song === 'Toes' && saved.studentNumber === '12345678' && saved.kfFound === 'no' && saved.consentShare === true && saved.consentRules === true, `changes are saved, agreements untouched (${saved.song}, ${saved.studentNumber}, ${saved.kfFound}, ${saved.consentShare})`);
-  check(saved.captain === 'No' && saved.pronouns === 'Any', `radio answers are saved, typing in Other picks it (${saved.captain}, ${saved.pronouns})`);
+  check(saved.groupSize === '2 People (duo)' && saved.captain === 'No' && saved.captainName === 'Sam Lee' && saved.pronouns === 'Any', `radio answers are saved, typing in Other picks it (${saved.captain}, ${saved.captainName}, ${saved.pronouns})`);
+  await host.click('.details-box [data-d=edit]'); await sleep(200);
+  await host.check('.details-box [data-dk=groupSize] input[value="1 Person (solo)"]');
+  check(!(await host.isVisible('.details-box [data-row=captain]')), 'switching back to solo hides the captain questions');
+  await host.click('.details-box [data-d=save]'); await sleep(1200);
+  const solo = await readDetails(host, pid);
+  check(solo.groupSize === '1 Person (solo)' && solo.captain === '' && solo.captainName === '', `saving as solo clears the captain answers (${JSON.stringify([solo.captain, solo.captainName])})`);
   check(saved.artist === 'Zac Brown Band' && saved.uid === 'singer-uid', 'answers that weren\'t changed are kept');
   await host.click('.details-box [data-d=edit]'); await sleep(200);
   await host.fill('.details-box [data-dk=song]', 'Not this');

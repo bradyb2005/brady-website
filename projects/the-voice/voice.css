@@ -934,3 +934,4 @@ pre.cmd { background: var(--card2); border: 1px solid var(--line); border-radius
 .d-list.editing .d-opts .opt-other input.other-text { flex: 1; width: auto; padding: 6px 10px; }
 .d-locked { display: inline-flex; align-items: center; gap: 10px; padding: 5px 0; cursor: not-allowed; }
 .d-list.editing .d-locked input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--red); margin: 0; }
+.d-row[hidden] { display: none; }
