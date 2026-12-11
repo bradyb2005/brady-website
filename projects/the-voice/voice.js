@@ -3459,7 +3459,14 @@ function render() {
   const singerRole = signedIn && isSinger();
   const audienceRole = signedIn && !isOwner() && !isJudge() && !singerRole && singerDoc !== undefined;
   const formOpen = singerRole && myDetails !== undefined && (!myDetails || editingDetails);
-  $('join').hidden = !(audienceRole && myJoin === null);
+  // Before the host opens check-in, the audience just sees a countdown to the show
+  const waiting = audienceRole && myJoin === null && !config.joinOpen;
+  $('join').hidden = !(audienceRole && myJoin === null) || waiting;
+  $('waitRoom').hidden = !waiting;
+  if (waiting) setHtml($('waitRoom'), `<p class="eyebrow">The Voice UBCO 2027 🎤</p>
+    <h2>${waitingHeadline(false)}</h2>
+    ${showMs() && !showStarted() ? `<p class="show-when">📅 ${esc(showWhenText())}</p>` : ''}
+    <p class="muted">Check-in opens at the show. Keep this page open: you'll check in here with the code on the big screen, then vote on every singer.</p>`);
   $('audience').hidden = !((audienceRole && myJoin) || (singerRole && myDetails && !editingDetails));
   $('singerForm').hidden = !(formOpen || preview);
   $('singerTabs').hidden = !(singerRole && myDetails && !preview);
@@ -3473,7 +3480,6 @@ function render() {
   else if (isJudge()) renderJudge();
   else if (formOpen) renderSingerForm();
   else if ((audienceRole && myJoin) || (singerRole && myDetails)) renderAudienceStage();
-  if (audienceRole && myJoin === null && !config.joinOpen && config.performers) notice('Check-in is closed right now. If you just arrived, find the host.');
   fitStatLabels();
 }
 

@@ -10,7 +10,7 @@
 <link rel="icon" href="img/favicon-512.png" type="image/png" sizes="512x512">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="../../assets/layout.css">
-<link rel="stylesheet" href="voice.css?v=101">
+<link rel="stylesheet" href="voice.css?v=102">
 </head>
 <body>
 <div class="spot"></div>
@@ -44,6 +44,9 @@
   </section>
 
   <!-- Audience: check in with the venue code -->
+  <!-- Audience, before the host opens check-in: a countdown to the show -->
+  <section id="waitRoom" class="card narrow center" hidden></section>
+
   <section id="join" class="card narrow" hidden>
     <h2>Check in</h2>
     <p class="muted">Enter the code on the big screen at the venue. This keeps voting to people who are actually there.</p>
@@ -114,6 +117,6 @@
 <!-- Big screen for the projector (?screen), host only -->
 <div id="screen" class="screen" hidden></div>
 
-<script type="module" src="voice.js?v=111"></script>
+<script type="module" src="voice.js?v=112"></script>
 </body>
 </html>

@@ -48,7 +48,14 @@ const check = (cond, msg) => { console.log(cond ? 'PASS' : 'FAIL', msg); if (!co
   const host = await page(browser, { viewport: { width: 1280, height: 900 } });
   await signIn(host, 'host@example.com');
   await host.click('button[data-tab=audience]'); await sleep(400);
-  await host.check('#joinToggle'); await sleep(800);
+  // Before check-in opens, the audience only sees a countdown to the show
+  const early = await page(browser, phone);
+  await signIn(early, 'fan3@example.com'); await sleep(1500);
+  check(await early.isVisible('#waitRoom') && !(await early.isVisible('#join')), 'before check-in opens: no check-in form, just the waiting screen');
+  check(/The show hasn't started yet|The show starts in|starting shortly/.test(await early.textContent('#waitRoom')), 'it says when the show starts');
+  await host.check('#joinToggle'); await sleep(1500);
+  check(await early.isVisible('#join') && !(await early.isVisible('#waitRoom')), 'once the host opens check-in, the form appears');
+  await early.close();
   // big screen open too: both must not double-rotate
   const screen = await page(browser, { viewport: { width: 1600, height: 900 } });
   await signIn(screen, 'host@example.com', '&screen'); await sleep(1000);
