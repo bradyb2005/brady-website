@@ -14,7 +14,7 @@ Automated checks for the Christmas Family Feud survey (`projects/family-feud/`) 
 
 Screenshots of each step go in `shots/` (not committed). Needs Node, Python 3, Java (for the Firestore emulator), and Playwright with Chromium (`npm i -g playwright && npx playwright install chromium` if it isn't already there).
 
-The Voice UBCO's tests (including the Voice parts of `misc/firestore.rules`) moved with it to [karaoke-club](https://github.com/bradyb2005/karaoke-club): `misc/tests/the-voice/`. They read the rules from this repo.
+The Voice UBCO's tests moved with it to [karaoke-club](https://github.com/bradyb2005/karaoke-club) (`misc/tests/the-voice/`), along with its own Firebase project and rules.
 
 ## In the cloud
 
