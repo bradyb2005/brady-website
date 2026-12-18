@@ -1081,22 +1081,22 @@
    "study": false
   },
   {
-   "id": "7f0f4fc31dcd",
+   "id": "b1215b88245c",
    "date": "2026-12-18",
    "start": "15:15",
-   "end": "16:15",
+   "end": "15:25",
    "course": "305",
    "title": "Topics 0-1: Course intro + motivation",
-   "detail": "Why projects fail, what the course covers, first look at the Mythical Man-Month. Cheat sheet: 2-3 lines max.",
-   "timer": "45/15",
-   "focus": 0.75,
-   "study": true
+   "detail": "",
+   "timer": "",
+   "focus": 0,
+   "study": false
   },
   {
    "id": "594d5880281c",
    "date": "2026-12-18",
-   "start": "16:15",
-   "end": "17:15",
+   "start": "15:25",
+   "end": "16:25",
    "course": "305",
    "title": "Topic 2: PM overview",
    "detail": "Project vs operations, triple constraint, PM roles, PMBOK knowledge areas + process groups. Short-answer magnet: be able to list the knowledge areas.",
@@ -1107,20 +1107,32 @@
   {
    "id": "d46d56e8ae69",
    "date": "2026-12-18",
-   "start": "17:15",
-   "end": "18:00",
+   "start": "16:25",
+   "end": "17:25",
    "course": "305",
    "title": "Topic 3: Phases",
    "detail": "Project life cycle vs process groups, phase gates. Cheat sheet: the life-cycle diagram in miniature.",
-   "timer": "35/10",
+   "timer": "45/15",
    "focus": 0.5,
    "study": true
   },
   {
-   "id": "93a94b28109c",
+   "id": "a2c136af607b",
    "date": "2026-12-18",
-   "start": "18:00",
-   "end": "18:45",
+   "start": "17:25",
+   "end": "18:10",
+   "course": "305",
+   "title": "Topic 4: Frameworks + \"Simulation and Topic 4&5\" deck (part 1/2)",
+   "detail": "Waterfall, iterative, agile and other frameworks; when to pick each and their weaknesses. Then the simulation deck.",
+   "timer": "35/10",
+   "focus": 1.25,
+   "study": true
+  },
+  {
+   "id": "be3c6eeb119a",
+   "date": "2026-12-18",
+   "start": "18:10",
+   "end": "18:55",
    "course": "",
    "title": "Dinner",
    "detail": "",
@@ -1129,22 +1141,22 @@
    "study": false
   },
   {
-   "id": "a2c136af607b",
+   "id": "36e1c2f0e49f",
    "date": "2026-12-18",
-   "start": "18:45",
-   "end": "20:15",
+   "start": "18:55",
+   "end": "19:40",
    "course": "305",
-   "title": "Topic 4: Frameworks + \"Simulation and Topic 4&5\" deck",
-   "detail": "Waterfall, iterative, agile and other frameworks; when to pick each and their weaknesses. Then the simulation deck.",
+   "title": "Topic 4: Frameworks + \"Simulation and Topic 4&5\" deck (part 2/2)",
+   "detail": "",
    "timer": "35/10",
-   "focus": 1.25,
+   "focus": 0,
    "study": true
   },
   {
    "id": "cd03df03643c",
    "date": "2026-12-18",
-   "start": "20:15",
-   "end": "21:45",
+   "start": "19:40",
+   "end": "21:10",
    "course": "305",
    "title": "Topics 5-6: Stakeholders + culture",
    "detail": "Identifying, analysing and managing stakeholders (power/interest grid), communication styles; cultural factors in projects.",
@@ -1531,49 +1543,49 @@
    "date": "2026-12-09",
    "start": "10:10",
    "end": "10:15",
-   "data": "CaqmfvFgthlM4u_cPYBiYbI0Vf08VlMPcyCDPQOgHPx8qRBD9KKmAa9MPr5ydORGVMTLHwk0Q84gRYSMpjdQgk7aCAQSjT8LGnFexC1p70duMl-tLHQVAdoxYrmoMUouTAE8BLXynhKcoPsme6KlqFMPzs4uM6GVGpleJxPiS48-Ym5oHrUvVjBUTGcZTfA-JcBm-DDgqj3aumYgzLiwTob8KpWlFwXGnL5A4Y_Yf6Y6-pHM45UIoUGHi-ZTWQdLR95kJJ_6qbm553XriL80HFhVy55YJcG1UT7bged3xg"
+   "data": "prRcWq6JjTOpBETTcJjeObXOfVxO7B3FUj0XB_jC5bfyN4PU-3GT-JET0KxHxvxMXyWfS2TXfsrKZhn1I9oNHDEK_05nSgjbJDw_f2Lc1hLAQa2ijR3zV3fXxfp-3WkEnd2J4jcVtJemOuYwkaSivX9rs0nm6i4oU1CpXuZA4eO9kgGxJIo3DsFGx4HjtsMHj01gFU_zoGwtThwnYkdxyMYLSWoEll2WIAvjySkiwF3peFcGyK-hLOXK_MUmn6kaFHx-VLAF2FM-AebAZEzHY41nLt6VvrLAYGSN8EuAFg"
   },
   {
    "id": "bf2afbb10423",
    "date": "2026-12-09",
    "start": "10:15",
    "end": "11:00",
-   "data": "c6c5kkv4Brf0YbKa_H6QhEwiDb8VqI2ZZXJFwRidGAnbNO4wx5UnpI2hRWX4Whv4lHixOF1Q5GnZQWWW9AR_K4-n1paT9BPhLwbOtsE6SW6WckcqV6t3D9JbvyRThRzDFdzSQUv8uhmRPvsq4nd56ZF3Zo_YvszhQP-qdUWou43-HR6pQTPH7vRkxgGfTyFq81RrqvQqn55rFfJGkCNgR18MQ8pn0PCv0bO1MQ_rCtpxD_QMWBqkO3EfISS-y-eE4hkOkUho1AozFhjl"
+   "data": "LLPXh050rSjI7hs5U9hF3Q0YGbcp7fR9-Ku-3ipUWt84CXD70WHVrWH7p-S9UFUWa8eKfxsfOm-awH2fBknmo72iHVWYq1rsCkRwTDTu2FTwKN3wpxojMwB8K_5n58iv4L__qBnikhqq7DipccqSSgEo6KM95vxU-AT3_IoZ2Gs9X38fVJAIW2IxkKNWKDHWE6EmlvUodMrBcdbFVie7GxnbH6e1kGK6S1Iw1K14cfdx0pmVzAP8Xy92uMoBYUx8Fm7_l5TmpHba1C5q"
   },
   {
    "id": "62d546ef0a9a",
    "date": "2026-12-09",
    "start": "12:30",
    "end": "13:15",
-   "data": "3mnn0gGM1a76D7CEgRiJjijkWg4d9x9QJJsXSeq3KR1ld5ICmLCDy3csCd76iUxbdJE3dZeZWcbtuLrNquylI0o46dnyE73uokv4iKh2BvG8PUmQr7-THEyVELZXUS4xtb5COlji897oL59uqEaOlG6bB8sMjGGq2cJMT_uBZXfhMFNvsZU5fn-qIyASGGCafDz6-y6ekJWZGH9LIX-aztZlAJJjDuBIf4_xi9qKvseJpg"
+   "data": "8qmZls7ihgqxMfbSBnLi6I2RajVy_-_RQcKi7S-A_1Cj1Rx_4Ds610q8zhvpLCuYLmKAjOJkwWlrsJoBDLzfMN94BnKLOyPE6LHwzlAEStSpk4oAWC4qMIW6gljDk0Rrbfn11KSPh1L4ATu14CBpXp74duDFriCcDmQZ0xFDK9ypdF3SB3tb1nnLXVJFGorNkXniw2em8d383wjAIBvq6bjjvkSrs7O9mPuAZebS-Mh4PA"
   },
   {
    "id": "7b91e28cda5a",
    "date": "2026-12-09",
    "start": "13:15",
    "end": "13:45",
-   "data": "BwQ1gQLxfu-5HmHKtHoo7mWIh1N7GfluEdcUNpn519csNVrPlPXuHIoz9ZaQKjXXyLQOfoJxLjhrZkqT9OVKOiVxN5q5PxazbW9oZdTeMBhT7WtJJzN51ygTTUb9abzaqkfjnbgu-yU3z72JWJw4FEqhaLXC_XAVoTIvHCtiNAIIYgreBbRUJuohITFa5_Aak9xJ99i7ZKMPUl0BpGx4bGqAUYlgs7xjnOtoh5E_eumxU4Pa_VeDeqpZjz3C4ip0dT-LydNy5C4qtoN4yyWQu3eW5lRTSfiYoFgWZTM"
+   "data": "Pt-fXdaqSqtycTABOX-U3KdLq8JtkXGZcSSx5f-AogQbOtWwjcl3S41b1X3g2WlAmytcvlhJYT0kVY184ldeAyMCO-GDtQlo__VAhHT0lEdc85_rgZiW4iEQgBiyEdDKE97MGdUcELqZfDMNy1YjkrR0IpbpvBxYBOb4jbVVuCMwpxyANrbIc2rEHk29L5Tq07dQu1Gkth9X0_PenaPtX6rc11E06aN1q-ESLqxSi4e4WhQgapYKjHjn0dJFnLmkt2ilyBoUumW2jaou2ZTkuhpsr8rffIIfsIH4JDQ"
   },
   {
    "id": "cb9a85d67ff6",
    "date": "2026-12-09",
    "start": "19:15",
    "end": "20:00",
-   "data": "BFDGOdfpvGoy9rW-1HiEDgDWCiLT6IMIPWIQPNlt_f_FfsQpxVOoGWpotVy_KmTSPGQI9EWPuo-NJdgFBrmLzKUYisWXuk3cjxMpmhWDRqERIO9zZosY_YHDl-AFSpFmrAX8diEkc1nEEQnoExqCrqYw9HwfpoxoXXfIyyKAhXl3ZXy3SMLwx3L9zCf0MvW8VtPfRyFFoSKcqxVDSH5NORGsnKqtWreQouf_IDliBw3OfhFgx7i4lCbNlW01"
+   "data": "uY774UWXXr5IYV5YXGIpu4beL4bjpUHnYChC1vp57_hJ0ja4i_Rf8ohJyog_W-3kiocDzNQlz8YUUgci8ywB_mOO1IgK4FVNGQ102HFIcjr5_IoZNhKDgsi1kk01xeL-TequLdtKqfkOXSTU9Ydk2bgB-Ib1WuypLJOdF5eW2mfTYTwLVb5QMOnyuJ_I9AKbVGgYaCRerBLg0RbZuqZSCeZ2M5KrQtVC1x8nB2V4hQ36mKwww9w5xHF90OSi"
   },
   {
    "id": "5e90637cb6d1",
    "date": "2026-12-09",
    "start": "20:00",
    "end": "22:00",
-   "data": "cEmk5DXMr75mruHp8Vk6g0966yRWQgc-_FPe6VvP_79LQtAW1Kln57G3hPloED5GZMzC6z8ScPfVeduQUcELnk-izo6CRrsWF-bQC24_mWYz-FPDCXQFGY9TcZAiXpE_uFCFCQmyacYB59SHH9B6yvbfMIoIaZUIA344bP08cYmdLEoXCK4k7MyJFOGNEwhgSPleDl8TNiDQHCmENF7re8NPINPeUCJ2C5Fe-AWPp2YtIbMRHCJSnf7_HSju"
+   "data": "MfRqv7Xtzcg2faCHzh6QlaiW9d-ZkBzk1HGyAqVa-oaPPADWM22eW3DmQxbw3MOn-izuEWiGXkhGxy7jAjehMsmeLB-TbU4I1YSZj7B-LH3bggwqjQWa59KTiBHz_mLCL_ph1GnMupPGLxoZueoRLxe4GUlJqQPBHOAggy9Ut1jB5gw67R45l7zxd5QHfsb64TG3jZpTFcb7DedgCqyrIcMh567-1aQGg8YKMdnQ4tzkowVCpM083gPNGM-H"
   },
   {
    "id": "b50a3706a8a5",
    "date": "2026-12-09",
    "start": "22:00",
    "end": "22:45",
-   "data": "gsMHGgCMO7u1wAtlhpC25vM2fvqmx4rGOSA_ksTlznE5mKRea_srnKZQWLMLErITWAkh8oWmcE7h7pYrT87YJ2zRycAmK5VIFIMw94sHWDqKSXaAUE6YqeP33NUi16mhwqsy8PklhlNJ97ctwzjpNhqVaZMjDkv-c6kk0Rh9leARnzQQ43VzimvN8bYd1aB6TgW9VfPtY6NfBWo6Bb-al5HH-9Q_S-0F0nPBHyqr_ArfZA"
+   "data": "uFHMLpn9gvSRjGY4N8aXF4P2LFS6UQnNCFyyhQSafa6yeivyDG1owfu0ICbcOf0kBGphsVsSfe9FaJKqFrsJ7tRBQs24xXuFJywGApnRQ_6g1xd--kI4h830hi0KKr7-4Xanxr8U9ZpjUuqrk3jolT20btsl_KLY5q6WOPl_yf1CK_ehBik9iieMiY8DVdG2exb5hh5gCOPeHfAGjtiFWwF9YAJPrGZcXoTYzQmvTCEYlw"
   }
  ],
  "exams": [
@@ -1620,5 +1632,5 @@
    "color": "#3A8566"
   }
  },
- "generated": "2026-12-18 14:56"
+ "generated": "2026-12-18 15:23"
 }
