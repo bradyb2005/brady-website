@@ -1237,10 +1237,34 @@
    "study": true
   },
   {
-   "id": "9fa98a240eeb",
+   "id": "779aa0da4150",
    "date": "2026-12-19",
    "start": "19:00",
-   "end": "19:30",
+   "end": "19:45",
+   "course": "305",
+   "title": "Topic 11: Resource planning + leadership",
+   "detail": "Resource allocation and levelling, Mythical Man-Month (Brooks's law), leadership/management styles and dimensions, project roles.",
+   "timer": "35/10",
+   "focus": 0.75,
+   "study": true
+  },
+  {
+   "id": "6a0950c1af0b",
+   "date": "2026-12-19",
+   "start": "19:45",
+   "end": "21:15",
+   "course": "305",
+   "title": "Topic 12: Budgeting + EVM",
+   "detail": "Total project cost, cost per time period. EVM: PV, EV, AC, SV, CV, SPI, CPI, BAC, ETC, EAC (check EAC against the slides).",
+   "timer": "35/10",
+   "focus": 1.25,
+   "study": true
+  },
+  {
+   "id": "9fa98a240eeb",
+   "date": "2026-12-19",
+   "start": "21:15",
+   "end": "21:45",
    "course": "",
    "title": "Buffer / overflow",
    "detail": "Catch up on anything that ran long. If nothing did, take a real break or get ahead.",
@@ -1261,46 +1285,58 @@
    "study": false
   },
   {
-   "id": "fa78e9be251e",
-   "date": "2026-12-20",
-   "start": "09:15",
-   "end": "10:15",
-   "course": "305",
-   "title": "Topic 11: Resource planning + leadership",
-   "detail": "Resource allocation and levelling, Mythical Man-Month (Brooks's law), leadership/management styles and dimensions, project roles.",
-   "timer": "25/5",
-   "focus": 0.75,
-   "study": true
-  },
-  {
-   "id": "2f38d5a0e230",
-   "date": "2026-12-20",
-   "start": "10:15",
-   "end": "11:45",
-   "course": "305",
-   "title": "Topic 12: Budgeting + EVM",
-   "detail": "Total project cost, cost per time period. EVM: PV, EV, AC, SV, CV, SPI, CPI, BAC, ETC, EAC (check EAC against the slides).",
-   "timer": "25/5",
-   "focus": 1.25,
-   "study": true
-  },
-  {
    "id": "ff92bde16bee",
    "date": "2026-12-20",
-   "start": "11:45",
-   "end": "12:30",
+   "start": "09:15",
+   "end": "09:45",
    "course": "305",
    "title": "Topic 13: Procurement + contracts",
    "detail": "Fixed-price vs cost-reimbursable vs T&M and who carries the risk in each; make-or-buy; selecting a SME.",
+   "timer": "25/5",
+   "focus": 0.5,
+   "study": true
+  },
+  {
+   "id": "5bc10b47b553",
+   "date": "2026-12-20",
+   "start": "09:45",
+   "end": "10:15",
+   "course": "305",
+   "title": "Topic 14: Quality planning",
+   "detail": "Quality planning vs assurance vs control.",
+   "timer": "25/5",
+   "focus": 0.25,
+   "study": true
+  },
+  {
+   "id": "073c02b43b02",
+   "date": "2026-12-20",
+   "start": "10:15",
+   "end": "11:15",
+   "course": "305",
+   "title": "Topic 16: Risk management",
+   "detail": "Qualitative (probability-impact matrix) vs quantitative (EMV = probability x impact, Monte Carlo); risk responses (avoid, transfer, mitigate, accept / exploit, share, enhance).",
+   "timer": "25/5",
+   "focus": 1,
+   "study": true
+  },
+  {
+   "id": "e5dbee2f1ea9",
+   "date": "2026-12-20",
+   "start": "11:15",
+   "end": "12:00",
+   "course": "305",
+   "title": "Procurement/Risk/Monitoring deck + Topics 17-18",
+   "detail": "Monitoring and control, implementation, closing.",
    "timer": "35/10",
    "focus": 0.5,
    "study": true
   },
   {
-   "id": "0df9babf23c0",
+   "id": "c6560ab5904c",
    "date": "2026-12-20",
-   "start": "12:30",
-   "end": "13:00",
+   "start": "12:00",
+   "end": "12:30",
    "course": "",
    "title": "Lunch",
    "detail": "",
@@ -1309,64 +1345,40 @@
    "study": false
   },
   {
-   "id": "5bc10b47b553",
-   "date": "2026-12-20",
-   "start": "13:00",
-   "end": "13:45",
-   "course": "305",
-   "title": "Topic 14: Quality planning",
-   "detail": "Quality planning vs assurance vs control.",
-   "timer": "35/10",
-   "focus": 0.25,
-   "study": true
-  },
-  {
-   "id": "073c02b43b02",
-   "date": "2026-12-20",
-   "start": "13:45",
-   "end": "15:15",
-   "course": "305",
-   "title": "Topic 16: Risk management",
-   "detail": "Qualitative (probability-impact matrix) vs quantitative (EMV = probability x impact, Monte Carlo); risk responses (avoid, transfer, mitigate, accept / exploit, share, enhance).",
-   "timer": "35/10",
-   "focus": 1,
-   "study": true
-  },
-  {
-   "id": "e5dbee2f1ea9",
-   "date": "2026-12-20",
-   "start": "15:15",
-   "end": "16:15",
-   "course": "305",
-   "title": "Procurement/Risk/Monitoring deck + Topics 17-18",
-   "detail": "Monitoring and control, implementation, closing.",
-   "timer": "45/15",
-   "focus": 0.5,
-   "study": true
-  },
-  {
    "id": "a8e637518aa8",
    "date": "2026-12-20",
-   "start": "16:15",
-   "end": "17:15",
+   "start": "12:30",
+   "end": "14:00",
    "course": "305",
    "title": "Topics 20-21 + Final class: Agile, Scrum, Kanban",
    "detail": "Agile manifesto, Scrum roles/events/artifacts, Kanban (WIP limits), Scrum vs Kanban. Finish with the final-class slides.",
-   "timer": "45/15",
+   "timer": "35/10",
    "focus": 1,
    "study": true
   },
   {
    "id": "f1f62712542c",
    "date": "2026-12-20",
-   "start": "17:15",
-   "end": "18:00",
+   "start": "14:00",
+   "end": "15:00",
    "course": "305",
    "title": "Cheat sheet: lay out everything so far",
    "detail": "Calculations on side 1, comparisons and lists on side 2.",
-   "timer": "35/10",
+   "timer": "45/15",
    "focus": 0.5,
    "study": true
+  },
+  {
+   "id": "e7d787139771",
+   "date": "2026-12-20",
+   "start": "15:00",
+   "end": "15:30",
+   "course": "",
+   "title": "Buffer / overflow",
+   "detail": "Catch up on anything that ran long. If nothing did, take a real break or get ahead.",
+   "timer": "no breaks",
+   "focus": 0.5,
+   "study": false
   },
   {
    "id": "dfaab0e75da7",
@@ -1378,18 +1390,6 @@
    "detail": "",
    "timer": "",
    "focus": 0,
-   "study": false
-  },
-  {
-   "id": "e7d787139771",
-   "date": "2026-12-20",
-   "start": "18:45",
-   "end": "19:15",
-   "course": "",
-   "title": "Buffer / overflow",
-   "detail": "Catch up on anything that ran long. If nothing did, take a real break or get ahead.",
-   "timer": "no breaks",
-   "focus": 0.5,
    "study": false
   },
   {
@@ -1483,49 +1483,49 @@
    "date": "2026-12-09",
    "start": "10:10",
    "end": "10:15",
-   "data": "JQK6XrnGIu9s1SYMWxv8xpQZBUnHrFTmf2ijfgbwgFl4fN2kN4bAd77GG7d_e9jxbztzSzxgBAM3MbjwhUCX-6zy4d7AeSkX3iOGdx0BlXYillW7qIY5zCoepJDL6iz0OWGswaQ-H77JpmgCytIo_LmFvmx7Y9xt94VnSCswTs4_t7pAFbnr9L2M-Dykqtl0paPl21K9TFSZcQ_qLt1MJMluxx9w-So4yc2HrJZTzrJpKCpTl7sDXwD9TDyKDbUYm3rQPddjfjOP_f1AQdAAEHqzISIPf8xsHlff8vbc6A"
+   "data": "UCSHWRA2NDFg3WFkUGonChAltE3yJ9SiKjz5btNrFC3Tc5It6-cc0BLSXEE1Np5pe-Hq5VIY34WjAKeVheOanE0nv9-LEMWNGBRxk-RpttTQBB8yvl_pha5ouuKp0PhKAxKY6vBmdmHpmYaq0LjOPbGI64_-Hs_VwSwGS0dWVhvng1QNB5xsmeRvqGYdzQNsfMDSYaVXBqjmwN-HRLYI2MDd7S4PQp6zr7r9PuRwn-HfQHFLUv3rI__h85sfSc2NIGMdcY8Lsn1n9NBQ4As8cRkAVsQQj5YAwWMGUD6UgA"
   },
   {
    "id": "bf2afbb10423",
    "date": "2026-12-09",
    "start": "10:15",
    "end": "11:00",
-   "data": "dW0qLzm57nfJ7ggjHLFT-QK5qy09W5t8PMFz-YdVLRJgEYAiAa647pGhdBXubcY0yMz67bL5Nt5A77UJaJ7nBHdU2hJ2rwcIK4ZWftsLQy5Oh7NR1pstxIRdlKi5VhjSFAgE4Nq4JG5FJu4cJnt7wWUwCQaEAx_gPbRm5hIzzhJXLgPia192ZNWoaxg0Yn-sKAgpCAxPC3mSi6Vk-iXoYxr4NCWtReWQGXX6NJlIu9RzYbsmNjbJ4LG_EkKiAimdf3FfhKUjXBc42jMZ"
+   "data": "YYweLKcDoepr8p9SuR-6SFljVg42Pbte2S0FBtZgMOBCQVmJHKVVegknKw4dJAC38PJwy2_CvRiUaeZgbNTcY3oqKzdWRpxPcfuU96my89COYysU-pY67rEBrTC8Jt66SQA6X_xpBZhwUHhGrTh9LlquuXNHaFfbOOyhayT8wjy40ShFpfhOLkh2E7N-l40oq_SkucMSw1nNqSSLDc6XZDIuAtukY5j5eE-A7mbNJM9aWPPBp2dAQjdMKUjLFVrMlI3KtVYFfR30AkRY"
   },
   {
    "id": "62d546ef0a9a",
    "date": "2026-12-09",
    "start": "12:30",
    "end": "13:15",
-   "data": "fskeyz2pWt9slrDoxH5IqmLNH_lZ-30lYSo1EGMcXOFWMkfNN7crzs0VO2JFFMIbnU7nOeF1ig4jpUOgI6juzDDN9IXwS2BJILm8glrm4utisdyXLerDjiEfsekekJJ44mbbfonhQRfzXpdHd8YnffpSYaf4XRvjyNDSYX6Lee-Gau43AY9TKLbe3WAoMo92JtjrtiWW5SYQE5odrBOLeqlde2o_qzShLi_JYIhAxA34bw"
+   "data": "F_MofR7Xf1v8FKxv_f1nQWmh0UElUF1TchuOoD7uAv9jSd5K78HudRpyCKXuNXnXccElPkFebIdRYNnZ4mRn22TCdLzd7iveEL1oWMa1_eqNTereefvcH2sN91FC0M3mI0LfTgui4lgc8GmTXftdMTAV4mbmCtBTDcMNbhUbilCBa_PYiUdYRe2MLfcfayjS-yvZxR9lYRkFNpdUUfJbUtCNYLdYMq0HiGs6I6j4pP54yw"
   },
   {
    "id": "7b91e28cda5a",
    "date": "2026-12-09",
    "start": "13:15",
    "end": "13:45",
-   "data": "sRq7H_7Mdz_8UFOvGNJhIHtEBEeIdTy4TkCXh8EZZQ7o-xuQXPi8Y-d5LLiAIapSSHkK5O75S6GKT1T1Olg1rAzSRaHyg3E0-szv431sfZ29Y5SuErTqza_jEzlbCmWBaprpxjx6h-8HgYj2iACtY3Cf91x_kKCpAAfoS_KoO4e6BipKon6mqwPrWsQ-RSfe59ZPyXUTRmo26EWz9mYOtw8JLQjAdJ0TXoHRhVXlJ5JArGWcS_yHQ0_GoObw4XXKPX3I4N-Ysk6MV6a1sOCZzc505cYS2ofCao-vyag"
+   "data": "x5fOmwqU8UuGaYengIKoUfAr9Ib6nbc9rzKyq486chH_q_k0T-JA8SJYWsesN4mxIqqzPiiV1JZbwl_0nFhTJmtlpMRdu8K3378rn4Xz3n1KgJA_RUoDwZcP8sF7Pd1dH05J9XZsqIVFcdtZ2jldYY1waISVZHpN6Mvgn8LSYW5_w1Ltp_k_C6tTOCX92sbYGfxOSDWKVy3jlCmfWFp2kisJLZpiIDaQAmykWw8vIihJavWvtK0kOxvfzU-LwY6Z0VbiwXeLQGOj4MZ4ZYHFpilqKXD8mFglOMO1VPM"
   },
   {
    "id": "cb9a85d67ff6",
    "date": "2026-12-09",
    "start": "19:15",
    "end": "20:00",
-   "data": "RVuQGz7xwOIXQC1bfyE_k8AgHZLjJIfBJRJ0Dq81ltzz0zyiUdCOnfOLBmO-jVoz9N9Y20F-Zm6ioFyW4A0UsuDBoEs1-Q27lhIygKG3AnhYFrecmeIvOrEY8H5TnTKH0EXsO6nXItBlxSp9dY53YMkw1vsYUYXpHc5GrtL1v-hi9GpSRlc1A8ZycEGZ9TbelTdUocnDQOlxrll-RI9I8YF8WsXRarN-jG_rPXLiLJSy95Di85Izo7PZIbeL"
+   "data": "G2bZhHRepPaGWpVddok5MnNHQieth4StyRxuBjpQZwpLF_3fCuJfTRwnCY6-qBE04SzJR5jtgS6m0NfBs8G-j6ltR8MQXOgqVxsoibPj0skbMiweTzjeq-84kVVuuXeXnRZtOPak9dsilxVyM2c8WJX_FRGNs8jJ0cUhIhfUxGWC9jJyDFxNRrfIFbRe6gtPQPyf14Pa65diTKIbOIEAjHuOFAPGeq8_M78MNBfduz27u4j6bG8LE4SNZd12"
   },
   {
    "id": "5e90637cb6d1",
    "date": "2026-12-09",
    "start": "20:00",
    "end": "22:00",
-   "data": "6ewLnP_0w_1s6vuG2pzwaNfe8Kb1XwIqJ13xbrc9X5sUmUmsTN6zrTvfvyb7pz4hxV2J2TIYIY0xsWVlJt3qTroJoZd7CAejZg90lFfO-w1z5YtjRd_XwKZD8n8S_2GGytM4KcqAJbzzbwktK-yolY5R9sAF-RxxDA_Q2BbHl4frjBoWsuZO6t-ZILCwMoswMOrveEhdqbrXA8aZi4IzFjKbPDm63QDM_tkEYF0x7GMQ6CaVcu3SiFkZ9n1B"
+   "data": "2-E5U1m4ghQjZW5DXZQHniDhvPRMoHddutJWC976vUXJjVDZgq6bM9LmtCTayH5D6ia217DqtXVRiGWhBKHhjL_L4yaWJxF7kB7vGHfyEFzozTTjdyrCEkryheNbdOnsWQVOOTxkC7Wl7M1HnjbkOhcKexIf61Q0azQ6kLWfSohPFQN4RdfXORGBUHqp6dgwcwxa9R8H4gFfz1QYMWcva_guhHCEEreoYhst0O8Ye0JuoLueFtcfSBlMlPuB"
   },
   {
    "id": "b50a3706a8a5",
    "date": "2026-12-09",
    "start": "22:00",
    "end": "22:45",
-   "data": "qw76Qz_PugpnGVaGEMHNJ5FsK3pEmKQfmnzswzeA4R9pe_BVSngWKAIbd0lxtWQDY2P82rXEzKAOmeVhGReNTB1TVgQ0ibFeYfo1WmMLMAJl1oD64KOJmcU37vlOsg7BJ7qJagXdxaND12k0BBo0N4DA1ilMQcAUcasVY3C7U_tEfS9lhbMkIWwRbQ0_UyiQ0sPEZcRx-X07e5FpqT75sEejZJINBgHYrQRLjt3Qd1OvuQ"
+   "data": "puCuvoLcrDm8g4DzejXewE2NkgO20BboZIvwGld_QLL3yKC47eonJXz9-cfIXkeIoc9MEboUm_KzHOJ_-kVTYlHZGjRr2vhn3k9A49L0ZOBwBGxit-F6tyO49ceOWuv9Jb2wVVmCc8jDEV-BDgwsA_bKDkqSkiDnVnQUSXdw16aHbH9qN9-mCtu4VOp9TwzeuP9ZqXTIzgD_KD5dvocT-ls4Ydfoa_mS7WCtlD7VZhM0wg"
   }
  ],
  "exams": [
@@ -1572,5 +1572,5 @@
    "color": "#3A8566"
   }
  },
- "generated": "2026-12-19 09:41"
+ "generated": "2026-12-19 09:42"
 }
