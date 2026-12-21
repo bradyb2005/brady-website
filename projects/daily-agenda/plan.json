@@ -1405,46 +1405,58 @@
    "study": false
   },
   {
-   "id": "891476b03cac",
+   "id": "ca4704ad717c",
    "date": "2026-12-21",
    "start": "12:30",
-   "end": "14:30",
+   "end": "13:15",
    "course": "305",
-   "title": "Mock-up exam, timed",
-   "detail": "305/Mock-up Exam 2022.pdf",
-   "timer": "no breaks",
-   "focus": 2,
+   "title": "Calc: NPV + project selection",
+   "detail": "Present value of each year (cash flow / (1+r)^t), year 0 not discounted, sum to NPV, pick the larger NPV. Round to cents only at the end.",
+   "timer": "35/10",
+   "focus": 0.5,
    "study": true
   },
   {
-   "id": "2d7bff6d160b",
+   "id": "3d345d27cf50",
    "date": "2026-12-21",
-   "start": "14:30",
-   "end": "15:30",
+   "start": "13:15",
+   "end": "14:45",
    "course": "305",
-   "title": "Mark mock-up exam",
-   "detail": "",
-   "timer": "45/15",
+   "title": "Scenario quiz: applied concepts",
+   "detail": "Business case + SMART objective + scope exclusion; contract types (fixed-price / cost-plus / T&M) and how each protects the buyer; RFP vs RFQ; QA vs QC + measurable pass criterion; risk score, response, trigger, fallback; Scrum events, Sprint Goal, Kanban WIP + throughput; FS/SS/FF/SF, estimating methods, power-interest grid, change control, iterative vs incremental.",
+   "timer": "35/10",
    "focus": 1,
    "study": true
   },
   {
-   "id": "a5fafc63ef43",
+   "id": "758abd1239f0",
    "date": "2026-12-21",
-   "start": "15:30",
-   "end": "17:30",
+   "start": "14:45",
+   "end": "17:15",
    "course": "305",
-   "title": "Fix mock-exam gaps + comparisons",
-   "detail": "Re-learn whatever you missed. Then the comparison questions: FS/FF/SS/SF, contract types, risk responses, frameworks, leadership styles.",
-   "timer": "45/15",
-   "focus": 1.5,
+   "title": "Practice exam, timed (2.5 h)",
+   "detail": "305/COSC_305_Practice_Exam.docx. Cheat sheet + calculator only. Part 1 = 20 min, Part 2 = 40 min, Part 3 = 90 min.",
+   "timer": "no breaks",
+   "focus": 2.5,
    "study": true
   },
   {
-   "id": "6b8ce3c7c392",
+   "id": "1b8330c2e17a",
    "date": "2026-12-21",
-   "start": "17:30",
-   "end": "18:15",
+   "start": "17:15",
+   "end": "18:00",
+   "course": "305",
+   "title": "Mark practice exam",
+   "detail": "Use 305/COSC_305_Practice_Solutions.docx. Note every lost mark and why.",
+   "timer": "35/10",
+   "focus": 0.75,
+   "study": true
+  },
+  {
+   "id": "6886a36984a4",
+   "date": "2026-12-21",
+   "start": "18:00",
+   "end": "18:45",
    "course": "",
    "title": "Dinner",
    "detail": "",
@@ -1453,22 +1465,34 @@
    "study": false
   },
   {
-   "id": "d76b54f1c771",
+   "id": "f278ffbfb338",
    "date": "2026-12-21",
-   "start": "18:15",
-   "end": "19:45",
+   "start": "18:45",
+   "end": "20:15",
    "course": "305",
-   "title": "Finalize cheat sheet; pack calculator + ID",
-   "detail": "Early bed: exam 8:30 AM.",
+   "title": "Fix practice-exam gaps",
+   "detail": "Re-learn whatever you missed; redo any calculation you got wrong from scratch.",
    "timer": "35/10",
-   "focus": 1,
+   "focus": 1.25,
+   "study": true
+  },
+  {
+   "id": "5d0e384b784c",
+   "date": "2026-12-21",
+   "start": "20:15",
+   "end": "21:00",
+   "course": "305",
+   "title": "Update + finalize cheat sheet; pack calculator + ID",
+   "detail": "Add anything the practice exam showed was missing, reprint. Exam tomorrow 8:30 AM, LIB 305.",
+   "timer": "35/10",
+   "focus": 0.75,
    "study": true
   },
   {
    "id": "95355012bbc8",
    "date": "2026-12-21",
-   "start": "19:45",
-   "end": "20:15",
+   "start": "21:00",
+   "end": "21:30",
    "course": "",
    "title": "Buffer / overflow",
    "detail": "Catch up on anything that ran long. If nothing did, take a real break or get ahead.",
@@ -1483,49 +1507,49 @@
    "date": "2026-12-09",
    "start": "10:10",
    "end": "10:15",
-   "data": "UCSHWRA2NDFg3WFkUGonChAltE3yJ9SiKjz5btNrFC3Tc5It6-cc0BLSXEE1Np5pe-Hq5VIY34WjAKeVheOanE0nv9-LEMWNGBRxk-RpttTQBB8yvl_pha5ouuKp0PhKAxKY6vBmdmHpmYaq0LjOPbGI64_-Hs_VwSwGS0dWVhvng1QNB5xsmeRvqGYdzQNsfMDSYaVXBqjmwN-HRLYI2MDd7S4PQp6zr7r9PuRwn-HfQHFLUv3rI__h85sfSc2NIGMdcY8Lsn1n9NBQ4As8cRkAVsQQj5YAwWMGUD6UgA"
+   "data": "s-WzuTlJmscJKHKd8NdwrsQrkEeerfVG35esgpoL44pueo3jWWDK39oDDNiprsGPjYAfgqLWZEqljmSSn58EVrElOgphTSN1BeTavHwGkJyHOnGqnYGsu0VmiNP8xHF0-2K9dgXwWzEMmG1mIQ9vRBxuS9lRng0hu9p4UOhhd-W-q13-nZNaEbKpcAakC9R_r6dAJDNpmWaZ7nJavL9DT_zwgQ3XhLQxMgPP6GddLTEKvi3LkOp0avcP8zqdhmjxI992xsUES-FFNsa2fTLNwyA66X3VfbM0T47OE7fbRA"
   },
   {
    "id": "bf2afbb10423",
    "date": "2026-12-09",
    "start": "10:15",
    "end": "11:00",
-   "data": "YYweLKcDoepr8p9SuR-6SFljVg42Pbte2S0FBtZgMOBCQVmJHKVVegknKw4dJAC38PJwy2_CvRiUaeZgbNTcY3oqKzdWRpxPcfuU96my89COYysU-pY67rEBrTC8Jt66SQA6X_xpBZhwUHhGrTh9LlquuXNHaFfbOOyhayT8wjy40ShFpfhOLkh2E7N-l40oq_SkucMSw1nNqSSLDc6XZDIuAtukY5j5eE-A7mbNJM9aWPPBp2dAQjdMKUjLFVrMlI3KtVYFfR30AkRY"
+   "data": "ltD8UZh0ZdmAUgdN-TU65jObKTU0R4N9P_PzrPO5r6OjyyxROisA1YlqTrLr7iQl9wSkFL0-gSHua66fEeTdSO7wD7Uib5Z2-wctS52zigu-7XZI2dl3FxTWfIuiD3kteeLn5YMrhCyyWuW_wzhdQdPZJSRu5Hp9_bz1RT_oZsEd3N9OpBJJJ6MVPfaQi6CQT15f-coJEpP6VCrfJ9Npih-dyG5hGwGY6JNHYFg3TrWwqTb6AD0566GOCm0ZrCIrvDTTMWU2mxD-i9Rm"
   },
   {
    "id": "62d546ef0a9a",
    "date": "2026-12-09",
    "start": "12:30",
    "end": "13:15",
-   "data": "F_MofR7Xf1v8FKxv_f1nQWmh0UElUF1TchuOoD7uAv9jSd5K78HudRpyCKXuNXnXccElPkFebIdRYNnZ4mRn22TCdLzd7iveEL1oWMa1_eqNTereefvcH2sN91FC0M3mI0LfTgui4lgc8GmTXftdMTAV4mbmCtBTDcMNbhUbilCBa_PYiUdYRe2MLfcfayjS-yvZxR9lYRkFNpdUUfJbUtCNYLdYMq0HiGs6I6j4pP54yw"
+   "data": "MTOY5rl5TK0-zMgLi86Cky3VaFDSGwEjhTNan6YRXtwDP7neS8EJycNCwbpG7cQnpULcsV4Is7Fs_mHeupLKOG8mhXXOWeiosOXH5sEG3-G-5G6n_he6QPW_Bb33ESJDvS0m6YeHUGk_zYvGk0mmPvYmYtxpLsn1vylqPhptC4NDVorqbWWqws0oRzJVf3N1PVRVtQm-ibQIK-x6vecjk0tSQ_EgJeyaCPrJ-Hh7scmI6Q"
   },
   {
    "id": "7b91e28cda5a",
    "date": "2026-12-09",
    "start": "13:15",
    "end": "13:45",
-   "data": "x5fOmwqU8UuGaYengIKoUfAr9Ib6nbc9rzKyq486chH_q_k0T-JA8SJYWsesN4mxIqqzPiiV1JZbwl_0nFhTJmtlpMRdu8K3378rn4Xz3n1KgJA_RUoDwZcP8sF7Pd1dH05J9XZsqIVFcdtZ2jldYY1waISVZHpN6Mvgn8LSYW5_w1Ltp_k_C6tTOCX92sbYGfxOSDWKVy3jlCmfWFp2kisJLZpiIDaQAmykWw8vIihJavWvtK0kOxvfzU-LwY6Z0VbiwXeLQGOj4MZ4ZYHFpilqKXD8mFglOMO1VPM"
+   "data": "0fZNQA_G_KTz7FBdi9dNeSqg6bMzno7AQ-mvfm3TkQ1MW6W6AZ2dBvg6ViVbTa2ll2qZiI2T45K3cIJiZ-EeauXEXNWOIRM56gDH54RWCcZReL285VRiUk9yghjhXBhlSoS0YxheCj0p2KeQR5BdgFAnqMlCpJ9yIMUQ4MKrUTHRWu8NWKEerC2OoE6bVuDzT6nUsmXpPkMOZPl2q6mD9kaUzXie9iulfcg19c1V8wrG9cXdLnsIlX-gyrc76FY13l-cE6g4wsYJFxwNeZH9XdyHEaGljYfw_O00vyg"
   },
   {
    "id": "cb9a85d67ff6",
    "date": "2026-12-09",
    "start": "19:15",
    "end": "20:00",
-   "data": "G2bZhHRepPaGWpVddok5MnNHQieth4StyRxuBjpQZwpLF_3fCuJfTRwnCY6-qBE04SzJR5jtgS6m0NfBs8G-j6ltR8MQXOgqVxsoibPj0skbMiweTzjeq-84kVVuuXeXnRZtOPak9dsilxVyM2c8WJX_FRGNs8jJ0cUhIhfUxGWC9jJyDFxNRrfIFbRe6gtPQPyf14Pa65diTKIbOIEAjHuOFAPGeq8_M78MNBfduz27u4j6bG8LE4SNZd12"
+   "data": "b5fwl4HQU8K6GSZfQIvNJ1Xg4c1MAtCFtlrl_ayUq9Quw-CEd1Cq1oqes7DBh5_Bdu3ppQiG7FnrtmT8gjZMGwtPGNgMpoDgluaNqIzRquEZOfWtGREsaGQmMynzuzdaKEEdKL_CnC1kE3T1AAA_o-TAvwZ4Wd4h8w24So1f7fD2JngkD3eJi-WFw5PbkUrbJNHLZ-mP9AoV_K8Z4NJY7Kr59hJDvJIxcPBElSbsw88iub8D1RcxPapcpPvQ"
   },
   {
    "id": "5e90637cb6d1",
    "date": "2026-12-09",
    "start": "20:00",
    "end": "22:00",
-   "data": "2-E5U1m4ghQjZW5DXZQHniDhvPRMoHddutJWC976vUXJjVDZgq6bM9LmtCTayH5D6ia217DqtXVRiGWhBKHhjL_L4yaWJxF7kB7vGHfyEFzozTTjdyrCEkryheNbdOnsWQVOOTxkC7Wl7M1HnjbkOhcKexIf61Q0azQ6kLWfSohPFQN4RdfXORGBUHqp6dgwcwxa9R8H4gFfz1QYMWcva_guhHCEEreoYhst0O8Ye0JuoLueFtcfSBlMlPuB"
+   "data": "mhZQXxS8IzjSzmtwWwVKmAX1NJvzf_hIrFQYvzoXLs3hnio0K3erifQBCrTidcJhBFSFfRa8HNecmuKN_GkE9bWtQYXG1GfXlGP0bEWZwhOwD4BDtFaWaTeVZcqp71z4z_gZF2Bm2J4XnNFoIeH48Ty5uhSbKos7RO1FQrAakNqJh4y-7m1-FNnohvTbkcogrvemLq9FJ4SnEn296ceCbyR3-bVqLf6PrxC7tKEnESuslNIYJBjjLou5_bt0"
   },
   {
    "id": "b50a3706a8a5",
    "date": "2026-12-09",
    "start": "22:00",
    "end": "22:45",
-   "data": "puCuvoLcrDm8g4DzejXewE2NkgO20BboZIvwGld_QLL3yKC47eonJXz9-cfIXkeIoc9MEboUm_KzHOJ_-kVTYlHZGjRr2vhn3k9A49L0ZOBwBGxit-F6tyO49ceOWuv9Jb2wVVmCc8jDEV-BDgwsA_bKDkqSkiDnVnQUSXdw16aHbH9qN9-mCtu4VOp9TwzeuP9ZqXTIzgD_KD5dvocT-ls4Ydfoa_mS7WCtlD7VZhM0wg"
+   "data": "NuebYD7SxDpqPpSul8nFXF4ylqjiiDjJOwtbl61zNZE6JSkA6TUTnbEddIv0NlhNNDPybiaKLPSHDw-71j7K_EApoiBAV-1f7nD02rOLFo3mi0zSF8_1rj59iebhDu4VBlXKlQO8wCwDc0JTg8ez0MXiZPHRy2o67nZDhgxQZKzRzqqfsfQwvJ5I69oXqkMi7HVYGQMFy4yzwSZShrAQAieQ7jwAHdUDZpGzybQhOv5SBw"
   }
  ],
  "exams": [
@@ -1572,5 +1596,5 @@
    "color": "#3A8566"
   }
  },
- "generated": "2026-12-19 09:42"
+ "generated": "2026-12-21 06:28"
 }
