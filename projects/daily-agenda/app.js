@@ -134,7 +134,8 @@ function pomoChip(it, col) {
 function agendaDate() {
   const today = todayStr(), now = new Date();
   if (plan.items.some((i) => i.date === today && at(i.date, i.end) > now)) return today;
-  const next = [...new Set([...plan.items.map((i) => i.date), ...plan.exams.map((e) => e.date)])].sort().find((d) => d > today);
+  if (untimedOn(today).length) return today;
+  const next = [...new Set([...[...plan.items, ...(plan.untimed || [])].map((i) => i.date), ...plan.exams.map((e) => e.date)])].sort().find((d) => d > today);
   return next || today;
 }
 const dayWord = (date) => {
@@ -155,9 +156,11 @@ function renderDays() {
     if (!byDay.has(it.date)) byDay.set(it.date, []);
     byDay.get(it.date).push(it);
   }
+  const showUntimed = filter === 'all' || filter === 'other';
+  if (showUntimed) for (const it of plan.untimed || []) if ((!only || it.date === only) && !byDay.has(it.date)) byDay.set(it.date, []);
   for (const e of plan.exams) if ((filter === 'all' || e.course === filter) && (!only || e.date === only)) if (!byDay.has(e.date)) byDay.set(e.date, []);
 
-  const sections = [...byDay.keys()].sort().map((date) => {
+  const html = [...byDay.keys()].sort().map((date) => {
     const its = byDay.get(date);
     const exams = plan.exams.filter((e) => e.date === date && (filter === 'all' || e.course === filter));
     const focus = its.reduce((a, i) => a + focusMins(i), 0) / 60;
@@ -179,26 +182,20 @@ function renderDays() {
     }).join('');
     const tags = exams.map((e) => `<span class="examtag" style="background:${color(e.course)}">🎯 ${esc(e.title)} ${fmtTime(e.time)}</span>`).join('');
     return `<section class="${cls}" id="d-${date}"><h2>${fmtDay(date)} ${tags}
-      ${focus ? `<span class="sub">~${Math.round(focus * 4) / 4}h focus</span>` : ''}</h2>${rows}</section>`;
-  });
-  // Untimed items sit between the past days and today.
-  const past = [...byDay.keys()].filter((d) => d < today).length;
-  sections.splice(past, 0, renderUntimed());
-  $('days').innerHTML = sections.join('');
+      ${focus ? `<span class="sub">~${Math.round(focus * 4) / 4}h focus</span>` : ''}</h2>${rows}${showUntimed ? untimedOn(date).map(untimedRow).join('') : ''}</section>`;
+  }).join('');
+  $('days').innerHTML = html;
 }
 
-// Items with no date or time (plan.untimed): a plain checklist.
-function renderUntimed() {
-  const its = plan.untimed || [];
-  if (!its.length || !['all', 'other'].includes(filter)) return '';
-  return `<section class="day" id="untimed"><h2>Anytime</h2>${its.map((it) => {
-    const isDone = done.has(it.id);
-    return `<label id="i-${it.id}" class="item life ${isDone ? 'done' : ''}">
+// A day's items with no clock time (plan.untimed), listed after its timed blocks.
+const untimedOn = (date) => (plan.untimed || []).filter((i) => i.date === date);
+function untimedRow(it) {
+  const isDone = done.has(it.id);
+  return `<label id="i-${it.id}" class="item life ${isDone ? 'done' : ''}">
         <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
         <span class="stripe" style="background:var(--life)"></span>
         <span class="title">${md(it.title)}</span>
       </label>`;
-  }).join('')}</section>`;
 }
 
 // Keep --hdr equal to the sticky header's height, so scrolled-to items land just below it.
@@ -217,7 +214,7 @@ function scrollToStart() {
   }
   const item = document.querySelector('.day:not(.past) .item:not(.done)');
   const day = item && item.closest('.day');
-  const t = item ? (day.querySelector('.item') === item ? day : item) : $(`d-${todayStr()}`) || $('untimed');
+  const t = item ? (day.querySelector('.item') === item ? day : item) : $(`d-${todayStr()}`);
   if (!t) return;
   // Land just below the sticky header, and below the day's sticky heading when jumping to an item.
   const hdr = document.querySelector('header').offsetHeight;
@@ -247,8 +244,8 @@ function shareImage() {
       color: it.course ? color(it.course) : '#b9b9be',
       done: done.has(it.id),
       life: !it.course,
-    })).concat((plan.untimed || []).map((it) => ({
-      time: 'Anytime', title: plain(it.title), detail: '', badge: '', color: '#b9b9be', done: done.has(it.id), life: true,
+    })).concat(untimedOn(date).map((it) => ({
+      time: '', title: plain(it.title), detail: '', badge: '', color: '#b9b9be', done: done.has(it.id), life: true,
     }))),
     footer: `Live version (updates as I go): ${LIVE_URL}`,
   });
