@@ -99,12 +99,12 @@ function setState(text, live) {
 }
 
 // ---------------------------------------------------------------- rendering
-// Courses in exam order (earliest final first), for the filter buttons.
+// Courses still under way, in exam order (earliest final first), for the filter buttons.
 function courseOrder() {
   const exams = [...plan.exams].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const keys = [...new Set(exams.map((e) => e.course))].filter((k) => plan.courses[k]);
   for (const k of Object.keys(plan.courses)) if (!keys.includes(k)) keys.push(k);
-  return { exams, courses: keys.map((k) => [k, plan.courses[k]]) };
+  return { exams, courses: keys.filter((k) => !plan.courses[k].finished).map((k) => [k, plan.courses[k]]) };
 }
 
 function renderHeader() {
@@ -157,7 +157,7 @@ function renderDays() {
   }
   for (const e of plan.exams) if ((filter === 'all' || e.course === filter) && (!only || e.date === only)) if (!byDay.has(e.date)) byDay.set(e.date, []);
 
-  const html = [...byDay.keys()].sort().map((date) => {
+  const sections = [...byDay.keys()].sort().map((date) => {
     const its = byDay.get(date);
     const exams = plan.exams.filter((e) => e.date === date && (filter === 'all' || e.course === filter));
     const focus = its.reduce((a, i) => a + focusMins(i), 0) / 60;
@@ -180,8 +180,25 @@ function renderDays() {
     const tags = exams.map((e) => `<span class="examtag" style="background:${color(e.course)}">🎯 ${esc(e.title)} ${fmtTime(e.time)}</span>`).join('');
     return `<section class="${cls}" id="d-${date}"><h2>${fmtDay(date)} ${tags}
       ${focus ? `<span class="sub">~${Math.round(focus * 4) / 4}h focus</span>` : ''}</h2>${rows}</section>`;
-  }).join('');
-  $('days').innerHTML = html;
+  });
+  // Untimed items sit between the past days and today.
+  const past = [...byDay.keys()].filter((d) => d < today).length;
+  sections.splice(past, 0, renderUntimed());
+  $('days').innerHTML = sections.join('');
+}
+
+// Items with no date or time (plan.untimed): a plain checklist.
+function renderUntimed() {
+  const its = plan.untimed || [];
+  if (!its.length || !['all', 'other'].includes(filter)) return '';
+  return `<section class="day" id="untimed"><h2>Anytime</h2>${its.map((it) => {
+    const isDone = done.has(it.id);
+    return `<label id="i-${it.id}" class="item life ${isDone ? 'done' : ''}">
+        <input type="checkbox" data-id="${it.id}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'}>
+        <span class="stripe" style="background:var(--life)"></span>
+        <span class="title">${md(it.title)}</span>
+      </label>`;
+  }).join('')}</section>`;
 }
 
 // Keep --hdr equal to the sticky header's height, so scrolled-to items land just below it.
@@ -200,7 +217,7 @@ function scrollToStart() {
   }
   const item = document.querySelector('.day:not(.past) .item:not(.done)');
   const day = item && item.closest('.day');
-  const t = item ? (day.querySelector('.item') === item ? day : item) : $(`d-${todayStr()}`);
+  const t = item ? (day.querySelector('.item') === item ? day : item) : $(`d-${todayStr()}`) || $('untimed');
   if (!t) return;
   // Land just below the sticky header, and below the day's sticky heading when jumping to an item.
   const hdr = document.querySelector('header').offsetHeight;
@@ -230,7 +247,9 @@ function shareImage() {
       color: it.course ? color(it.course) : '#b9b9be',
       done: done.has(it.id),
       life: !it.course,
-    })),
+    })).concat((plan.untimed || []).map((it) => ({
+      time: 'Anytime', title: plain(it.title), detail: '', badge: '', color: '#b9b9be', done: done.has(it.id), life: true,
+    }))),
     footer: `Live version (updates as I go): ${LIVE_URL}`,
   });
 }

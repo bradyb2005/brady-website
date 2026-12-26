@@ -1501,6 +1501,28 @@
    "study": false
   }
  ],
+ "untimed": [
+  {
+   "id": "c8a0e8cdaa6e",
+   "title": "Exercise"
+  },
+  {
+   "id": "82c9351f8e0c",
+   "title": "Play w Molly"
+  },
+  {
+   "id": "6b0250d5e00a",
+   "title": "Text friends make a plan"
+  },
+  {
+   "id": "e1420d954746",
+   "title": "Thrive App: Research hosting"
+  },
+  {
+   "id": "e1cf15b32ae2",
+   "title": "Thrive App: Begin building"
+  }
+ ],
  "sealed": [
   {
    "id": "31f79d98b637",
@@ -1581,20 +1603,24 @@
  "courses": {
   "CORH": {
    "name": "CORH 200",
-   "color": "#C2574A"
+   "color": "#C2574A",
+   "finished": true
   },
   "221": {
    "name": "COSC 221",
-   "color": "#3B6FD4"
+   "color": "#3B6FD4",
+   "finished": true
   },
   "304": {
    "name": "COSC 304",
-   "color": "#9C6B4E"
+   "color": "#9C6B4E",
+   "finished": true
   },
   "305": {
    "name": "COSC 305",
-   "color": "#3A8566"
+   "color": "#3A8566",
+   "finished": true
   }
  },
- "generated": "2026-12-21 14:05"
+ "generated": "2026-12-26 08:25"
 }
